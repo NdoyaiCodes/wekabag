@@ -51,7 +51,7 @@ The aim is to spend **nothing**: free plans and trials only. Their limits and te
 
 ## How to run it
 
-The first page works. Booking is not built yet.
+The first page is live at https://wekabag.netlify.app. Booking is not built yet.
 
 You need Node 24 (the project's `.nvmrc` file says so). In a terminal, inside the project folder:
 
@@ -105,4 +105,4 @@ The planning documents:
 | 05 Design system | Approved |
 | 06 Build plan | Approved |
 | Account setup | Done (WhatsApp delivery parked) |
-| Building | Foundations (M1) in progress |
+| Building | M1 done: https://wekabag.netlify.app |

@@ -30,6 +30,9 @@ The browser never writes to the database or talks to payment and message service
 
 **Why the change:** [Vercel's terms](https://vercel.com/legal/terms) limit its free plan to "personal or non-commercial use", and a portfolio meant to win clients is arguably commercial. [Netlify says](https://www.netlify.com/blog/introducing-netlify-free-plan/) its free plan has no such restriction. The site stops for the month if it goes over the free limits.
 
+**Region:** Netlify's free plan runs server code in Ohio and does not let us move it ([docs](https://docs.netlify.com/build/functions/configuration/)), so the database goes in an East US region to stay close.
+
+
 ### Free plan limits (searched 16 December 2026, re-check at sign-up)
 
 | Service | Limit that affects us |

@@ -113,3 +113,7 @@ The planning documents:
 | 06 Build plan | Approved |
 | Account setup | Done (WhatsApp delivery parked) |
 | Building | M4 (staff counter and dashboard) live: https://wekabag.netlify.app |
+
+## Demo data
+
+`supabase/demo/month.sql` fills every shop with a made-up month; run it again to refresh it. `supabase/demo/remove.sql` clears it and must be run before taking real customers.

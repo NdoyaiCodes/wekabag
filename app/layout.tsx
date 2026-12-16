@@ -14,9 +14,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const light = (await cookies()).get("theme")?.value === "light";
+  const jar = await cookies();
+  const look = (jar.get("theme")?.value === "light" ? " light" : "") + (jar.get("motion")?.value === "off" ? " still" : "");
   return (
-    <html lang="en" className={`${font.variable}${light ? " light" : ""}`} suppressHydrationWarning>
+    <html lang="en" className={`${font.variable}${look}`} suppressHydrationWarning>
       <body>
         <p className="banner">Demo only. No real bookings or payments. <a href="/credits">Photo credits</a></p>
         {children}

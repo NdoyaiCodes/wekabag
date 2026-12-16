@@ -5,7 +5,7 @@ export function Bars({ values, labels, mark, label }: { values: number[]; labels
     <div className="chart" role="img" aria-label={`${label}: ${values.map((v, i) => `${labels[i]} ${v}`).join(", ")}`}>
       {values.map((v, i) => (
         <span key={i} title={`${labels[i]}: ${v}`}>
-          <b>{v || ""}</b>
+          <b>{values.length <= 16 && v ? v : ""}</b>
           <i className={mark?.(i) ? "f" : ""} style={{ height: `${(v / max) * 100}%` }} />
           <small>{labels[i]}</small>
         </span>

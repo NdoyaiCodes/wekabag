@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { mapLink } from "@/lib/cities";
 import { settle } from "@/lib/payments";
 import { db, readToken, siteUrl } from "@/lib/server";
 import Qr from "../../qr";
@@ -9,7 +10,7 @@ export const metadata = { title: "Your booking: Wekabag" };
 
 type Booking = {
   code: string; status: string; total: number; drop_at: string; pick_at: string;
-  hold_expires_at: string; link_version: number; booking_bags: { id: number }[];
+  hold_expires_at: string; link_version: number; locations: { name: string; city: string; landmark: string; directions: string }; booking_bags: { id: number }[];
   payments: { status: string; method: string; provider_ref: string | null }[];
 };
 
@@ -22,7 +23,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   if (!link) notFound();
   const load = async () =>
     (await db<Booking[]>(
-      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,booking_bags(id),payments(status,method,provider_ref)`,
+      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,locations(name,city,landmark,directions),booking_bags(id),payments(status,method,provider_ref)`,
     ))[0];
   let booking = await load();
   if (!booking || booking.link_version !== link.version) notFound();
@@ -74,11 +75,18 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
       {booking.status === "collected" && <p className="notice">Collected. This ticket no longer works.</p>}
 
       <ul>
+        <li><span>Shop</span><strong>{booking.locations.name}, {booking.locations.city}</strong></li>
         <li><span>Drop-off</span><strong>{when(booking.drop_at)}</strong></li>
         <li><span>Pick-up</span><strong>{when(booking.pick_at)}</strong></li>
         <li><span>Bags</span><strong>{booking.booking_bags.length}</strong></li>
         <li><span>Total</span><strong className="price">KSh {booking.total}</strong></li>
       </ul>
+
+      <section>
+        <h2>How to find us</h2>
+        <p>{booking.locations.directions}</p>
+        <p><a href={mapLink(booking.locations)} target="_blank" rel="noopener noreferrer">Open map directions</a></p>
+      </section>
 
       {held && <PayButtons token={token} />}
     </main>

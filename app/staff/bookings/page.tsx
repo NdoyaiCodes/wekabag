@@ -1,23 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { normalisePhone } from "@/lib/booking";
-import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { dayKey, overdue, unpaid, type Booking } from "@/lib/stats";
-import { load, SELECT } from "../data";
+import { load, search } from "../data";
 import List from "../list";
 import Shell from "../shell";
 
 export const metadata = { title: "Bookings: Wekabag", robots: { index: false } };
-
-async function search(query: string): Promise<Booking[]> {
-  // only letters, numbers, spaces and + reach the database filter
-  const q = query.replace(/[^\p{L}\p{N} +]/gu, "").trim().slice(0, 50);
-  if (q.length < 3) return [];
-  const phone = normalisePhone(q);
-  const filter = phone ? `phone=eq.${encodeURIComponent(phone)}` : `customer_name=ilike.${encodeURIComponent(`*${q}*`)}`;
-  return db<Booking[]>(`bookings?${filter}&${SELECT}&order=drop_at.desc&limit=30`);
-}
 
 const views = { all: "All", arriving: "Arriving", stored: "Stored", pickups: "Picking up", overdue: "Overdue", unpaid: "Unpaid", collected: "Collected" };
 
@@ -46,9 +35,9 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
   return (
     <Shell staff={staff} active="bookings">
-      <div className="page">
+      <div className="page wide">
         <h1>Bookings</h1>
-        <form className="card search" action="/staff/bookings">
+        <form className="card search inline" action="/staff/bookings">
           <label>Booking code, phone or name<input name="q" defaultValue={q} autoComplete="off" /></label>
           <button className="primary">Find booking</button>
         </form>
@@ -58,7 +47,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           ))}
         </nav>
         <p className="muted">{found.length} {q ? "matching your search" : "shown"}</p>
-        <List rows={found} when={view === "pickups" || view === "overdue" ? "pick_at" : "drop_at"}
+        <List rows={found} perPage={8} columns when={view === "pickups" || view === "overdue" ? "pick_at" : "drop_at"}
           empty={q ? "No booking matches. Type at least 3 characters." : "Nothing here."} />
       </div>
     </Shell>

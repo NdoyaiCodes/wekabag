@@ -1,54 +1,68 @@
-import { db } from "@/lib/server";
+import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
-import { dayKey, lastDays } from "@/lib/stats";
+import { dayKey, lastDays, nextDays, spaceAhead, weekday } from "@/lib/stats";
 import { Bars } from "../charts";
-import { load, weekday } from "../data";
+import { load, moneySince, sumOn } from "../data";
 import Shell from "../shell";
 
 export const metadata = { title: "Reports: Wekabag", robots: { index: false } };
 
-export default async function Reports() {
+export default async function Reports({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const staff = await requireStaff();
-  const { now, rows, bagSizes } = await load();
+  const { now, rows, bagSizes, space, shop } = await load(31);
   const owner = staff.role === "owner";
-  const days = lastDays(now);
+  const count = (await searchParams).days === "30" ? 30 : 7;
+  const days = lastDays(now, count);
+  const labels = days.map((d, i) => (count === 7 ? weekday(d) : (count - 1 - i) % 5 === 0 ? String(Number(d.slice(8))) : ""));
+  const last = (i: number) => i === count - 1;
   const came = rows.filter((b) => (b.status === "stored" || b.status === "collected") && days.includes(dayKey(b.drop_at)));
   const made = days.map((d) => came.filter((b) => dayKey(b.drop_at) === d).length);
-  const money = owner
-    ? await db<{ amount: number; created_at: string; method: string }[]>(
-        `payments?status=eq.paid&created_at=gte.${days[0]}T00:00:00%2B03:00&select=amount,created_at,method&limit=1000`,
-      )
-    : [];
-  const takings = days.map((d) => money.filter((p) => dayKey(p.created_at) === d).reduce((n, p) => n + p.amount, 0));
+  const money = owner ? await moneySince(days[0]) : [];
+  const takings = days.map((d) => sumOn(money, d));
   const counter = money.filter((p) => p.method === "location").reduce((n, p) => n + p.amount, 0);
   const total = takings.reduce((a, b) => a + b, 0);
   const sizeCounts = bagSizes.map((s) => came.flatMap((b) => b.booking_bags).filter((bag) => bag.bag_size_id === s.id).length);
+  const ahead = spaceAhead(rows, space, now);
 
   return (
     <Shell staff={staff} active="reports">
       <div className="page wide">
-        <h1>Last 7 days</h1>
-        {owner && (
-          <div className="pair">
-            <div className="card"><h2>Takings, KSh {total}</h2><Bars values={takings} labels={days.map(weekday)} mark={(i) => i === 6} label="Takings by day" /></div>
-            <div className="card">
-              <h2>How people paid</h2>
-              <ul>
-                <li><span>Online (test)</span><strong className="price">KSh {total - counter}</strong></li>
-                <li><span>At the counter</span><strong className="price">KSh {counter}</strong></li>
-              </ul>
-            </div>
-          </div>
-        )}
-        <div className="pair">
-          <div className="card"><h2>Arrivals</h2><Bars values={made} labels={days.map(weekday)} mark={(i) => i === 6} label="Arrivals by day" /></div>
-          <div className="card"><h2>Bags by size</h2><Bars values={sizeCounts} labels={bagSizes.map((s) => s.name)} label="Bags by size" /></div>
+        <div className="head">
+          <h1>{shop.name}, last {count} days</h1>
+          <nav className="filters" aria-label="Period">
+            <Link href="/staff/reports" aria-current={count === 7 ? "page" : undefined}>7 days</Link>
+            <Link href="/staff/reports?days=30" aria-current={count === 30 ? "page" : undefined}>30 days</Link>
+          </nav>
         </div>
-        {owner ? (
-          <a className="primary" href="/staff/reports/export" download>Download bookings (CSV)</a>
-        ) : (
-          <p className="muted">Money figures and downloads are for the owner.</p>
-        )}
+        <div className="pair">
+          {owner && (
+            <>
+              <div className="card"><h2>Takings, KSh {total.toLocaleString("en-GB")}</h2><Bars values={takings} labels={labels} mark={last} label="Takings by day" /></div>
+              <div className="card">
+                <h2>How people paid</h2>
+                <ul>
+                  <li><span>Online (test)</span><strong className="price">KSh {(total - counter).toLocaleString("en-GB")}</strong></li>
+                  <li><span>At the counter</span><strong className="price">KSh {counter.toLocaleString("en-GB")}</strong></li>
+                </ul>
+              </div>
+            </>
+          )}
+          <div className="card"><h2>Arrivals</h2><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
+          <div className="card"><h2>Bags by size</h2><Bars values={sizeCounts} labels={bagSizes.map((s) => s.name)} label="Bags by size" /></div>
+          <div className="card">
+            <h2>Spaces booked, next 7 days</h2>
+            <Bars values={ahead} labels={nextDays(now).map(weekday)} mark={(i) => ahead[i] >= shop.total_space * 0.8} label={`Spaces booked of ${shop.total_space}`} />
+          </div>
+          <div className="card">
+            <h2>More</h2>
+            <Link className="secondary" href="/staff/day">End of day summary</Link>
+            {owner ? (
+              <a className="primary" href="/staff/reports/export" download>Download bookings (CSV)</a>
+            ) : (
+              <p className="muted">Money figures and downloads are for the owner.</p>
+            )}
+          </div>
+        </div>
       </div>
     </Shell>
   );

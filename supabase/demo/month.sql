@@ -1,0 +1,96 @@
+-- A made-up month for every shop: 30 days back, 7 days ahead, ending "now".
+-- Run it again any day to refresh it: the old made-up bookings are replaced. remove.sql clears them for good.
+-- The phone numbers start +2540, which no Kenyan phone uses, so nobody real can be messaged.
+begin;
+
+delete from public.events e using public.bookings b where b.id = e.booking_id and b.demo;
+delete from public.payments p using public.bookings b where b.id = p.booking_id and b.demo;
+delete from public.bookings where demo;
+update public.locations set daily_goal = 9000 where id = 1 and daily_goal is null;
+
+do $$
+declare
+  shop record; v_day date; v_drop timestamptz; v_pick timestamptz; v_made timestamptz; v_status text; v_id uuid;
+  v_staff uuid := (select user_id from public.staff order by role limit 1);
+  v_names text[] := array['Amina','Brian','Grace','Joseph','Leila','Peter','Sofia','David','Ruth','Tom','Njeri','Ali','Wanjiku',
+    'Otieno','Achieng','Kiprop','Chebet','Hassan','Fatuma','Mwangi','Zawadi','Baraka','Neema','Juma','Kamau','Wambui','Cheruto','Omondi'];
+  v_days int; v_total int; v_daily int; v_space int; v_online boolean; n int := 0; v_tag int; today date := (now() at time zone 'Africa/Nairobi')::date;
+begin
+  perform setseed(0.42);
+  for shop in select * from public.locations order by id loop
+    v_tag := 0;
+    for v_day in select generate_series(today - 30, today + 7, interval '1 day')::date loop
+      -- busier at weekends and in bigger shops, slowly growing, thinner the further ahead
+      for i in 1 .. greatest(1, round(shop.total_space / 3.2 * (0.75 + random() * 0.5)
+          * case when extract(isodow from v_day) >= 6 then 1.3 else 1 end
+          * (1 + (v_day - today) / 120.0)
+          * case when v_day > today then 0.9 - (v_day - today) * 0.1 else 1 end)::int) loop
+        n := n + 1;
+        v_drop := (v_day + interval '7 hours' + floor(random() * 144) * interval '5 minutes') at time zone 'Africa/Nairobi'; -- 07:00 to 18:55
+        v_pick := case when random() < 0.8
+          then least(v_drop + (2 + random() * 7) * interval '1 hour', (v_day + time '21:45') at time zone 'Africa/Nairobi')
+          else (v_day + (1 + floor(random() * 3)::int) + interval '8 hours' + floor(random() * 120) * interval '5 minutes') at time zone 'Africa/Nairobi' end;
+        v_pick := date_trunc('minute', v_pick);
+        v_made := least(v_drop - random() * interval '70 hours', now() - random() * interval '6 days');
+        v_online := random() < 0.6;
+        v_status := case
+          when v_drop > now() then case when random() < 0.04 then 'cancelled' else 'confirmed' end
+          when random() < 0.04 then 'cancelled'
+          when random() < 0.04 then 'no_show'
+          when v_pick > now() then 'stored'
+          when v_pick > now() - interval '5 hours' and random() < 0.15 then 'stored' -- overdue
+          else 'collected' end;
+
+        insert into public.bookings (code, location_id, customer_name, phone, drop_at, pick_at, status, total, message_consent, created_at, demo)
+        values (upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), shop.id,
+                v_names[1 + floor(random() * array_length(v_names, 1))::int] || ' ' || chr(65 + floor(random() * 26)::int) || '.',
+                '+2540' || lpad(n::text, 8, '0'), v_drop, v_pick, v_status, 0, random() < 0.7, v_made, true)
+        returning id into v_id;
+
+        for k in 1 .. 1 + floor(random() * random() * 4)::int loop
+          v_tag := v_tag % 400 + 1;
+          insert into public.booking_bags (booking_id, bag_size_id, daily_price, tag)
+          select v_id, s.id, s.daily_price, case when v_status in ('stored', 'collected') then 'A' || v_tag end
+            from public.bag_sizes s where s.location_id = shop.id
+            order by s.id offset (case when random() < 0.5 then 0 when random() < 0.7 then 1 else 2 end) limit 1;
+        end loop;
+
+        v_days := greatest(1, ceil(extract(epoch from (v_pick - v_drop)) / 86400)::int);
+        select sum(b.daily_price), sum(s.space) into v_daily, v_space
+          from public.booking_bags b join public.bag_sizes s on s.id = b.bag_size_id where b.booking_id = v_id;
+        -- never show a shop fuller than its shelves
+        if public.space_peak(shop.id, v_drop, v_pick, v_id) + v_space > shop.total_space and v_status in ('stored', 'confirmed') then
+          delete from public.bookings where id = v_id;
+          continue;
+        end if;
+        v_total := v_daily * v_days;
+        update public.bookings set total = v_total where id = v_id;
+
+        if v_online and v_status <> 'cancelled' then
+          insert into public.payments (booking_id, amount, method, status, created_at, paid_at)
+          values (v_id, v_total, 'online', 'paid', v_made, v_made);
+          insert into public.events (booking_id, action, created_at) values (v_id, 'payment_paid', v_made);
+        elsif v_status in ('stored', 'collected') then
+          insert into public.payments (booking_id, amount, method, status, recorded_by, created_at, paid_at)
+          values (v_id, v_total, 'location', 'paid', v_staff, v_made, v_drop);
+          insert into public.events (booking_id, staff_id, action, created_at)
+          values (v_id, null, 'pay_at_location', v_made), (v_id, v_staff, 'counter_payment', v_drop);
+        elsif v_status in ('confirmed', 'no_show') then
+          insert into public.payments (booking_id, amount, method, status, created_at) values (v_id, v_total, 'location', 'pending', v_made);
+          insert into public.events (booking_id, action, created_at) values (v_id, 'pay_at_location', v_made);
+        end if;
+        if v_status in ('stored', 'collected') then
+          insert into public.events (booking_id, staff_id, action, created_at) values (v_id, v_staff, 'checked_in', v_drop + interval '1 minute');
+        end if;
+        if v_status = 'collected' then
+          insert into public.events (booking_id, staff_id, action, created_at) values (v_id, v_staff, 'checked_out', v_pick);
+        end if;
+      end loop;
+    end loop;
+  end loop;
+end $$;
+
+commit;
+
+select l.city, l.name, count(*) as bookings, count(*) filter (where b.status = 'stored') as stored
+  from public.bookings b join public.locations l on l.id = b.location_id where b.demo group by l.id order by l.id;

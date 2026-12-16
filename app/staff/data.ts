@@ -1,25 +1,43 @@
 // Server only. Callers must have run requireStaff() first.
 import "server-only";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { normalisePhone } from "@/lib/booking";
 import { db } from "@/lib/server";
-import { live, type Booking } from "@/lib/stats";
+import { dayKey, live, type Booking } from "@/lib/stats";
 
 export const SELECT =
   "select=code,customer_name,status,drop_at,pick_at,total,hold_expires_at,booking_bags(id,tag,bag_size_id),payments(status,amount)";
 export type Size = { id: number; name: string; space: number; daily_price: number };
 
-export const sizes = () => db<Size[]>("bag_sizes?select=id,name,space,daily_price&location_id=eq.1&order=id");
+export type Shop = {
+  id: number; city: string; name: string; address: string; landmark: string; directions: string;
+  total_space: number; daily_goal: number | null;
+};
 
-/** Everything still open, plus the last 8 days. */
-export async function load() {
+export const shops = cache(() =>
+  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,total_space,daily_goal&order=id"),
+);
+/** The shop this device is looking at; the first one until someone chooses. */
+export async function currentShop() {
+  const all = await shops();
+  const chosen = Number((await cookies()).get("shop")?.value);
+  return all.find((s) => s.id === chosen) ?? all[0];
+}
+export const sizes = (shop: number) =>
+  db<Size[]>(`bag_sizes?select=id,name,space,daily_price&location_id=eq.${shop}&order=id`);
+
+/** Everything still open, plus recent days. */
+export async function load(days = 8) {
+  const shop = await currentShop();
   const now = Date.now();
-  const from = new Date(now - 8 * 864e5).toISOString();
-  const [rows, bagSizes, [shop]] = await Promise.all([
+  const from = new Date(now - days * 864e5).toISOString();
+  const [rows, bagSizes] = await Promise.all([
     // shortcut: at most 1000 bookings, count in the database when one shop outgrows that
     db<Booking[]>(
-      `bookings?location_id=eq.1&or=(status.in.(held,confirmed,stored),drop_at.gte.${from},pick_at.gte.${from})&${SELECT}&order=drop_at&limit=1000`,
+      `bookings?location_id=eq.${shop.id}&or=(status.in.(held,confirmed,stored),drop_at.gte.${from},pick_at.gte.${from})&${SELECT}&order=drop_at&limit=1000`,
     ),
-    sizes(),
-    db<{ total_space: number; name: string }[]>("locations?id=eq.1&select=total_space,name"),
+    sizes(shop.id),
   ]);
   const space = new Map(bagSizes.map((s) => [s.id, s.space]));
   const open = rows.filter((b) => live(b, now));
@@ -28,9 +46,22 @@ export async function load() {
   return { now, rows, open, stored, used, space, bagSizes, shop };
 }
 
-export const time = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(iso));
-export const dayAndTime = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }).format(new Date(iso));
-export const weekday = (key: string) =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${key}T00:00Z`));
+/** Looks in every shop: a customer may turn up at the wrong one. */
+export async function search(query: string, limit = 30): Promise<Booking[]> {
+  // only letters, numbers, spaces and + reach the database filter
+  const q = query.replace(/[^\p{L}\p{N} +]/gu, "").trim().slice(0, 50);
+  if (q.length < 3) return [];
+  const phone = normalisePhone(q);
+  const filter = /^[0-9a-f]{8}$/i.test(q) ? `code=eq.${q.toUpperCase()}`
+    : phone ? `phone=eq.${encodeURIComponent(phone)}`
+    : `customer_name=ilike.${encodeURIComponent(`*${q}*`)}`;
+  return db<Booking[]>(`bookings?${filter}&${SELECT},locations(name)&order=drop_at.desc&limit=${limit}`);
+}
+
+/** Money received since the start of a Nairobi day. Show it to the owner only. */
+export const moneySince = async (day: string) =>
+  db<{ amount: number; paid_at: string; method: string }[]>(
+    `payments?status=eq.paid&paid_at=gte.${day}T00:00:00%2B03:00&select=amount,paid_at,method,bookings!inner(location_id)&bookings.location_id=eq.${(await currentShop()).id}&limit=1000`,
+  );
+export const sumOn = (money: { amount: number; paid_at: string }[], day: string) =>
+  money.filter((p) => dayKey(p.paid_at) === day).reduce((n, p) => n + p.amount, 0);

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cleanBags, messages, normalisePhone, shopTime } from "@/lib/booking";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
+import { currentShop } from "../data";
 
 export async function walkIn(_previous: string, form: FormData): Promise<string> {
   await requireStaff();
@@ -18,7 +19,7 @@ export async function walkIn(_previous: string, form: FormData): Promise<string>
   );
 
   const made = await db<{ id?: string; error?: string }>("rpc/create_hold", {
-    p_location: 1, p_drop: new Date().toISOString(), p_pick: pick, p_bags: bags,
+    p_location: (await currentShop()).id, p_drop: new Date().toISOString(), p_pick: pick, p_bags: bags,
     p_name: name, p_phone: phone, p_email: "", p_consent: false,
   });
   if (!made.id) return messages[made.error ?? ""] ?? messages.bad_request;

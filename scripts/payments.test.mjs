@@ -15,7 +15,7 @@ const read = (path) => send(path, undefined, "GET");
 
 const day = new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10);
 const times = { p_location: 1, p_drop: `${day}T09:00+03:00`, p_pick: `${day}T18:00+03:00` };
-const sizes = Object.fromEntries((await read("bag_sizes?select=id,name")).map((s) => [s.name, s.id]));
+const sizes = Object.fromEntries((await read("bag_sizes?location_id=eq.1&select=id,name")).map((s) => [s.name, s.id]));
 const run = Date.now();
 const made = [];
 let n = 0;

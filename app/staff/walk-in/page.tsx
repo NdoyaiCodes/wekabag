@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
+import { currentShop, sizes } from "../data";
 import Shell from "../shell";
 import WalkInForm from "./form";
 
@@ -8,15 +8,14 @@ export const metadata = { title: "Walk-in: Wekabag staff", robots: { index: fals
 
 export default async function WalkIn() {
   const staff = await requireStaff();
-  const sizes = await db<{ id: number; name: string; daily_price: number }[]>(
-    "bag_sizes?select=id,name,daily_price&location_id=eq.1&order=id",
-  );
+  const shop = await currentShop();
   return (
     <Shell staff={staff}>
-    <div className="page">
+    <div className="page walkin">
       <p><Link href="/staff">← Today</Link></p>
       <h1>Walk-in</h1>
-      <WalkInForm sizes={sizes} />
+      <p className="muted">{shop.name}, {shop.city}</p>
+      <WalkInForm sizes={await sizes(shop.id)} />
     </div>
     </Shell>
   );

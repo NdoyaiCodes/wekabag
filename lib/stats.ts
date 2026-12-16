@@ -3,6 +3,7 @@ export type Booking = {
   code: string; customer_name: string; status: string; drop_at: string; pick_at: string; total: number;
   hold_expires_at: string; booking_bags: { id: number; tag: string | null; bag_size_id: number }[];
   payments: { status: string; amount: number }[];
+  locations?: { name: string }; // only in search results, which cover every shop
 };
 
 // Nairobi is always UTC+3
@@ -37,3 +38,34 @@ export function csv(rows: (string | number)[][]) {
     )
     .join("\r\n");
 }
+
+const nairobi = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "Africa/Nairobi" });
+  return (iso: string) => format.format(new Date(iso));
+};
+export const time = nairobi({ timeStyle: "short" });
+export const dayAndTime = nairobi({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const weekday = (key: string) =>
+  new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${key}T00:00Z`));
+
+/** The next person due at the counter today, dropping off or picking up. Overdue bags are handled separately. */
+export function nextUp(open: Booking[], now: number) {
+  return open
+    .filter((b) => b.status === "confirmed" || (b.status === "stored" && !overdue(b, now)))
+    .map((booking) => ({ booking, at: booking.status === "stored" ? booking.pick_at : booking.drop_at }))
+    .filter(({ at }) => dayKey(at) === dayKey(now))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+}
+
+export function countdown(at: string, now: number) {
+  const minutes = Math.round((Date.parse(at) - now) / 6e4);
+  const size = Math.abs(minutes);
+  const text = size < 60 ? `${size} min` : `${Math.floor(size / 60)} h ${size % 60} min`;
+  return minutes >= 0 ? `in ${text}` : `${text} late`;
+}
+
+/** Opens WhatsApp on the staff member's own device with the words filled in; they press send. */
+export const reminderLink = (b: { customer_name: string; phone: string; pick_at: string }) =>
+  `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+    `Hello ${b.customer_name}, this is Wekabag (demo). Your bags were due for pick-up on ${dayAndTime(b.pick_at)}. We are open 07:00 to 22:00. A late charge may apply.`,
+  )}`;

@@ -15,7 +15,7 @@ const get = async (path) => (await fetch(`${url}/rest/v1/${path}`, { headers }))
 
 const day = new Date(Date.now() + 80 * 864e5).toISOString().slice(0, 10);
 const times = { p_location: 1, p_drop: `${day}T09:00+03:00`, p_pick: `${day}T18:00+03:00` };
-const sizes = Object.fromEntries((await get("bag_sizes?select=id,name")).map((s) => [s.name, s.id]));
+const sizes = Object.fromEntries((await get("bag_sizes?location_id=eq.1&select=id,name")).map((s) => [s.name, s.id]));
 const made = [];
 const hold = async (bags, phone) => {
   const r = await rpc("create_hold", { ...times, p_bags: bags, p_name: "TEST", p_phone: phone, p_email: "", p_consent: false });

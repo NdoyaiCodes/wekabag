@@ -4,7 +4,9 @@
 > marigold colours and the two older fonts below are retired. The live values are at the top of `app/globals.css`.
 > - Dark: page `#0e0f0e`, cards `#222423`. Light: page `#ebe6da`, cards `#fbf8ef`. Lime `#c6f135` is a fill, with dark text on it.
 > - Font: Archivo, wide italic for headings and numbers.
-> - The Nairobi photo sits only in the top panel. It follows Nairobi time on Auto, or staff pick Day, Evening or Night.
+> - The city photo sits only in the top panel. It changes with the chosen city, follows Nairobi time on Auto, or staff pick Day, Evening or Night.
+> - On tablets and computers the dashboard fits one screen. Very short windows scroll rather than cut things off.
+> - Motion is soft and can be paused; it also respects the device's reduced-motion setting.
 > - Spacing, tap sizes, wording and accessibility rules below still apply.
 
 The look and voice of Wekabag, so every screen matches. A **design system** is the shared set of colours, type and building blocks.

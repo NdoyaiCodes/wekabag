@@ -36,5 +36,6 @@ export async function counter(code: string, _previous: string, form: FormData): 
     return "Unknown action.";
   }
   revalidatePath(`/staff/b/${code}`);
+  revalidatePath("/staff"); // the dashboard shows the same booking in its side panel
   return result.error ? (problems[result.error] ?? "Something went wrong.") : "";
 }

@@ -10,10 +10,16 @@ export const metadata: Metadata = {
   description: "Demo luggage storage booking system by NDOYAI.",
 };
 
+// every page is built per visit so its scripts carry that visit's security code (see proxy.ts)
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>
+        <p className="banner">Demo only. No real bookings or payments.</p>
+        {children}
+      </body>
     </html>
   );
 }

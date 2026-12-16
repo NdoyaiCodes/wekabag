@@ -1,0 +1,41 @@
+// Pure input rules shared by the server actions and the tests.
+
+/** "0712 345 678" or "+254712345678" to "+254712345678"; null if it cannot be a phone number. */
+export function normalisePhone(input: string): string | null {
+  let phone = input.replace(/[\s()-]/g, "");
+  if (/^0\d{9}$/.test(phone)) phone = "+254" + phone.slice(1);
+  if (/^254\d{9}$/.test(phone)) phone = "+" + phone;
+  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
+}
+
+/** A datetime-local value is shop time (Nairobi has no daylight saving). */
+export function shopTime(value: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "+03:00"))
+    ? value + "+03:00"
+    : null;
+}
+
+export function cleanBags(bags: Record<string, unknown>): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(bags)
+      .map(([id, n]) => [id, Number(n)] as const)
+      .filter(([id, n]) => /^\d{1,4}$/.test(id) && Number.isInteger(n) && n > 0 && n <= 10),
+  );
+}
+
+export const messages: Record<string, string> = {
+  bags: "Choose between 1 and 10 bags.",
+  past: "Drop-off time has passed. Pick a later time.",
+  order: "Pick-up must be after drop-off.",
+  too_far: "We take bookings up to 90 days ahead, for up to 30 days.",
+  closed: "Choose times when the shop is open, 07:00 to 22:00.",
+  full: "Not enough space for that time. Try fewer bags or another time.",
+  too_many_holds: "That number already has bookings waiting for payment. Try again in 10 minutes.",
+  slow_down: "Too many tries. Wait a few minutes and try again.",
+  name: "Enter your name.",
+  phone: "Enter a phone number, for example 0712 345 678.",
+  email: "Check the email address, or leave it empty.",
+  terms: "Please accept the storage terms.",
+  time: "Choose a drop-off and pick-up time.",
+  bad_request: "Something went wrong. Please try again.",
+};

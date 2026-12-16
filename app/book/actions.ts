@@ -1,0 +1,47 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { cleanBags, normalisePhone, shopTime } from "@/lib/booking";
+import { allow, db, linkToken } from "@/lib/server";
+
+export type Quote = { error: string | null; days?: number; total?: number; left?: number };
+export type Request = { drop: string; pick: string; bags: Record<string, number> };
+
+const LOCATION = 1;
+
+export async function getQuote({ drop, pick, bags }: Request): Promise<Quote> {
+  const from = shopTime(String(drop));
+  const to = shopTime(String(pick));
+  if (!from || !to) return { error: "time" };
+  if (!(await allow("quote", 60, "1 minute"))) return { error: "slow_down" };
+  return db<Quote>("rpc/quote", { p_location: LOCATION, p_drop: from, p_pick: to, p_bags: cleanBags(bags ?? {}) });
+}
+
+export type HoldInput = Request & { name: string; phone: string; email: string; terms: boolean; consent: boolean };
+
+export async function createHold(input: HoldInput): Promise<{ error: string }> {
+  const from = shopTime(String(input.drop));
+  const to = shopTime(String(input.pick));
+  const name = String(input.name).trim().slice(0, 100);
+  const phone = normalisePhone(String(input.phone));
+  const email = String(input.email).trim();
+  if (!from || !to) return { error: "time" };
+  if (!name) return { error: "name" };
+  if (!phone) return { error: "phone" };
+  if (email && !/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "email" };
+  if (input.terms !== true) return { error: "terms" };
+  if (!(await allow("hold", 6, "10 minutes"))) return { error: "slow_down" };
+
+  const result = await db<{ id?: string; error?: string }>("rpc/create_hold", {
+    p_location: LOCATION,
+    p_drop: from,
+    p_pick: to,
+    p_bags: cleanBags(input.bags ?? {}),
+    p_name: name,
+    p_phone: phone,
+    p_email: email.slice(0, 254),
+    p_consent: input.consent === true,
+  });
+  if (!result.id) return { error: result.error ?? "bad_request" };
+  redirect(`/booking/${linkToken(result.id, 1)}`);
+}

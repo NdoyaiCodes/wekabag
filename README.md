@@ -51,7 +51,9 @@ The aim is to spend **nothing**: free plans and trials only. Their limits and te
 
 ## How to run it
 
-The first page is live at https://wekabag.netlify.app. Booking is not built yet.
+The first page is live at https://wekabag.netlify.app. Booking holds a space for 10 minutes; payment is not built yet.
+
+The public marketing site will be designed in Framer and link to this app (`/book`, later `/staff`).
 
 You need Node 24 (the project's `.nvmrc` file says so). In a terminal, inside the project folder:
 
@@ -63,7 +65,8 @@ npm run start
 
 Run `npm run build` once before `npm run start`, then open http://localhost:3000.
 
-- **Keys:** they live in `.env.local`, which is never uploaded.
+- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `LINK_SIGNING_KEY`; the same three go into Netlify.
+- **Test the rules on their own:** `npm test`
 - **Database:** paste `supabase/migrations/` files, in order, into Supabase's SQL Editor and click Run.
 - **Check the database is closed to visitors:** `npm run check:db`
 
@@ -75,6 +78,8 @@ Now:
 Luggage Drop/        ← project folder (old working name)
 ├── README.md          ← you are here
 ├── app/               ← the website
+├── lib/               ← rules and server helpers
+├── proxy.ts           ← security policy for every page
 ├── supabase/          ← database setup
 ├── scripts/           ← checks
 └── docs/              ← planning documents

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const tables = ["locations", "bag_sizes", "staff", "bookings", "booking_bags", "payments", "messages", "events"];
+const tables = ["locations", "bag_sizes", "staff", "bookings", "booking_bags", "payments", "messages", "events", "rate_hits"];
 const read = (table, key) => fetch(`${url}/rest/v1/${table}?select=*&limit=5`, { headers: { apikey: key } });
 
 for (const table of tables) {

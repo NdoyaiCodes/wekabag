@@ -2,8 +2,14 @@
 
 import Icon from "./icons";
 
+/** Changes the whole screen's look with a soft cross-fade. */
+export function blend(change: () => void) {
+  if (document.startViewTransition) document.startViewTransition(change);
+  else change();
+}
+
 export function setTheme(theme: "dark" | "light") {
-  document.documentElement.classList.toggle("light", theme === "light");
+  blend(() => document.documentElement.classList.toggle("light", theme === "light"));
   document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
 }
 

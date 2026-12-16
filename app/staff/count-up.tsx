@@ -9,7 +9,7 @@ export default function CountUp({ value }: { value: number }) {
   useLayoutEffect(() => {
     const start = from.current;
     from.current = value;
-    const still = document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still || start === value) return setShown(value);
     const began = performance.now();
     let frame = 0;

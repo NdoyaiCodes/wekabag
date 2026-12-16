@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { blend } from "../theme-button";
 
 /** One choice out of a few, remembered on this device. */
 export default function Choice({ name, title, hint, options, initial, children }: {
@@ -12,7 +13,7 @@ export default function Choice({ name, title, hint, options, initial, children }
   function pick(next: string) {
     setValue(next);
     document.cookie = `${name}=${next}; path=/; max-age=31536000; samesite=lax`;
-    if (name === "glass") for (const [key] of options) document.documentElement.classList.toggle(key, key === next);
+    if (name === "glass") blend(() => options.forEach(([key]) => document.documentElement.classList.toggle(key, key === next)));
     else router.refresh(); // the page behind a pop-up changes at once
   }
   return (

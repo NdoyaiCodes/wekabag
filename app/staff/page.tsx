@@ -31,7 +31,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const [{ now, rows, open, stored, used, space }, skies, events, money, jar, all] = await Promise.all([
     load(),
     shops().then(weather),
-    db<Event[]>(`events?select=id,action,created_at,bookings!inner(code,customer_name)&bookings.location_id=eq.${shop.id}&created_at=lte.${new Date().toISOString()}&order=created_at.desc&limit=5`),
+    db<Event[]>(`events?select=id,action,created_at,bookings!inner(code,customer_name)&bookings.location_id=eq.${shop.id}&created_at=lte.${new Date().toISOString()}&order=created_at.desc,id.desc&limit=40`),
     owner ? moneySince(days[0]) : [],
     cookies(),
     shops(),
@@ -124,7 +124,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="welcome">
           <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open 07:00 to 22:00</span><span>{shop.name}</span></p>
           <h1>Welcome back, {staff.name}</h1>
-          <p>{bags} {bags === 1 ? "bag is" : "bags are"} in storage. {arrivals.length} {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</p>
+          <p>{bags} {bags === 1 ? "bag is" : "bags are"} in storage. <span>{arrivals.length} {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</span></p>
           <p className="quick">
             <Link className="primary" href="/staff/walk-in">New walk-in</Link>
             <Link className="act" href="/staff/ticket">Open a ticket</Link>

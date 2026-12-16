@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Scene } from "@/lib/cities";
 import type { Sky } from "@/lib/weather";
 
@@ -266,7 +266,20 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
 }
 
 /** The shop's weather, drawn over the photo. Purely decorative: the weather is also written in words beside it. */
-export default function SkyView({ sky, wind, scene, paused }: { sky: Sky; wind: number; scene: Scene; paused: boolean }) {
+export default function SkyView({ sky, scene, ...rest }: { sky: Sky | null; wind: number; scene: Scene; paused: boolean }) {
+  // the old weather stays and fades away while the new one fades in
+  const [layers, setLayers] = useState([{ n: 0, sky, scene }]);
+  const top = layers[layers.length - 1];
+  if (top.sky !== sky || top.scene !== scene) setLayers([top, { n: top.n + 1, sky, scene }]);
+  useEffect(() => {
+    if (layers.length < 2) return;
+    const clear = setTimeout(() => setLayers((all) => all.slice(-1)), 1400);
+    return () => clearTimeout(clear);
+  }, [layers]);
+  return layers.map((l) => l.sky && <Layer key={l.n} {...rest} sky={l.sky} scene={l.scene} gone={l.n !== top.n} />);
+}
+
+function Layer({ sky, wind, scene, paused, gone }: { sky: Sky; wind: number; scene: Scene; paused: boolean; gone: boolean }) {
   const clouds = useRef<HTMLCanvasElement>(null);
   const drops = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -278,8 +291,7 @@ export default function SkyView({ sky, wind, scene, paused }: { sky: Sky; wind: 
     return () => stops.forEach((stop) => stop());
   }, [sky, scene, wind, paused]);
   return (
-    // a new key starts clean canvases, so one kind of weather fades in fresh after another
-    <div key={sky} className="weather" aria-hidden="true">
+    <div className={gone ? "weather gone" : "weather"} aria-hidden="true">
       <canvas ref={clouds} className="sky" />
       <canvas ref={drops} className="drops" />
     </div>

@@ -31,7 +31,7 @@ export default function Hero({ initial, hour, sky, wind, still, places, current,
     const tick = setInterval(() => {
       setNow(hourOf(Date.now()));
       if (!document.hidden) router.refresh(); // new bookings and check-ins appear by themselves
-    }, 60_000);
+    }, 30_000);
     return () => clearInterval(tick);
   }, [router]);
 
@@ -70,7 +70,7 @@ export default function Hero({ initial, hour, sky, wind, still, places, current,
           onLoad={(e) => p.n > 0 && e.currentTarget.classList.add("cut")} />
       ))}
       {/* never the old shop's weather over the new photo */}
-      {sky && shop === current && <SkyView sky={sky} wind={wind} scene={scene} paused={paused} />}
+      <SkyView sky={shop === current ? sky : null} wind={wind} scene={scene} paused={paused} />
       {children}
       <div className="place big">
         <select aria-label="City" value={city} onChange={(e) => move(places.find((p) => p.city === e.target.value)!.id)}>

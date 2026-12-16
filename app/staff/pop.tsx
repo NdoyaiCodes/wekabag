@@ -1,55 +1,88 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { spring, travel, type Box } from "@/lib/grow";
 
 const pops = /^\/staff\/(b\/[0-9A-F]{8}|walk-in|ticket|day|alerts|account)$/;
 const ease = "cubic-bezier(0.32, 0.72, 0, 1)"; // quick start, long soft landing
 const wide = () => matchMedia("(min-width: 700px)").matches;
-const calm = () => document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const boxOf = (el: Element, rect = el.getBoundingClientRect()): Box =>
+  ({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 });
 
-/** A dialog that grows out of whatever was clicked and shrinks back into it. */
+/** The button that was clicked becomes the dialog, and the dialog becomes the button again. */
 export function useGrow() {
   const box = useRef<HTMLDialogElement>(null);
-  const from = useRef<{ el: Element | null; rect: DOMRect | null }>({ el: null, rect: null });
+  const inner = useRef<HTMLDivElement>(null);
+  const from = useRef<{ el: Element | null; place: Box | null }>({ el: null, place: null });
   const leaving = useRef(false);
+  const run = useRef<{ main: Animation; all: Animation[]; from: number; to: number } | null>(null);
+  const opened = useRef<Promise<unknown>>(Promise.resolve());
 
-  const play = useCallback((way: "in" | "out") => {
+  const play = useCallback((to: 0 | 1) => {
     const dialog = box.current!;
-    const { el, rect } = from.current;
-    const now = el?.isConnected ? el.getBoundingClientRect() : null;
-    const start = now?.width ? now : rect; // the button may have moved, or gone
-    const end = dialog.getBoundingClientRect();
-    const scale = start ? Math.min(0.9, Math.max(0.1, start.width / end.width)) : 0.9;
-    const x = start ? start.x + start.width / 2 - (end.x + end.width / 2) : 0;
-    const y = start ? start.y + start.height / 2 - (end.y + end.height / 2) : 0;
-    const timing = { duration: calm() ? 0 : way === "in" ? 460 : 340, easing: ease, fill: "both" as const };
-    const small = { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 0 };
-    const full = { transform: "none", opacity: 1 };
-    const [shade, frames] = way === "in"
-      ? [[0, 1], [small, { opacity: 1, offset: 0.4 }, full]]
-      : [[1, 0], [full, { opacity: 1, offset: 0.5 }, small]];
-    dialog.animate({ opacity: shade }, { ...timing, pseudoElement: "::backdrop" });
-    return dialog.animate(frames, timing).finished;
+    const { el } = from.current;
+    // turning back half way starts from where things are now, not from the end
+    const now = run.current;
+    const start = now ? now.from + (now.to - now.from) * spring(now.main.effect!.getComputedTiming().progress ?? 1) : 1 - to;
+    now?.all.forEach((a) => a.cancel());
+
+    const here = el?.isConnected && el.getClientRects().length ? boxOf(el) : null; // the button may have moved, or gone
+    const full = boxOf(dialog);
+    const place = here ?? from.current.place ?? { ...full, x: full.x + full.w * 0.05, y: full.y + full.h * 0.05, w: full.w * 0.9, h: full.h * 0.9 };
+    const steps = travel(place, full, start, to);
+    // people who asked their device for less motion get a short fade instead
+    const timing = { duration: calm() ? 180 : to ? 620 : 520, fill: "both" as const };
+    const colour = el && getComputedStyle(el).backgroundColor;
+    const main = dialog.animate(calm() ? steps.map((s) => ({ opacity: s.p })) : steps.map((s) => s.box), timing);
+    const all = [main, dialog.animate(steps.map((s) => s.shade), { ...timing, pseudoElement: "::backdrop" })];
+    if (!calm()) {
+      all.push(inner.current!.animate(steps.map((s) => s.words), timing));
+      if (here) all.push(el!.animate(steps.map((s) => s.button), timing));
+      const own = getComputedStyle(dialog).backgroundColor;
+      if (colour && !/, 0\)|\/ 0\)/.test(colour)) all.push(dialog.animate({ backgroundColor: to ? [colour, own, own] : [own, own, colour] }, timing));
+    }
+    run.current = { main, all, from: start, to };
+    return main.finished;
   }, []);
 
   const show = useCallback((el: Element | null) => {
     const dialog = box.current;
     if (!dialog || dialog.open) return;
-    from.current = { el, rect: el?.getBoundingClientRect() ?? null };
+    from.current = { el, place: el && boxOf(el) };
     leaving.current = false;
     dialog.showModal();
-    play("in").catch(() => {});
+    opened.current = play(1).catch(() => {});
   }, [play]);
 
   const hide = useCallback(async () => {
     const dialog = box.current;
     if (!dialog?.open || leaving.current) return;
     leaving.current = true;
-    await play("out").catch(() => {});
+    await play(0).catch(() => {});
     dialog.close();
-    dialog.getAnimations().forEach((a) => a.cancel());
+    run.current?.all.forEach((a) => a.cancel());
+    run.current = null;
   }, [play]);
+
+  // when what is inside gets taller or shorter, the box follows smoothly
+  useEffect(() => {
+    let before = 0;
+    let follow: Animation | null = null;
+    const watch = new ResizeObserver(() => {
+      const dialog = box.current;
+      if (!dialog) return; // the page is going away
+      const seen = follow?.playState === "running" ? dialog.offsetHeight : before;
+      follow?.cancel();
+      const after = dialog.open ? dialog.offsetHeight : 0;
+      if (seen && after && Math.abs(after - seen) > 2 && run.current?.main.playState === "finished" && !calm())
+        follow = dialog.animate([{ height: `${seen}px` }, { height: `${after}px` }], { duration: 420, easing: ease });
+      before = after;
+    });
+    watch.observe(inner.current!);
+    return () => watch.disconnect();
+  }, []);
 
   // Escape and clicks outside use the same way out
   const props = {
@@ -57,7 +90,7 @@ export function useGrow() {
     onCancel: (e: React.SyntheticEvent) => { if (e.target === box.current) { e.preventDefault(); hide(); } },
     onClick: (e: React.MouseEvent) => { if (e.target === box.current) hide(); },
   };
-  return { box, show, hide, props };
+  return { box, inner, opened, show, hide, props };
 }
 
 type Pop = { open: (path: string, el: Element | null) => boolean; refresh: () => void };
@@ -68,26 +101,36 @@ export const usePop = () => useContext(Context);
 export default function PopUps({ openView, children }: {
   openView: (path: string) => Promise<React.ReactNode>; children: React.ReactNode;
 }) {
-  const { box, show, hide, props } = useGrow();
+  const { box, inner, opened, show, hide, props } = useGrow();
   const [view, setView] = useState<{ path: string; content: React.ReactNode } | null>(null);
   const [, start] = useTransition();
-  const inner = useRef<HTMLDivElement>(null);
+  const shown = useRef(() => {});
   const wanted = useRef("");
   const pathname = usePathname();
   const router = useRouter();
 
-  const load = useCallback((path: string) => {
+  const load = useCallback(async (path: string) => {
     wanted.current = path;
-    return new Promise<void>((done) => start(async () => {
-      try {
-        const content = await openView(path);
-        if (wanted.current === path) start(() => setView({ path, content }));
-      } catch {
-        router.push(path); // signed out or offline: the full page knows what to do
+    try {
+      const content = await openView(path);
+      const swap = box.current?.open && wanted.current === path;
+      let old: Animation | undefined;
+      if (swap) {
+        await opened.current; // never change what is inside while the box is still growing
+        old = inner.current!.animate({ opacity: [1, 0] }, { duration: 140, easing: "ease-in", fill: "forwards" });
+        await old.finished.catch(() => {});
       }
-      done();
-    }));
-  }, [router, openView]);
+      if (wanted.current === path) await new Promise<void>((ready) => {
+        shown.current = ready;
+        start(() => setView({ path, content }));
+      });
+      old?.cancel();
+      if (swap) inner.current?.animate({ opacity: [0, 1] }, { duration: 320, easing: "ease-out" });
+    } catch {
+      router.push(path); // signed out or offline: the full page knows what to do
+    }
+  }, [router, openView, box, inner, opened]);
+  useLayoutEffect(() => shown.current(), [view]);
 
   const open = useCallback((path: string, el: Element | null) => {
     if (!pops.test(path) || !wide()) return false;
@@ -102,21 +145,6 @@ export default function PopUps({ openView, children }: {
   const refresh = useCallback(() => { if (box.current?.open) load(wanted.current); }, [box, load]);
 
   useEffect(() => { hide(); }, [pathname, hide]); // moving to another page
-
-  // when what is inside gets taller or shorter, the box follows smoothly
-  useEffect(() => {
-    let before = 0;
-    const watch = new ResizeObserver(() => {
-      const dialog = box.current;
-      if (!dialog) return; // the page is going away
-      const after = dialog.open ? dialog.offsetHeight : 0;
-      if (before && after && Math.abs(after - before) > 2 && !calm())
-        dialog.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 320, easing: ease });
-      before = after;
-    });
-    watch.observe(inner.current!);
-    return () => watch.disconnect();
-  }, [box]);
 
   function click(e: React.MouseEvent) {
     const link = (e.target as Element).closest?.("a");

@@ -8,7 +8,7 @@ import { useGrow, usePop } from "./pop";
 
 /** Quick search from any staff page: the button, or Cmd/Ctrl + K. */
 export default function Finder() {
-  const { show, hide, props } = useGrow();
+  const { inner, show, hide, props } = useGrow();
   const button = useRef<HTMLButtonElement>(null);
   const pop = usePop();
   const router = useRouter();
@@ -51,6 +51,7 @@ export default function Finder() {
         <Icon name="search" />
       </button>
       <dialog {...props} className="finderbox" aria-label="Quick search">
+        <div ref={inner}>
         <form onSubmit={(e) => { e.preventDefault(); if (found?.[0]) open(found[0].code); }}>
           <label>
             Name, phone number or code
@@ -66,6 +67,7 @@ export default function Finder() {
           </button>
         ))}
         <button type="button" className="act" onClick={hide}>Close</button>
+        </div>
       </dialog>
     </>
   );

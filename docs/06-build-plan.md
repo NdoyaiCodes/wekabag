@@ -11,6 +11,20 @@ The order of work, how each step is checked, and what you need to set up. Featur
 
 ## 2. Milestones
 
+### Security rules (every milestone)
+
+Security comes before speed or convenience.
+
+- A new table is closed to visitors until a rule opens it, and a test proves it stays closed.
+- The server checks who is asking, and checks every input, on every action.
+- Secrets stay out of the code, GitHub, the browser, logs and chat.
+- Code packages are few, well known, version-locked and checked for known flaws.
+- A security review runs before each release; an open serious finding blocks it.
+- Two-step login on every service account (GitHub, Supabase, Netlify, Meta, Resend).
+- The AI database connection is for the development project only, never the demo or a client's.
+
+No system is ever perfectly secure; these rules lower the risk.
+
 ### Tier 1: the working system
 
 | # | Milestone | Features | Extra check for "done" |

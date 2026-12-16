@@ -45,3 +45,6 @@ button { font: inherit; cursor: pointer; }
 .secondary { min-height: 48px; width: 100%; border: 1px solid var(--primary); border-radius: 10px; background: var(--surface); color: var(--primary); font-weight: 600; }
 .secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 .notice { background: var(--surface); border: 2px solid var(--success); border-radius: 10px; padding: 12px 16px; }
+section { display: grid; gap: 8px; }
+.overdue h2 { color: var(--danger); }
+.overdue li { border: 2px solid var(--danger); }

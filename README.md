@@ -67,6 +67,7 @@ Run `npm run build` once before `npm run start`, then open http://localhost:3000
 
 - **Keys:** they live in `.env.local`, which is never uploaded. The app needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `LINK_SIGNING_KEY`, `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET` and `PESAPAL_IPN_ID`; the same six go into Netlify. On your own computer also set `SITE_URL=http://localhost:3000`.
 - **Test the rules on their own:** `npm test`
+- **Add a staff member:** create the login in Supabase (Authentication, Users), then run `npm run add-staff -- staff "Name" email@example.com`. The staff pages are at `/staff`.
 - **Database:** paste `supabase/migrations/` files, in order, into Supabase's SQL Editor and click Run.
 - **Check the database is closed to visitors:** `npm run check:db`
 

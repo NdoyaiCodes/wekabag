@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { Archivo } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 
-const heading = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-heading" });
-const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
+const font = Archivo({ subsets: ["latin"], axes: ["wdth"], style: ["normal", "italic"], variable: "--font-main" });
 
 export const metadata: Metadata = {
   title: "Wekabag: luggage storage",
@@ -13,11 +13,12 @@ export const metadata: Metadata = {
 // every page is built per visit so its scripts carry that visit's security code (see proxy.ts)
 export const dynamic = "force-dynamic";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const light = (await cookies()).get("theme")?.value === "light";
   return (
-    <html lang="en" className={`${heading.variable} ${body.variable}`}>
+    <html lang="en" className={`${font.variable}${light ? " light" : ""}`} suppressHydrationWarning>
       <body>
-        <p className="banner">Demo only. No real bookings or payments.</p>
+        <p className="banner">Demo only. No real bookings or payments. <a href="/credits">Photo credits</a></p>
         {children}
       </body>
     </html>

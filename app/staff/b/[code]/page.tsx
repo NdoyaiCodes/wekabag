@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, linkToken, siteUrl } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
+import Shell from "../../shell";
 import Step from "./step";
 
 export const metadata = { title: "Booking: Wekabag staff", robots: { index: false } };
@@ -17,7 +18,7 @@ const when = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(iso));
 
 export default async function StaffBooking({ params }: { params: Promise<{ code: string }> }) {
-  await requireStaff();
+  const staff = await requireStaff();
   const code = (await params).code.toUpperCase();
   if (!/^[0-9A-F]{8}$/.test(code)) notFound();
   const [booking] = await db<Booking[]>(
@@ -36,7 +37,8 @@ export default async function StaffBooking({ params }: { params: Promise<{ code:
     : `Not a valid ticket: booking ${booking.status.replace("_", " ")}`;
 
   return (
-    <main>
+    <Shell staff={staff}>
+    <div className="page">
       <p><Link href="/staff">← Today</Link></p>
       <h1>{booking.customer_name}</h1>
       <p className="notice"><strong>{state}</strong></p>
@@ -78,6 +80,7 @@ export default async function StaffBooking({ params }: { params: Promise<{ code:
           <a href={`${siteUrl()}/booking/${linkToken(booking.id, booking.link_version)}`}>open ticket page</a>
         </p>
       )}
-    </main>
+    </div>
+    </Shell>
   );
 }

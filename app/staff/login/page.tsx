@@ -5,7 +5,7 @@ export const metadata = { title: "Staff sign in: Wekabag", robots: { index: fals
 export default function Login() {
   return (
     <main>
-      <p className="logo">wekabag</p>
+      <a className="logo" href="/">wekabag</a>
       <h1>Staff sign in</h1>
       <LoginForm />
     </main>

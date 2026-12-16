@@ -1,115 +1,133 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { normalisePhone } from "@/lib/booking";
-import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { logout } from "./actions";
+import { dayKey, hourOf, lastDays, overdue, paid, spaceAhead, unpaid } from "@/lib/stats";
+import { db } from "@/lib/server";
+import { Bars, Gauge } from "./charts";
+import { load, time, weekday } from "./data";
+import Hero from "./hero";
+import List from "./list";
+import Shelf from "./shelf";
+import Shell from "./shell";
 
 export const metadata = { title: "Today: Wekabag", robots: { index: false } };
 
-type Row = {
-  code: string; customer_name: string; drop_at: string; pick_at: string;
-  booking_bags: { id: number }[]; payments: { status: string }[];
-};
-
-const zone = "Africa/Nairobi";
-const time = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: zone }).format(new Date(iso));
-const dayAndTime = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone }).format(new Date(iso));
-
-function List({ title, rows, when }: { title: string; rows: Row[]; when: (row: Row) => string }) {
-  return (
-    <section>
-      <h2>{title} ({rows.length})</h2>
-      {rows.length === 0 && <p className="muted">Nothing here.</p>}
-      <ul>
-        {rows.map((row) => (
-          <li key={row.code}>
-            <span>
-              <strong><Link href={`/staff/b/${row.code}`}>{row.customer_name}</Link></strong>
-              <span className="muted">
-                {row.code} · {row.booking_bags.length} {row.booking_bags.length === 1 ? "bag" : "bags"} ·{" "}
-                {row.payments.some((p) => p.status === "paid") ? "Paid" : "Not paid"}
-              </span>
-            </span>
-            <span className="price">{when(row)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-type Found = { code: string; customer_name: string; status: string; drop_at: string };
-
-async function search(query: string): Promise<Found[]> {
-  // only letters, numbers, spaces and + reach the database filter
-  const q = query.replace(/[^\p{L}\p{N} +]/gu, "").trim().slice(0, 50);
-  if (q.length < 3) return [];
-  const phone = normalisePhone(q);
-  const filter = phone ? `phone=eq.${encodeURIComponent(phone)}` : `customer_name=ilike.${encodeURIComponent(`*${q}*`)}`;
-  return db<Found[]>(`bookings?${filter}&select=code,customer_name,status,drop_at&order=drop_at.desc&limit=20`);
-}
-
 export default async function Today({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const staff = await requireStaff();
-  const q = String((await searchParams).q ?? "").trim();
-  if (/^[0-9a-f]{8}$/i.test(q)) redirect(`/staff/b/${q.toUpperCase()}`);
-  const found = q ? await search(q) : null;
-  const now = new Date();
-  // Nairobi is always UTC+3
-  const start = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(now)}T00:00+03:00`);
-  const end = new Date(start.getTime() + 864e5);
-  const list = (filter: string, order: string) =>
-    db<Row[]>(`bookings?location_id=eq.1&${filter}&order=${order}&select=code,customer_name,drop_at,pick_at,booking_bags(id),payments(status)`);
+  const q = (await searchParams).q;
+  if (q) redirect(`/staff/bookings?q=${encodeURIComponent(q)}`); // old links still work
+  const { now, rows, open, stored, used, space, shop } = await load();
+  const owner = staff.role === "owner";
 
-  const [arrivals, pickups, overdue, [shop], used] = await Promise.all([
-    list(`status=eq.confirmed&drop_at=gte.${start.toISOString()}&drop_at=lt.${end.toISOString()}`, "drop_at"),
-    list(`status=eq.stored&pick_at=gte.${now.toISOString()}&pick_at=lt.${end.toISOString()}`, "pick_at"),
-    list(`status=eq.stored&pick_at=lt.${now.toISOString()}`, "pick_at"),
-    db<{ total_space: number }[]>("locations?id=eq.1&select=total_space"),
-    db<number>("rpc/space_peak", { p_location: 1, p_from: now, p_to: new Date(now.getTime() + 60_000) }),
-  ]);
+  const today = dayKey(now);
+  const arrivals = open.filter((b) => b.status === "confirmed" && dayKey(b.drop_at) === today);
+  const pickups = stored.filter((b) => !overdue(b, now) && dayKey(b.pick_at) === today);
+  const late = stored.filter((b) => overdue(b, now));
+  const bags = stored.reduce((n, b) => n + b.booking_bags.length, 0);
+  const booked = open.filter((b) => b.status !== "held");
+  const paidAhead = booked.length ? Math.round((booked.filter((b) => paid(b) >= b.total).length / booked.length) * 100) : 0;
+  const owing = booked.filter(unpaid).length;
+  const free = Math.max(shop.total_space - used, 0);
+  const hour = hourOf(now);
+  const openNow = hour >= 7 && hour < 22;
+  const next = arrivals.find((b) => Date.parse(b.drop_at) > now);
+
+  const hours = Array.from({ length: 16 }, (_, i) => i + 7);
+  const byHour = hours.map((h) =>
+    rows.filter((b) => b.status !== "expired" && b.status !== "cancelled" && dayKey(b.drop_at) === today && hourOf(b.drop_at) === h)
+      .reduce((n, b) => n + b.booking_bags.length, 0),
+  );
+  const ahead = spaceAhead(rows, space, now);
+  const days = lastDays(now);
+  // shortcut: dated by when the payment record was made, not when it cleared
+  const money = owner
+    ? await db<{ amount: number; created_at: string }[]>(
+        `payments?status=eq.paid&created_at=gte.${days[0]}T00:00:00%2B03:00&select=amount,created_at&limit=1000`,
+      )
+    : [];
+  const takings = days.map((d) => money.filter((p) => dayKey(p.created_at) === d).reduce((n, p) => n + p.amount, 0));
+  const arrivalsByDay = days.map((d) =>
+    rows.filter((b) => (b.status === "stored" || b.status === "collected") && dayKey(b.drop_at) === d).length,
+  );
+
+  const tiles: [string, number | string, string, string][] = [
+    ["Stored", bags, bags === 1 ? "bag" : "bags", "stored"],
+    ["Overdue", late.length, late.length === 1 ? "booking" : "bookings", "overdue"],
+    ["Arriving", arrivals.length, "today", "arriving"],
+    ["Picking up", pickups.length, "today", "pickups"],
+    ["Unpaid", owing, owing === 1 ? "booking" : "bookings", "unpaid"],
+    ["Paid ahead", paidAhead, "%", "all"],
+  ];
 
   return (
-    <main>
-      <p className="logo">wekabag</p>
-      <h1>Today</h1>
-      <p className="notice">
-        <strong>{Math.max(shop.total_space - used, 0)}</strong> of {shop.total_space} spaces free right now
-      </p>
-      <form className="search">
-        <label>
-          Booking code, phone or name
-          <input name="q" defaultValue={q} autoComplete="off" />
-        </label>
-        <button className="secondary">Find booking</button>
-      </form>
-      {found && (
-        <section>
-          <h2>Found ({found.length})</h2>
-          {found.length === 0 && <p className="muted">No booking matches. Type at least 3 characters.</p>}
-          <ul>
-            {found.map((row) => (
-              <li key={row.code}>
-                <span>
-                  <strong><Link href={`/staff/b/${row.code}`}>{row.customer_name}</Link></strong>
-                  <span className="muted">{row.code} · {row.status.replace("_", " ")}</span>
-                </span>
-                <span>{dayAndTime(row.drop_at)}</span>
-              </li>
+    <Shell staff={staff} active="today">
+      <Hero initial={(await cookies()).get("scene")?.value ?? "auto"} hour={hour}>
+        <div className="welcome">
+          <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open 07:00 to 22:00</span><span>{shop.name}</span></p>
+          <h1>Welcome back, {staff.name}</h1>
+          <p>{bags} {bags === 1 ? "bag is" : "bags are"} in storage. {arrivals.length} {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</p>
+          <p className="quick"><Link className="primary" href="/staff/walk-in">New walk-in</Link><Link className="act" href="/staff/ticket">Open a ticket</Link></p>
+        </div>
+        <div className="status">
+          <p className="live">{openNow ? "Shop open" : "Shop closed"}</p>
+          <p><span>Free spaces</span><b>{free}</b></p>
+          <Link href="/staff/bookings?view=arriving"><span>Next arrival</span><b>{next ? time(next.drop_at) : "None"}</b></Link>
+          <Link href="/staff/bookings?view=overdue"><span>Overdue</span><b>{late.length}</b></Link>
+        </div>
+      </Hero>
+
+      <div className="dash">
+        <div className="col">
+          <Link className="card target" href="/staff/shop">
+            <span><span className="muted">Space used</span><span className="num">{used}<small>/ {shop.total_space}</small></span></span>
+            <Gauge percent={Math.round((used / shop.total_space) * 100)} label={`${used} of ${shop.total_space} spaces used`} />
+          </Link>
+          <div className="tiles">
+            {tiles.map(([name, value, unit, view]) => (
+              <Link key={name} className="card tile" href={`/staff/bookings?view=${view}`}>
+                <span className="muted">{name} ›</span>
+                <span className="num">{value}<small>{unit}</small></span>
+              </Link>
             ))}
-          </ul>
-        </section>
-      )}
-      <Link className="primary" href="/staff/walk-in">New walk-in</Link>
-      {overdue.length > 0 && <div className="overdue"><List title="Overdue" rows={overdue} when={(r) => dayAndTime(r.pick_at)} /></div>}
-      <List title="Arriving" rows={arrivals} when={(r) => time(r.drop_at)} />
-      <List title="Picking up" rows={pickups} when={(r) => time(r.pick_at)} />
-      <form action={logout}>
-        <p className="muted">Signed in as {staff.name}</p>
-        <button className="secondary">Sign out</button>
-      </form>
-    </main>
+          </div>
+        </div>
+
+        <article className="card photo">
+          <div className="head"><h2 className="num">{shop.name}</h2><Link className="act" href="/staff/shop#sizes">Bag sizes ›</Link></div>
+          <div>
+            <div className="head"><span>Shelf spaces</span><Link className="act" href="/staff/shop">Shelf map ›</Link></div>
+            <Shelf stored={stored} space={space} total={shop.total_space} />
+          </div>
+        </article>
+
+        <div className="col">
+          <div className="card">
+            <div className="head"><h2>Up next</h2><Link className="act" href="/staff/bookings?view=arriving">All ›</Link></div>
+            <List rows={[...late, ...arrivals, ...pickups].slice(0, 3)} empty="Nothing more today." />
+          </div>
+          <div className="card">
+            <div className="head">
+              <h2>{owner ? "Takings, KSh" : "Arrivals"}</h2><Link className="act" href="/staff/reports">Report ›</Link>
+            </div>
+            <Bars values={owner ? takings : arrivalsByDay} labels={days.map(weekday)} mark={(i) => i === 6}
+              label={owner ? "Takings in the last 7 days" : "Arrivals in the last 7 days"} />
+          </div>
+        </div>
+
+        <div className="col">
+          <div className="card">
+            <div className="head"><h2>Spaces booked</h2><span className="muted">next 7 days</span></div>
+            <Bars values={ahead} labels={[0, 1, 2, 3, 4, 5, 6].map((i) => weekday(dayKey(now + i * 864e5)))}
+              mark={(i) => ahead[i] >= shop.total_space * 0.8 || i === 0} label="Spaces booked over the next 7 days" />
+          </div>
+          <div className="card">
+            <div className="head"><h2>Bags by hour</h2><span className="muted">arriving today</span></div>
+            <Bars values={byHour} labels={hours.map((h) => (h % 3 === 1 ? String(h).padStart(2, "0") : ""))}
+              mark={(i) => hours[i] === hour} label="Bags arriving today by hour from 07:00" />
+          </div>
+        </div>
+      </div>
+    </Shell>
   );
 }

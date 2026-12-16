@@ -41,7 +41,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
 
   return (
     <main>
-      <p className="logo">wekabag</p>
+      <a className="logo" href="/">wekabag</a>
       <h1>Booking {booking.code}</h1>
 
       {booking.status === "confirmed" && (

@@ -1,0 +1,26 @@
+/* Tokens from docs/05-design-system.md */
+:root {
+  --primary: #4b1d52;
+  --accent: #ffb627;
+  --ink: #1f1a24;
+  --muted: #5f5868;
+  --paper: #fbf8f3;
+  --surface: #ffffff;
+  --border: #857d8e;
+  --success: #1e6b45;
+  --warning: #8a5300;
+  --danger: #b3261e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font-body), sans-serif; }
+main { max-width: 32rem; margin: 0 auto; padding: 32px 16px 48px; display: grid; gap: 16px; }
+h1, h2, .logo, .price { font-family: var(--font-heading), sans-serif; line-height: 1.2; }
+h1 { font-size: 28px; color: var(--primary); text-wrap: balance; }
+h2 { font-size: 20px; margin-top: 16px; }
+.logo { font-size: 20px; font-weight: 700; color: var(--primary); }
+.banner { background: var(--accent); padding: 8px 16px; text-align: center; font-size: 14px; }
+.muted { color: var(--muted); display: block; }
+ul { list-style: none; display: grid; gap: 8px; }
+li { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--surface); border-radius: 16px; padding: 16px; }
+.price { font-size: 20px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }

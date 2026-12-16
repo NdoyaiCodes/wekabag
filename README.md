@@ -51,14 +51,21 @@ The aim is to spend **nothing**: free plans and trials only. Their limits and te
 
 ## How to run it
 
-**There is nothing to run yet.** Planning is finished. No code has been written and no accounts have been created.
+The first page works. Booking is not built yet.
 
-When building starts, this section will explain in plain steps:
+You need Node 24 (the project's `.nvmrc` file says so). In a terminal, inside the project folder:
 
-1. What to install on your computer.
-2. Where to put your secret keys (private passwords the app uses to talk to other services). They are never saved in the shared code.
-3. How to start the app and open it in your browser.
-4. How to load and reset the demo data.
+```bash
+nvm use
+npm install
+npm run start
+```
+
+Run `npm run build` once before `npm run start`, then open http://localhost:3000.
+
+- **Keys:** they live in `.env.local`, which is never uploaded.
+- **Database:** paste `supabase/migrations/` files, in order, into Supabase's SQL Editor and click Run.
+- **Check the database is closed to visitors:** `npm run check:db`
 
 ## Folder map
 
@@ -67,6 +74,9 @@ Now:
 ```
 Luggage Drop/        ← project folder (old working name)
 ├── README.md          ← you are here
+├── app/               ← the website
+├── supabase/          ← database setup
+├── scripts/           ← checks
 └── docs/              ← planning documents
 ```
 
@@ -81,11 +91,9 @@ The planning documents:
 | `docs/05-design-system.md` | Name, colours, type, components, tone, languages |
 | `docs/06-build-plan.md` | Build order, tests, demo script, account checklist |
 
-Code folders will be added to this map when building starts.
-
 ## Status
 
-**Stage: planning complete** (last updated 16 December 2026)
+**Stage: building** (last updated 16 December 2026)
 
 | Item | State |
 |---|---|
@@ -97,4 +105,4 @@ Code folders will be added to this map when building starts.
 | 05 Design system | Approved |
 | 06 Build plan | Approved |
 | Account setup | Done (WhatsApp delivery parked) |
-| Building | Not started |
+| Building | Foundations (M1) in progress |

@@ -9,12 +9,12 @@ These are invented defaults. The owner can change them.
 | Rule | Default |
 |---|---|
 | Shop hours | 07:00 to 22:00, every day |
-| Price | Per bag, per 24 hours from drop-off, by bag size |
+| Price | Per bag, per started hour from drop-off, by bag size. Demo prices: small KSh 50, medium 80, large 120 |
 | Hold | Space is reserved for 10 minutes while the customer pays |
 | Cancel 2 hours or more before drop-off | Full refund |
 | Cancel less than 2 hours before drop-off | Half refund |
 | After bags are dropped off | No refund |
-| Late pick-up | 1 hour free, then one more day is charged |
+| Late pick-up | 1 hour free. After that, every started hour since the pick-up time is charged |
 | "Pay at location" no-show | Space released 2 hours after the drop-off time |
 | Partner commission | 10% of paid bookings from the partner's link |
 
@@ -112,7 +112,7 @@ stateDiagram-v2
 ### 6. Running late
 
 1. She extends from her link, paying any extra.
-2. If she says nothing, the 1-hour grace applies, then an extra day is charged at pick-up.
+2. If she says nothing, the 1-hour grace applies, then the late hours are charged at pick-up.
 3. Overdue bags are highlighted on the Today screen (automatic alerts: T3).
 4. Arrives after 22:00: collects the next day, extra charge shown.
 

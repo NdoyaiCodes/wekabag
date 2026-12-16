@@ -22,7 +22,7 @@ export async function walkIn(_previous: Made, form: FormData): Promise<Made> {
   const made = await db<{ id?: string; error?: string }>("rpc/hold_from", {
     p_source: "walk_in",
     p_location: (await currentShop()).id, p_drop: new Date().toISOString(), p_pick: pick, p_bags: bags,
-    p_name: name, p_phone: phone, p_email: "", p_consent: false,
+    p_name: name, p_phone: phone, p_email: "", p_consent: form.get("consent") === "on",
   });
   if (!made.id) return { error: messages[made.error ?? ""] ?? messages.bad_request };
   const [booking] = await db<{ code: string }[]>(`bookings?id=eq.${made.id}&select=code`);

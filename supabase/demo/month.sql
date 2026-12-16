@@ -7,7 +7,7 @@ delete from public.events e using public.bookings b where b.id = e.booking_id an
 delete from public.payments p using public.bookings b where b.id = p.booking_id and b.demo;
 delete from public.messages where demo;
 delete from public.bookings where demo;
-update public.locations set daily_goal = 9000 where id = 1 and daily_goal is null;
+update public.locations set daily_goal = 18000 where id = 1 and daily_goal is null;
 
 do $$
 declare
@@ -15,7 +15,7 @@ declare
   v_staff uuid := (select user_id from public.staff order by role limit 1);
   v_names text[] := array['Amina','Brian','Grace','Joseph','Leila','Peter','Sofia','David','Ruth','Tom','Njeri','Ali','Wanjiku',
     'Otieno','Achieng','Kiprop','Chebet','Hassan','Fatuma','Mwangi','Zawadi','Baraka','Neema','Juma','Kamau','Wambui','Cheruto','Omondi'];
-  v_days int; v_total int; v_daily int; v_space int; v_online boolean; v_walk boolean; n int := 0; v_tag int; today date := (now() at time zone 'Africa/Nairobi')::date;
+  v_hours int; v_total int; v_hourly int; v_space int; v_online boolean; v_walk boolean; n int := 0; v_tag int; today date := (now() at time zone 'Africa/Nairobi')::date;
 begin
   perform setseed(0.42);
   for shop in select * from public.locations order by id loop
@@ -53,21 +53,21 @@ begin
 
         for k in 1 .. 1 + floor(random() * random() * 4)::int loop
           v_tag := v_tag % 400 + 1;
-          insert into public.booking_bags (booking_id, bag_size_id, daily_price, tag)
-          select v_id, s.id, s.daily_price, case when v_status in ('stored', 'collected') then 'A' || v_tag end
+          insert into public.booking_bags (booking_id, bag_size_id, hourly_price, tag)
+          select v_id, s.id, s.hourly_price, case when v_status in ('stored', 'collected') then 'A' || v_tag end
             from public.bag_sizes s where s.location_id = shop.id
             order by s.id offset (case when random() < 0.5 then 0 when random() < 0.7 then 1 else 2 end) limit 1;
         end loop;
 
-        v_days := greatest(1, ceil(extract(epoch from (v_pick - v_drop)) / 86400)::int);
-        select sum(b.daily_price), sum(s.space) into v_daily, v_space
+        v_hours := greatest(1, ceil(extract(epoch from (v_pick - v_drop)) / 3600)::int);
+        select sum(b.hourly_price), sum(s.space) into v_hourly, v_space
           from public.booking_bags b join public.bag_sizes s on s.id = b.bag_size_id where b.booking_id = v_id;
         -- never show a shop fuller than its shelves
         if public.space_peak(shop.id, v_drop, v_pick, v_id) + v_space > shop.total_space and v_status in ('stored', 'confirmed') then
           delete from public.bookings where id = v_id;
           continue;
         end if;
-        v_total := v_daily * v_days;
+        v_total := v_hourly * v_hours;
         update public.bookings set total = v_total where id = v_id;
 
         if v_online and v_status <> 'cancelled' then

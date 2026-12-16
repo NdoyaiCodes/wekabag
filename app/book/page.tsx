@@ -4,7 +4,7 @@ import BookingForm, { type BagSize } from "./form";
 export const metadata = { title: "Book: Wekabag" };
 
 export default async function Book() {
-  const sizes = await db<BagSize[]>("bag_sizes?select=id,name,daily_price&location_id=eq.1&order=id");
+  const sizes = await db<BagSize[]>("bag_sizes?select=id,name,hourly_price&location_id=eq.1&order=id");
   return (
     <main>
       <a className="logo" href="/">wekabag</a>

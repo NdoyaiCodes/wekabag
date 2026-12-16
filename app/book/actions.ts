@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cleanBags, normalisePhone, shopTime } from "@/lib/booking";
 import { allow, db, linkToken } from "@/lib/server";
 
-export type Quote = { error: string | null; days?: number; total?: number; left?: number };
+export type Quote = { error: string | null; hours?: number; total?: number; left?: number };
 export type Request = { drop: string; pick: string; bags: Record<string, number> };
 
 const LOCATION = 1;

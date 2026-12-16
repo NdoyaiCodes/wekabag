@@ -170,7 +170,7 @@ header nav a { position: relative; }
 /* booking details, side panel, quick search */
 .details, .details > div { display: grid; gap: 16px; align-content: start; min-width: 0; }
 dialog { transform-origin: 0 0; color: var(--ink); background: var(--bg); border: 1px solid var(--edge); }
-dialog::backdrop { background: rgb(0 0 0 / 0.6); } /* the same in day mode */
+dialog::backdrop { background: rgb(0 0 0 / 0.8); } /* the same in day mode */
 .pop { margin: auto; width: min(620px, calc(100% - 32px)); max-height: 94dvh; padding: 20px; overflow: hidden auto; border-radius: 22px; }
 .pop:is(.day, .plan, .alerts, .account) { width: min(1000px, calc(100% - 32px)); }
 .pop.b { width: min(900px, calc(100% - 32px)); }

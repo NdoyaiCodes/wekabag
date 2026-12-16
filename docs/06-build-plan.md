@@ -60,7 +60,7 @@ Tier 4 gets its own plan if ever needed.
 
 | Kind | What | When |
 |---|---|---|
-| Automated | Price, days and late fees; capacity and two bookings at once; refunds; repeated payment notices; staff and owner access; private link signature | Every change |
+| Automated | Price, hours and late fees; capacity and two bookings at once; refunds; repeated payment notices; staff and owner access; private link signature | Every change |
 | Whole journey | Book → pay → check in → check out, run by a script in a browser | Before each release |
 | By hand, on phones | Every journey and failure path in `02-user-journeys.md`; camera scanning; small screen | End of each milestone |
 | Security | Try to read another booking, open staff pages logged out, fake a payment notice, flood the booking form | M7, then each release |

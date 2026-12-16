@@ -65,7 +65,7 @@ erDiagram
 | Table | Holds |
 |---|---|
 | `locations` | Shop name, total space, hours, closed days, brand (logo, colours). One row for now |
-| `bag_sizes` | Name, price per day, space used (small 1, medium 1, large 2) |
+| `bag_sizes` | Name, price per hour, space used (small 1, medium 1, large 2) |
 | `bookings` | Code, name, phone, email, language, times, status, **price at time of booking**, hold expiry, link version, consent |
 | `booking_bags` | One row per bag: size, tag number, slot, photo, condition note |
 | `payments` | Amount (negative for refunds), method, status, Pesapal reference (unique), who recorded it |
@@ -79,9 +79,9 @@ Money is stored in whole shillings (no decimals). Times are stored in one univer
 ## 4. Booking and capacity rules
 
 **Price**
-- Days = booked hours divided by 24, rounded up, at least 1.
-- Total = price per day × days, for each bag.
-- Late: more than 1 hour after the booked pick-up adds one day per started 24 hours late.
+- Hours = time between drop-off and pick-up, rounded up, at least 1.
+- Total = price per hour × hours, for each bag.
+- Late: more than 1 hour after the booked pick-up adds every started hour since the pick-up time.
 - The server calculates every price. A price sent by the browser is ignored.
 
 **Space**
@@ -129,9 +129,10 @@ sequenceDiagram
 4. Success or failure is saved. Failures are retried a few times, then email is tried and staff see a warning.
 5. Delivery updates from Meta are accepted only if their digital signature is valid.
 
-- Messages go only to people who agreed on the booking form, or who wrote first.
+- Messages go only to people who agreed on the booking form or at the counter, or who wrote first.
 - **Chats:** customer messages arrive at `/api/whatsapp/webhook` and show on the Messages page. The address ignores anything without Meta's valid signature, and repeats are stored once.
-- Staff can reply freely for 24 hours after the customer's last message. After that WhatsApp allows only approved templates, so the page offers staff's own WhatsApp instead.
+- Staff can reply freely for 24 hours after the customer's last message. After that WhatsApp allows only approved templates, so the page opens staff's own WhatsApp with the message filled in.
+- After check-in, "Message customer" opens the chat with a thank-you note ready: booking, bags, times, payment, ticket link, and the name and branch of the person who checked the bags in. Walk-ins are asked at the counter if they agree to messages.
 - Phone numbers never appear in page addresses or logs.
 - In demo mode, only the one test number in `WHATSAPP_TEST_TO` is ever messaged. Replies to anyone else are saved and marked "Not sent (demo)".
 - Reminders: the timed job finds bookings due soon with no reminder yet, so each is sent once.

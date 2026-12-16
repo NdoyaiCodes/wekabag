@@ -8,7 +8,7 @@
 > - On computers the dashboard fits one screen: a tall picture (about 60% of the height) and four roomy cards. The hour by hour plan opens as a pop-up and the week's takings are in Reports. Tablets and phones scroll and show every card.
 > - Cards are liquid glass (blur 4), frosted glass (blur 8, the default) or solid. Staff choose in Settings.
 > - Weather over the photo follows what the nearest airport last measured (a report up to 90 minutes old, within 25 km), and says "estimate" when it has to use the forecast service instead. Rain is thin and sparse, and only grows with heavier rain. Rain and snow stay inside the top panel and land on its bottom edge. Lightning runs from the logo to the bottom of the screen, fading, with at most two soft pulses every 14 to 30 seconds. Settings can switch effects off.
-> - Short tasks open as a pop-up that grows out of the button that was clicked and shrinks back into it. Phones keep full pages. Pop-ups are laid out to fit without scrolling and scroll only when a list is long. The page behind goes 60% black in day and night mode.
+> - Short tasks open as a pop-up that grows out of the button that was clicked and shrinks back into it. Phones keep full pages. Pop-ups are laid out to fit without scrolling and scroll only when a list is long. The page behind goes 80% black in day and night mode.
 > - Day mode is light everywhere, including what sits on photos: a cream veil and dark text replace the dark veil and white text. Borders are faint lines, never hard ones.
 > - Location cards show the name, weather and free spaces; "How to find it" slides down the start point, numbered steps, opening hours, map and Share.
 > - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
@@ -79,7 +79,7 @@ A **component** is a reusable building block.
 | Text field | Label always visible above; error message below in words |
 | Bag stepper | Large − and + with the count between; size picture and name |
 | Date and time picker | Uses the phone's own picker; only open hours |
-| Price bar | Stays at the bottom: total, days, bags, main button |
+| Price bar | Stays at the bottom: total, hours, bags, main button |
 | Hold timer | Marigold strip with minutes left; calm, no flashing |
 | Ticket card | QR code large on white, booking code, times, bags, status |
 | Status label | Colour **plus** word and icon: Held, Confirmed, Stored, Collected, Cancelled, Expired, No-show |

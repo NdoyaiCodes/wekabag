@@ -49,7 +49,7 @@ Every planned feature, ranked. **Done when** is the test a feature must pass (th
 | F27 | Bag photo at drop-off | M | Photo is attached to the booking, seen only by staff and that customer, and deleted after a set period |
 | F28 | Extras and upsells | M | Customer adds an extra (for example, a bag wrap); price and revenue include it |
 | F29 | Staff roles | M | Staff, manager and owner each see only what they are allowed, tested by trying the others |
-| F30 | Overdue alerts and extra-day charges | M | Overdue bookings alert staff and customer automatically; the charge is added once per day |
+| F30 | Overdue alerts and late-hour charges | M | Overdue bookings alert staff and customer automatically; the charge is added for each started hour |
 | F31 | Review request | S | Sent once after pick-up; customer can opt out |
 | F32 | Pick-up by someone else (one-time code) | M | Code works once, for one booking, and expires; use is recorded |
 | F33 | Unfinished-booking WhatsApp nudge | S | Sent once, only if the customer agreed to messages, and not if they booked since |

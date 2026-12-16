@@ -109,5 +109,5 @@ None block the next document. Defaults I will use unless you change them:
 | Question | Default |
 |---|---|
 | Which city is the demo shop in? | Nairobi |
-| How is storage priced? | Per bag per day, by bag size |
+| How is storage priced? | Per bag per hour, by bag size |
 | Buy a domain? | Decide at the build plan stage |

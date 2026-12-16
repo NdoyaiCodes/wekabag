@@ -38,7 +38,7 @@ export default async function Shop() {
               {bagSizes.map((s) => (
                 <li key={s.id}>
                   <span><strong>{s.name}</strong><span className="muted">{s.space} {s.space === 1 ? "space" : "spaces"}</span></span>
-                  <span className="price">KSh {s.daily_price} a day</span>
+                  <span className="price">KSh {s.hourly_price} an hour</span>
                 </li>
               ))}
             </ul>

@@ -8,7 +8,7 @@ import { dayKey, live, type Booking } from "@/lib/stats";
 
 export const SELECT =
   "select=code,customer_name,status,drop_at,pick_at,total,hold_expires_at,booking_bags(id,tag,bag_size_id),payments(status,amount)";
-export type Size = { id: number; name: string; space: number; daily_price: number };
+export type Size = { id: number; name: string; space: number; hourly_price: number };
 
 export type Shop = {
   id: number; city: string; name: string; address: string; landmark: string; directions: string; lat: number; lng: number;
@@ -25,7 +25,7 @@ export async function currentShop() {
   return all.find((s) => s.id === chosen) ?? all[0];
 }
 export const sizes = (shop: number) =>
-  db<Size[]>(`bag_sizes?select=id,name,space,daily_price&location_id=eq.${shop}&order=id`);
+  db<Size[]>(`bag_sizes?select=id,name,space,hourly_price&location_id=eq.${shop}&order=id`);
 
 /** Spaces taken right now in every shop, by shop id. */
 export async function usedByShop() {

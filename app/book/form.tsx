@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { messages } from "@/lib/booking";
 import { createHold, getQuote, type Quote } from "./actions";
 
-export type BagSize = { id: number; name: string; daily_price: number };
+export type BagSize = { id: number; name: string; hourly_price: number };
 
 export default function BookingForm({ sizes }: { sizes: BagSize[] }) {
   const [drop, setDrop] = useState("");
@@ -66,7 +66,7 @@ export default function BookingForm({ sizes }: { sizes: BagSize[] }) {
           <li key={size.id}>
             <span>
               <strong>{size.name}</strong>
-              <span className="muted">KSh {size.daily_price} per 24 hours</span>
+              <span className="muted">KSh {size.hourly_price} an hour</span>
             </span>
             <span className="stepper">
               <button type="button" onClick={() => change(size.id, -1)} aria-label={`Remove a ${size.name} bag`}>−</button>
@@ -102,8 +102,8 @@ export default function BookingForm({ sizes }: { sizes: BagSize[] }) {
       <div className="pricebar" aria-live="polite">
         {quote?.total !== undefined ? (
           <p>
-            <span className="price">KSh {quote.total}</span> for {count} {count === 1 ? "bag" : "bags"}, {quote.days}{" "}
-            {quote.days === 1 ? "day" : "days"}
+            <span className="price">KSh {quote.total}</span> for {count} {count === 1 ? "bag" : "bags"}, {quote.hours}{" "}
+            {quote.hours === 1 ? "hour" : "hours"}
             <span className="muted">{quote.left} spaces left for that time</span>
           </p>
         ) : (

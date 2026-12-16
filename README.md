@@ -112,4 +112,4 @@ The planning documents:
 | 05 Design system | Approved |
 | 06 Build plan | Approved |
 | Account setup | Done (WhatsApp delivery parked) |
-| Building | M2 (booking) live: https://wekabag.netlify.app |
+| Building | M4 (staff counter) live: https://wekabag.netlify.app |

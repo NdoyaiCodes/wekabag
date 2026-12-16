@@ -96,5 +96,5 @@ Code folders will be added to this map when building starts.
 | 04 Architecture | Approved |
 | 05 Design system | Approved |
 | 06 Build plan | Approved |
-| Account setup | Not started |
+| Account setup | In progress |
 | Building | Not started |

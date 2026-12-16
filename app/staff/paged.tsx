@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-export type Item = { key: string | number; href: string; title: string; detail: string; right: string };
+export type Item = { key: string | number; href: string; title: string; detail: string; right: string; label?: string; alert?: string };
 
 /** On larger screens shows one page at a time; phones show the whole list as before. */
 export default function Paged({ items, perPage, columns }: { items: Item[]; perPage: number; columns?: boolean }) {
@@ -17,9 +17,9 @@ export default function Paged({ items, perPage, columns }: { items: Item[]; perP
           <li key={item.key} className={`rowlink${Math.floor(i / perPage) === page ? "" : " off"}`}>
             <span>
               <strong><Link href={item.href}>{item.title}</Link></strong>
-              <span className="muted">{item.detail}</span>
+              <span className="muted">{item.detail}{item.alert && <> · <b className="error">{item.alert}</b></>}</span>
             </span>
-            <span className="price">{item.right}</span>
+            <span className="price">{item.label && <small className="muted">{item.label}</small>}{item.right}</span>
           </li>
         ))}
       </ul>

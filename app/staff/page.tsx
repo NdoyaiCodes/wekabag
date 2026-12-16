@@ -115,7 +115,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </p>
         </div>
         <div className="status">
-          <p className="live"><span>Shop</span><b>{openNow ? "Open" : "Closed"}</b></p>
+          <p className={openNow ? "live" : "live shut"}><span>Shop</span><b>{openNow ? "Open" : "Closed"}</b></p>
           <p><span>Free spaces</span><b><CountUp value={free} /></b></p>
           <Link href="/staff/bookings?view=arriving"><span>Next arrival</span><b>{arrival ? time(arrival.drop_at) : "None"}</b></Link>
           <Link href="/staff/bookings?view=overdue"><span>Overdue</span><b><CountUp value={late.length} /></b></Link>
@@ -155,7 +155,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                   </p>
                 </div>
                 <Link className="primary" href={`/staff/b/${next.booking.code}`}>
-                  {unpaid(next.booking) ? "Take payment" : next.booking.status === "stored" ? "Hand over" : "Check in"}
+                  {unpaid(next.booking, now) ? "Take payment" : next.booking.status === "stored" ? "Hand over" : "Check in"}
                 </Link>
               </>
             ) : <p className="muted">Nobody else is due today.</p>}

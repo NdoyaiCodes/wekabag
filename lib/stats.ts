@@ -1,7 +1,7 @@
 // Dashboard sums. Pure, so they can be tested without a database.
 export type Booking = {
   code: string; customer_name: string; status: string; drop_at: string; pick_at: string; total: number;
-  hold_expires_at: string; booking_bags: { id: number; tag: string | null; bag_size_id: number }[];
+  hold_expires_at: string; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
   payments: { status: string; amount: number }[];
   locations?: { name: string }; // only in search results, which cover every shop
 };
@@ -13,10 +13,29 @@ export const hourOf = (at: string | number | Date) => local(at).getUTCHours();
 export const sceneFor = (hour: number) => (hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "evening" : "night");
 
 export const paid = (b: Booking) => b.payments.reduce((sum, p) => sum + (p.status === "paid" ? p.amount : 0), 0);
-export const unpaid = (b: Booking) => (b.status === "confirmed" || b.status === "stored") && paid(b) < b.total;
+/** What is still to pay, late hours included: the same sum as booking_owed in the database, which has the last word. */
+export function owes(b: Booking, now: number) {
+  if (b.status !== "confirmed" && b.status !== "stored") return 0;
+  const over = now - Date.parse(b.pick_at);
+  const hours = b.status === "stored" && over > 36e5 ? Math.ceil(over / 36e5) : 0;
+  return Math.max(b.total + hours * b.booking_bags.reduce((n, bag) => n + bag.hourly_price, 0) - paid(b), 0);
+}
+export const unpaid = (b: Booking, now: number) => owes(b, now) > 0;
 export const live = (b: Booking, now: number) =>
   b.status === "confirmed" || b.status === "stored" || (b.status === "held" && Date.parse(b.hold_expires_at) > now);
 export const overdue = (b: Booking, now: number) => b.status === "stored" && Date.parse(b.pick_at) < now;
+
+/** Still to be collected today, whether or not the bags are here yet. */
+export const pickingUp = (b: Booking, now: number) =>
+  (b.status === "confirmed" || b.status === "stored") && Date.parse(b.pick_at) >= now && dayKey(b.pick_at) === dayKey(now);
+/** Late bags first, then whoever is due next, then finished bookings from the newest. */
+export function inOrder(rows: Booking[], now: number) {
+  const due = (b: Booking) => Date.parse(b.status === "stored" ? b.pick_at : b.drop_at);
+  return [
+    ...rows.filter((b) => live(b, now)).sort((a, b) => Number(overdue(b, now)) - Number(overdue(a, now)) || due(a) - due(b)),
+    ...rows.filter((b) => !live(b, now)).sort((a, b) => Date.parse(b.drop_at) - Date.parse(a.drop_at)),
+  ];
+}
 
 export const lastDays = (now: number, n = 7) => Array.from({ length: n }, (_, i) => dayKey(now - (n - 1 - i) * 864e5));
 export const nextDays = (now: number, n = 7) => Array.from({ length: n }, (_, i) => dayKey(now + i * 864e5));

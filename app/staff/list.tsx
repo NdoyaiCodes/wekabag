@@ -1,9 +1,14 @@
-import { dayAndTime, paid, type Booking } from "@/lib/stats";
+import { dayAndTime, overdue, owes, paid, type Booking } from "@/lib/stats";
 import Paged from "./paged";
 
-export default function List({ rows, when = "drop_at", empty = "Nothing here.", perPage = 3, columns }: {
+const states: Record<string, string> = {
+  held: "waiting for payment", confirmed: "booked", stored: "in storage", collected: "collected", cancelled: "cancelled", no_show: "did not arrive",
+};
+
+export default function List({ rows, when, empty = "Nothing here.", perPage = 3, columns }: {
   rows: Booking[]; when?: "drop_at" | "pick_at"; empty?: string; perPage?: number; columns?: boolean;
 }) {
+  const now = Date.now();
   if (rows.length === 0) return <p className="muted">{empty}</p>;
   return (
     <Paged
@@ -13,8 +18,12 @@ export default function List({ rows, when = "drop_at", empty = "Nothing here.", 
         key: row.code,
         href: `/staff/b/${row.code}`,
         title: row.customer_name,
-        detail: `${row.locations ? `${row.locations.name} · ` : ""}${row.code} · ${row.booking_bags.length} ${row.booking_bags.length === 1 ? "bag" : "bags"} · ${row.status.replace("_", " ")} · ${paid(row) >= row.total ? "Paid" : "Not paid"}`,
-        right: dayAndTime(row[when]),
+        detail: `${row.locations ? `${row.locations.name} · ` : ""}${row.code} · ${row.booking_bags.length} ${row.booking_bags.length === 1 ? "bag" : "bags"} · ${states[row.status] ?? row.status}${!owes(row, now) && paid(row) ? " · Paid" : ""}`,
+        alert: owes(row, now) ? `Owes KSh ${owes(row, now).toLocaleString("en-GB")}` : undefined,
+        // bags that are here matter by when they leave, everything else by when it comes
+        ...((when ?? (row.status === "stored" ? "pick_at" : "drop_at")) === "pick_at"
+          ? { label: overdue(row, now) ? "Pick-up was" : "Pick-up", right: dayAndTime(row.pick_at) }
+          : { label: "Drop-off", right: dayAndTime(row.drop_at) }),
       }))}
     />
   );

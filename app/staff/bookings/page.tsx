@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
-import { dayKey, overdue, unpaid, type Booking } from "@/lib/stats";
+import { dayKey, inOrder, overdue, pickingUp, unpaid, type Booking } from "@/lib/stats";
 import { load, search } from "../data";
 import Filters from "../filters";
 import List from "../list";
@@ -23,12 +23,12 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
     const { now, rows, open } = await load();
     const today = dayKey(now);
     found = {
-      all: () => [...rows].reverse(),
+      all: () => inOrder(rows, now),
       arriving: () => open.filter((b) => b.status === "confirmed" && dayKey(b.drop_at) === today),
       stored: () => open.filter((b) => b.status === "stored"),
-      pickups: () => open.filter((b) => b.status === "stored" && dayKey(b.pick_at) === today),
+      pickups: () => open.filter((b) => pickingUp(b, now)).sort((a, b) => Date.parse(a.pick_at) - Date.parse(b.pick_at)),
       overdue: () => open.filter((b) => overdue(b, now)),
-      unpaid: () => open.filter(unpaid),
+      unpaid: () => inOrder(open.filter((b) => unpaid(b, now)), now),
       collected: () => rows.filter((b) => b.status === "collected"),
     }[view]();
   }
@@ -43,7 +43,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
         </form>
         <Filters label="Filter bookings" base="/staff/bookings" options={views} active={q ? null : view} />
         <p className="muted">{found.length} {q ? "matching your search" : "shown"}</p>
-        <List rows={found} perPage={8} columns when={view === "pickups" || view === "overdue" ? "pick_at" : "drop_at"}
+        <List rows={found} perPage={8} columns when={!q && view === "pickups" ? "pick_at" : undefined}
           empty={q ? "No booking matches. Type at least 3 characters." : "Nothing here."} />
       </div>
     </Shell>

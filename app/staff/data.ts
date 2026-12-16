@@ -7,7 +7,7 @@ import { db } from "@/lib/server";
 import { dayKey, live, type Booking } from "@/lib/stats";
 
 export const SELECT =
-  "select=code,customer_name,status,drop_at,pick_at,total,hold_expires_at,booking_bags(id,tag,bag_size_id),payments(status,amount)";
+  "select=code,customer_name,status,drop_at,pick_at,total,hold_expires_at,booking_bags(id,tag,bag_size_id,hourly_price),payments(status,amount)";
 export type Size = { id: number; name: string; space: number; hourly_price: number };
 
 export type Shop = {

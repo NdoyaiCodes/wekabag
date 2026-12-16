@@ -19,7 +19,7 @@ export default async function AlertsView() {
           <section><h2>Arriving within the hour</h2><List rows={soon} perPage={2} empty="Nobody is due in the next hour." /></section>
           <section>
             <h2>Bags stored but not fully paid</h2>
-            <List rows={open.filter((b) => b.status === "stored" && unpaid(b))} perPage={2} empty="Every stored bag is paid for." />
+            <List rows={open.filter((b) => b.status === "stored" && unpaid(b, now))} perPage={2} empty="Every stored bag is paid for." />
           </section>
           <section><h2>Refunds to make</h2><List rows={refunds} perPage={2} empty="No refunds waiting." /></section>
         </div>

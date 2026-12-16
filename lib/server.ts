@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 
-function env(name: string): string {
+export function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing setting: ${name}`);
   return value;
@@ -19,7 +19,8 @@ export async function db<T>(path: string, body?: unknown): Promise<T> {
   });
   // the status and path are safe to log; the body may hold personal data
   if (!res.ok) throw new Error(`Database request failed: ${res.status} ${path.split("?")[0]}`);
-  return res.json();
+  const text = await res.text(); // inserts answer with nothing
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 const hmac = (text: string) => createHmac("sha256", env("LINK_SIGNING_KEY")).update(text).digest("base64url");

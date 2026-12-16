@@ -51,7 +51,7 @@ The aim is to spend **nothing**: free plans and trials only. Their limits and te
 
 ## How to run it
 
-The first page is live at https://wekabag.netlify.app. Booking holds a space for 10 minutes; payment is not built yet.
+The first page is live at https://wekabag.netlify.app. Booking holds a space for 10 minutes, then takes a test payment (Pesapal sandbox) or pay at the shop. There is no live payment mode.
 
 The public marketing site will be designed in Framer and link to this app (`/book`, later `/staff`).
 
@@ -65,7 +65,7 @@ npm run start
 
 Run `npm run build` once before `npm run start`, then open http://localhost:3000.
 
-- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `LINK_SIGNING_KEY`; the same three go into Netlify.
+- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `LINK_SIGNING_KEY`, `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET` and `PESAPAL_IPN_ID`; the same six go into Netlify. On your own computer also set `SITE_URL=http://localhost:3000`.
 - **Test the rules on their own:** `npm test`
 - **Database:** paste `supabase/migrations/` files, in order, into Supabase's SQL Editor and click Run.
 - **Check the database is closed to visitors:** `npm run check:db`
@@ -79,6 +79,7 @@ Luggage Drop/        ← project folder (old working name)
 ├── README.md          ← you are here
 ├── app/               ← the website
 ├── lib/               ← rules and server helpers
+├── netlify/           ← timed re-check of waiting payments
 ├── proxy.ts           ← security policy for every page
 ├── supabase/          ← database setup
 ├── scripts/           ← checks

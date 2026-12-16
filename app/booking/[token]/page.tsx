@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { settle } from "@/lib/payments";
 import { db, readToken } from "@/lib/server";
+import PayButtons from "./pay-buttons";
 import Timer from "./timer";
 
 export const metadata = { title: "Your booking: Wekabag" };
@@ -7,31 +9,62 @@ export const metadata = { title: "Your booking: Wekabag" };
 type Booking = {
   code: string; status: string; total: number; drop_at: string; pick_at: string;
   hold_expires_at: string; link_version: number; booking_bags: { id: number }[];
+  payments: { status: string; method: string; provider_ref: string | null }[];
 };
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(iso));
 
 export default async function BookingPage({ params }: { params: Promise<{ token: string }> }) {
-  const link = readToken((await params).token);
+  const { token } = await params;
+  const link = readToken(token);
   if (!link) notFound();
-  const [booking] = await db<Booking[]>(
-    `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,booking_bags(id)`,
-  );
+  const load = async () =>
+    (await db<Booking[]>(
+      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,booking_bags(id),payments(status,method,provider_ref)`,
+    ))[0];
+  let booking = await load();
   if (!booking || booking.link_version !== link.version) notFound();
+
+  // coming back from Pesapal, or reloading: ask Pesapal about anything still waiting
+  const waiting = booking.payments.filter((p) => p.status === "pending" && p.provider_ref);
+  if (waiting.length) {
+    const checks = await Promise.allSettled(waiting.map((p) => settle(p.provider_ref!)));
+    if (checks.some((c) => c.status === "rejected")) console.error("Payment check failed");
+    booking = await load();
+  }
+
+  const has = (status: string) => booking.payments.some((p) => p.status === status);
+  const held = booking.status === "held" && Date.parse(booking.hold_expires_at) > Date.now();
+  const lapsed = booking.status === "expired" || (booking.status === "held" && !held);
 
   return (
     <main>
       <p className="logo">wekabag</p>
       <h1>Booking {booking.code}</h1>
-      {booking.status === "held" && <Timer until={booking.hold_expires_at} />}
+
+      {booking.status === "confirmed" && (
+        <p className="notice">
+          <strong>Booking confirmed.</strong> {has("paid") ? "Payment received (test)." : `Pay KSh ${booking.total} at the shop.`}
+        </p>
+      )}
+      {has("refund_due") && <p className="error">A payment could not be applied to this booking. It is marked for a refund.</p>}
+      {held && <Timer until={booking.hold_expires_at} />}
+      {held && has("failed") && <p className="error">The last payment did not go through. You can try again.</p>}
+      {lapsed && (
+        <p className="hold">
+          Your hold has ended and the space was released. <a href="/book">Book again</a>
+        </p>
+      )}
+
       <ul>
         <li><span>Drop-off</span><strong>{when(booking.drop_at)}</strong></li>
         <li><span>Pick-up</span><strong>{when(booking.pick_at)}</strong></li>
         <li><span>Bags</span><strong>{booking.booking_bags.length}</strong></li>
         <li><span>Total</span><strong className="price">KSh {booking.total}</strong></li>
       </ul>
-      <p className="muted">Payment is being built next.</p>
+
+      {held && <PayButtons token={token} />}
     </main>
   );
 }

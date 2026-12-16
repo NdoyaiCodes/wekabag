@@ -12,7 +12,7 @@ export function proxy(request: NextRequest) {
     `connect-src 'self'${dev ? " ws:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    "form-action 'self' https://cybqa.pesapal.com",
     "frame-ancestors 'none'",
   ].join("; ");
 

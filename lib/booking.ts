@@ -23,6 +23,16 @@ export function cleanBags(bags: Record<string, unknown>): Record<string, number>
   );
 }
 
+export type PesapalStatus = { status_code?: number; amount?: number; currency?: string; payment_method?: string };
+
+/** What Pesapal's answer means for us. Money counts only if the amount and currency are exactly right. */
+export function outcomeOf(status: PesapalStatus, expected: number): "paid" | "mismatch" | "failed" | "reversed" | null {
+  if (status.status_code === 1) return status.amount === expected && status.currency === "KES" ? "paid" : "mismatch";
+  if (status.status_code === 2) return "failed";
+  if (status.status_code === 3) return "reversed";
+  return null; // not paid yet
+}
+
 export const messages: Record<string, string> = {
   bags: "Choose between 1 and 10 bags.",
   past: "Drop-off time has passed. Pick a later time.",
@@ -31,6 +41,9 @@ export const messages: Record<string, string> = {
   closed: "Choose times when the shop is open, 07:00 to 22:00.",
   full: "Not enough space for that time. Try fewer bags or another time.",
   too_many_holds: "That number already has bookings waiting for payment. Try again in 10 minutes.",
+  expired: "Your hold has ended. Please book again.",
+  too_many_unpaid: "That number already has two unpaid bookings. Pay online, or use another booking.",
+  payment: "We couldn't reach the payment page. Please try again.",
   slow_down: "Too many tries. Wait a few minutes and try again.",
   name: "Enter your name.",
   phone: "Enter a phone number, for example 0712 345 678.",

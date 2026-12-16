@@ -52,6 +52,8 @@ No system is ever perfectly secure; these rules lower the risk.
 
 Tier 4 gets its own plan if ever needed.
 
+**WhatsApp status (16 December 2026):** the keys work and Meta accepts messages, but none are delivered. Meta reports sending as blocked: payment method error (141006), business not verified (141010) and business profile incomplete (131000). Revisit at M5; until then the message preview screen (F13) stands in.
+
 ## 3. Test plan
 
 | Kind | What | When |

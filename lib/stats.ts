@@ -21,13 +21,17 @@ export const overdue = (b: Booking, now: number) => b.status === "stored" && Dat
 export const lastDays = (now: number, n = 7) => Array.from({ length: n }, (_, i) => dayKey(now - (n - 1 - i) * 864e5));
 export const nextDays = (now: number, n = 7) => Array.from({ length: n }, (_, i) => dayKey(now + i * 864e5));
 
-/** Spaces taken on each of the next 7 days; overdue bags still take up today. */
+/** Spaces taken at the busiest moment of each of the next 7 days. Overdue bags still take up today. */
 export function spaceAhead(rows: Booking[], space: Map<number, number>, now: number) {
-  return nextDays(now).map((day, i) =>
-    rows
-      .filter((b) => live(b, now) && ((i === 0 && overdue(b, now)) || (dayKey(b.drop_at) <= day && dayKey(b.pick_at) >= day)))
-      .reduce((sum, b) => sum + b.booking_bags.reduce((s, bag) => s + (space.get(bag.bag_size_id) ?? 1), 0), 0),
-  );
+  const here = rows.filter((b) => live(b, now)).map((b) => ({
+    from: Date.parse(b.drop_at), to: overdue(b, now) ? Infinity : Date.parse(b.pick_at), late: overdue(b, now),
+    spaces: b.booking_bags.reduce((s, bag) => s + (space.get(bag.bag_size_id) ?? 1), 0),
+  }));
+  return nextDays(now).map((day, i) => {
+    const start = i === 0 ? now : Date.parse(`${day}T00:00:00+03:00`);
+    const moments = [start, ...here.map((b) => b.from).filter((t) => t > start && dayKey(t) === day)]; // it only fills up when someone arrives
+    return Math.max(...moments.map((t) => here.reduce((n, b) => n + (b.from <= t && b.to > t && (i === 0 || !b.late) ? b.spaces : 0), 0)));
+  });
 }
 
 /** A spreadsheet must never run a customer's text as a formula. */

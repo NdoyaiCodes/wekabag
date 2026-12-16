@@ -4,14 +4,16 @@
 > marigold colours and the two older fonts below are retired. The live values are at the top of `app/globals.css`.
 > - Dark: page `#0e0f0e`, cards `#222423`. Light: page `#ebe6da`, cards `#fbf8ef`. Lime `#c6f135` is a fill, with dark text on it.
 > - Font: Archivo, wide italic for headings and numbers.
-> - The city photo sits only in the top panel. It changes with the chosen city, follows Nairobi time on Auto, or staff pick Day, Evening or Night.
-> - On tablets and computers the dashboard fits one screen. Very short windows scroll rather than cut things off.
+> - The city photo sits only in the top panel. It changes with the chosen city, follows the device's own clock on Auto, or staff pick Day, Evening or Night.
+> - On computers the dashboard fits one screen: a tall picture (about 60% of the height) and four roomy cards. The hour by hour plan opens as a pop-up and the week's takings are in Reports. Tablets and phones scroll and show every card.
 > - Cards are liquid glass (blur 4), frosted glass (blur 8, the default) or solid. Staff choose in Settings.
-> - Weather over the photo follows the real weather at each shop. Rain and snow stay inside the top panel and land on its bottom edge. Lightning runs from the logo to the bottom of the screen, fading, with at most two soft pulses. Settings can switch effects off.
-> - Short tasks open as a pop-up that grows out of the button that was clicked and shrinks back into it. Phones keep full pages.
+> - Weather over the photo follows what the nearest airport last measured (a report up to 90 minutes old, within 25 km), and says "estimate" when it has to use the forecast service instead. Rain is thin and sparse, and only grows with heavier rain. Rain and snow stay inside the top panel and land on its bottom edge. Lightning runs from the logo to the bottom of the screen, fading, with at most two soft pulses every 14 to 30 seconds. Settings can switch effects off.
+> - Short tasks open as a pop-up that grows out of the button that was clicked and shrinks back into it. Phones keep full pages. Pop-ups are laid out to fit without scrolling and scroll only when a list is long. The page behind goes 60% black in day and night mode.
+> - Day mode is light everywhere, including what sits on photos: a cream veil and dark text replace the dark veil and white text. Borders are faint lines, never hard ones.
+> - Location cards show the name, weather and free spaces; "How to find it" slides down the start point, numbered steps, opening hours, map and Share.
 > - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
 > - Lists of filters are tabs on larger screens and one dropdown on phones.
-> - Only two things scroll inside a screen: the live activity card and the Messages page.
+> - Two things scroll inside a screen on computers: the live activity card and the Messages page. Opening a location card may make that page longer.
 > - Motion is soft and can be paused; it also respects the device's reduced-motion setting.
 > - Spacing, tap sizes, wording and accessibility rules below still apply.
 

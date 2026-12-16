@@ -5,7 +5,7 @@ import { cityOf } from "@/lib/cities";
 import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { countdown, dayKey, hourOf, lastDays, nextDays, nextUp, overdue, paid, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
+import { countdown, dayKey, hourOf, lastDays, nextDays, nextUp, overdue, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
 import { weather, type Sky } from "@/lib/weather";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
@@ -16,6 +16,7 @@ import Hero from "./hero";
 import List from "./list";
 import Shelf from "./shelf";
 import Shell from "./shell";
+import Tiles from "./tiles";
 import Timeline from "./timeline";
 
 export const metadata = { title: "Today: Wekabag", robots: { index: false } };
@@ -42,14 +43,14 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const pickups = stored.filter((b) => !overdue(b, now) && dayKey(b.pick_at) === today);
   const late = stored.filter((b) => overdue(b, now)).sort((a, b) => Date.parse(a.pick_at) - Date.parse(b.pick_at));
   const bags = stored.reduce((n, b) => n + b.booking_bags.length, 0);
-  const booked = open.filter((b) => b.status !== "held");
-  const paidAhead = booked.length ? Math.round((booked.filter((b) => paid(b) >= b.total).length / booked.length) * 100) : 0;
-  const owing = booked.filter(unpaid).length;
   const free = Math.max(shop.total_space - used, 0);
   const hour = hourOf(now);
   const sky = skies.get(shop.id);
   const pinned = jar.get("sky")?.value;
-  const shown = pinned !== "live" && skyChoices.some(([key]) => key === pinned) ? (pinned as Sky) : sky?.sky ?? "clear";
+  // the hour on this device, which may not be the shop's; the browser keeps the cookie up to date
+  const zone = Number(jar.get("zone")?.value ?? -180);
+  const deviceHour = new Date(now - (Math.abs(zone) <= 900 ? zone : -180) * 6e4).getUTCHours();
+  const shown = pinned !== "live" && skyChoices.some(([key]) => key === pinned) ? (pinned as Sky) : sky?.sky ?? null;
   const openNow = hour >= 7 && hour < 22;
   const arrival = arrivals.find((b) => Date.parse(b.drop_at) > now);
   const next = nextUp(open, now);
@@ -74,26 +75,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   );
   const taken = takings[6];
 
-  const tiles: [string, number, string, string][] = [
-    ["Stored", bags, bags === 1 ? "bag" : "bags", "stored"],
-    ["Overdue", late.length, late.length === 1 ? "booking" : "bookings", "overdue"],
-    ["Arriving", arrivals.length, "today", "arriving"],
-    ["Picking up", pickups.length, "today", "pickups"],
-    ["Unpaid", owing, owing === 1 ? "booking" : "bookings", "unpaid"],
-    ["Paid ahead", paidAhead, "%", "all"],
-  ];
-
   // shared by the phone layout (.dash) and the one-screen layout (.board)
-  const tileCards = (
-    <div className="tiles">
-      {tiles.map(([name, value, unit, view]) => (
-        <Link key={name} className="card tile" href={`/staff/bookings?view=${view}`}>
-          <span className="muted">{name} ›</span>
-          <span className="num"><CountUp value={value} /><small>{unit}</small></span>
-        </Link>
-      ))}
-    </div>
-  );
+  const tileCards = <Tiles open={open} stored={stored} now={now} />;
   const spaceDial = (
     <Link className="card target" href="/staff/shop">
       <span><span className="muted">Space used</span><span className="num"><CountUp value={used} /><small>/ {shop.total_space}</small></span></span>
@@ -119,7 +102,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <Shell staff={staff} active="today">
-      <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={hour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10}
+      <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={deviceHour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10} amount={shown === sky?.sky ? sky.amount : 2}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">
           <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open 07:00 to 22:00</span><span>{shop.name}</span></p>
@@ -136,7 +119,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <p><span>Free spaces</span><b><CountUp value={free} /></b></p>
           <Link href="/staff/bookings?view=arriving"><span>Next arrival</span><b>{arrival ? time(arrival.drop_at) : "None"}</b></Link>
           <Link href="/staff/bookings?view=overdue"><span>Overdue</span><b><CountUp value={late.length} /></b></Link>
-          <p className="big"><span>{shop.city}</span><b>{sky ? `${sky.degrees}°C, ${sky.label}` : "Not available"}</b></p>
+          <p className="big"><span>{shop.city}{sky && (sky.measured ? `, measured ${time(sky.measured)}` : ", estimate")}</span><b>{sky ? `${sky.degrees}°C, ${sky.label}` : "Not available"}</b></p>
           <Link className={peakPercent >= 80 ? "big warn" : "big"} href="/staff/reports">
             <span>{peakPercent >= 80 ? "Busy ahead" : "Busiest day"}</span><b>{aheadDays[peak]}, {peakPercent}% full</b>
           </Link>
@@ -160,14 +143,15 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </div>
           {photo}
           <div className="card next">
-            <div className="head"><h2>Next customer</h2>{next && <span className="count">{countdown(next.at, now)}</span>}</div>
+            <div className="head"><h2>Next customer</h2><Link className="act" href="/staff/plan">Day plan ›</Link></div>
             {next ? (
               <>
                 <div>
                   <p className="num">{next.booking.customer_name}</p>
                   <p className="muted">
                     {next.booking.status === "stored" ? "Picking up" : "Dropping off"} {next.booking.booking_bags.length}{" "}
-                    {next.booking.booking_bags.length === 1 ? "bag" : "bags"} at {time(next.at)}
+                    {next.booking.booking_bags.length === 1 ? "bag" : "bags"} at {time(next.at)},{" "}
+                    <span className="count">{countdown(next.at, now)}</span>
                   </p>
                 </div>
                 <Link className="primary" href={`/staff/b/${next.booking.code}`}>

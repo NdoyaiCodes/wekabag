@@ -27,6 +27,17 @@ export async function currentShop() {
 export const sizes = (shop: number) =>
   db<Size[]>(`bag_sizes?select=id,name,space,daily_price&location_id=eq.${shop}&order=id`);
 
+/** Spaces taken right now in every shop, by shop id. */
+export async function usedByShop() {
+  // shortcut: at most 1000 stored bookings across all shops, count in the database past that
+  const rows = await db<{ location_id: number; booking_bags: { bag_sizes: { space: number } }[] }[]>(
+    "bookings?status=eq.stored&select=location_id,booking_bags(bag_sizes(space))&limit=1000",
+  );
+  const used = new Map<number, number>();
+  for (const b of rows) used.set(b.location_id, (used.get(b.location_id) ?? 0) + b.booking_bags.reduce((n, bag) => n + bag.bag_sizes.space, 0));
+  return used;
+}
+
 /** Everything still open, plus recent days. */
 export async function load(days = 8) {
   const shop = await currentShop();

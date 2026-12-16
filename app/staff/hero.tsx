@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { cityOf, type Scene } from "@/lib/cities";
-import { hourOf, sceneFor } from "@/lib/stats";
+import { sceneFor } from "@/lib/stats";
 import type { Sky } from "@/lib/weather";
 import { switchShop } from "./places";
 import SkyView from "./sky";
@@ -17,9 +17,9 @@ const remember = (name: string, value: string) => {
 
 type Place = { id: number; city: string; name: string };
 
-/** The city photo. Auto follows Nairobi time (all of Kenya shares it); the person can pin one instead. */
-export default function Hero({ initial, hour, sky, wind, still, places, current, children }: {
-  initial: string; hour: number; sky: Sky | null; wind: number; still: boolean; places: Place[]; current: number; children: React.ReactNode;
+/** The city photo. Auto follows the clock of the device it is shown on; the person can pin one instead. */
+export default function Hero({ initial, hour, sky, wind, amount, still, places, current, children }: {
+  initial: string; hour: number; sky: Sky | null; wind: number; amount: 1 | 2 | 3; still: boolean; places: Place[]; current: number; children: React.ReactNode;
 }) {
   const [choice, setChoice] = useState(choices.includes(initial) ? initial : "auto");
   const [now, setNow] = useState(hour);
@@ -28,8 +28,11 @@ export default function Hero({ initial, hour, sky, wind, still, places, current,
   const [, start] = useTransition();
   const router = useRouter();
   useEffect(() => {
+    const clock = () => setNow(new Date().getHours());
+    clock();
+    remember("zone", String(new Date().getTimezoneOffset())); // so the next page starts with the right picture
     const tick = setInterval(() => {
-      setNow(hourOf(Date.now()));
+      clock();
       if (!document.hidden) router.refresh(); // new bookings and check-ins appear by themselves
     }, 30_000);
     return () => clearInterval(tick);
@@ -70,7 +73,7 @@ export default function Hero({ initial, hour, sky, wind, still, places, current,
           onLoad={(e) => p.n > 0 && e.currentTarget.classList.add("cut")} />
       ))}
       {/* never the old shop's weather over the new photo */}
-      <SkyView sky={shop === current ? sky : null} wind={wind} scene={scene} paused={paused} />
+      <SkyView sky={shop === current ? sky : null} wind={wind} amount={amount} scene={scene} paused={paused} />
       {children}
       <div className="place big">
         <select aria-label="City" value={city} onChange={(e) => move(places.find((p) => p.city === e.target.value)!.id)}>
@@ -82,15 +85,9 @@ export default function Hero({ initial, hour, sky, wind, still, places, current,
         <Link href="/staff/locations">Directions</Link>
       </div>
       <div className="scenes" role="group" aria-label="Picture">
-        {/* a dropdown on larger screens, buttons on phones */}
         <select aria-label="Time of day in the picture" value={choice} onChange={(e) => pick(e.target.value)}>
           {choices.map((c) => <option key={c} value={c}>{c === "auto" ? `Auto (${sceneFor(now)} now)` : title(c)}</option>)}
         </select>
-        {choices.map((c) => (
-          <button key={c} type="button" className="time" aria-pressed={choice === c} onClick={() => pick(c)}>
-            {title(c)}{c === "auto" && choice === "auto" ? ` · ${title(scene)}` : ""}
-          </button>
-        ))}
         <button type="button" className="big" onClick={pause}>{paused ? "Play motion" : "Pause motion"}</button>
       </div>
       {before && before.city !== top.city && <div key={top.n} className="titlecard" aria-hidden="true"><span>{top.city}</span></div>}

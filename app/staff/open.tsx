@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/staff";
 import SettingsView from "./account/view";
 import AlertsView from "./alerts/view";
 import DayView from "./day/view";
+import PlanView from "./plan/view";
 import Details from "./details";
 import TicketView from "./ticket/view";
 import WalkInView from "./walk-in/view";
@@ -16,6 +17,7 @@ export async function openView(path: string): Promise<React.ReactNode> {
   if (name === "walk-in") return <WalkInView />;
   if (name === "ticket") return <TicketView />;
   if (name === "day") return <DayView />;
+  if (name === "plan") return <PlanView />;
   if (name === "alerts") return <AlertsView />;
   if (name === "account") return <SettingsView />;
   return null;

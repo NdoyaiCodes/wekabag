@@ -23,7 +23,7 @@ export default function Credits() {
           <li key={name}><span><strong>{name}</strong><span className="muted">{by}</span></span><span>{licence}</span></li>
         ))}
       </ul>
-      <p>Weather by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</p>
+      <p>Weather measured at the nearest airport, from the <a href="https://aviationweather.gov/">US Aviation Weather Center</a>. Estimates and forecasts by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</p>
       <p><a href="https://creativecommons.org/licenses/by-sa/4.0/">Read the CC BY-SA 4.0 licence</a>{" "}
         and <a href="https://creativecommons.org/licenses/by-sa/2.0/">the 2.0 licence</a></p>
     </main>

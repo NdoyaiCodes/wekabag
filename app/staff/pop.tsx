@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { spring, travel, type Box } from "@/lib/grow";
 
-const pops = /^\/staff\/(b\/[0-9A-F]{8}|walk-in|ticket|day|alerts|account)$/;
+const pops = /^\/staff\/(b\/[0-9A-F]{8}|walk-in|ticket|day|plan|alerts|account)$/;
 const ease = "cubic-bezier(0.32, 0.72, 0, 1)"; // quick start, long soft landing
 const wide = () => matchMedia("(min-width: 700px)").matches;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

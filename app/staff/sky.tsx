@@ -5,8 +5,8 @@ import type { Scene } from "@/lib/cities";
 import type { Sky } from "@/lib/weather";
 
 type Live = { flash: number; at: number }; // lightning, shared by the clouds and the rain
-const cover: Record<Sky, number> = { clear: 0, some: 0.42, cloud: 0.72, fog: 0.5, rain: 0.84, storm: 1, snow: 0.8 };
-const gloom: Record<Sky, number> = { clear: 0, some: 0, cloud: 0.15, fog: 0.15, rain: 0.5, storm: 0.85, snow: 0.2 };
+const cover: Record<Sky, number> = { clear: 0, some: 0.42, cloud: 0.72, fog: 0.5, rain: 0.78, storm: 1, snow: 0.8 };
+const gloom: Record<Sky, number> = { clear: 0, some: 0, cloud: 0.15, fog: 0.15, rain: 0.3, storm: 0.7, snow: 0.2 };
 const light: Record<Scene, [number[], number[]]> = { // sunlit side, shaded side
   day: [[0.98, 0.98, 1], [0.42, 0.47, 0.54]],
   evening: [[1, 0.7, 0.48], [0.27, 0.22, 0.31]],
@@ -162,7 +162,7 @@ function thunder(live: Live) {
       ctx.lineCap = "round";
       bolt = jagged(logo.x + logo.width / 2, logo.bottom, innerWidth * (0.5 + Math.random() * 0.45), innerHeight + 20, 3.4);
       struck = now;
-      next = now + 6000 + Math.random() * 9000;
+      next = now + 14000 + Math.random() * 16000;
       live.at = 0.1 + Math.random() * 0.25;
     }
     const age = (now - struck) / 1000;
@@ -189,8 +189,8 @@ function thunder(live: Live) {
   return () => { cancelAnimationFrame(frame); canvas.remove(); live.flash = 0; };
 }
 
-/** Rain, storm or snow. `z` is nearness: near bits are bigger and faster. The bottom edge of the box is the ground. */
-function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene: Scene, wind: number, live: Live, frozen: boolean) {
+/** Rain, storm or snow, kept quiet so the words in front stay easy to read. `z` is nearness: near bits are bigger and faster. The bottom edge of the box is the ground. */
+function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene: Scene, wind: number, amount: number, live: Live, frozen: boolean) {
   const ctx = canvas.getContext("2d")!;
   const snow = kind === "snow";
   const lean = -Math.min(0.5, (kind === "storm" ? 0.16 : 0.04) + wind * (snow ? 0.004 : 0.006));
@@ -209,7 +209,7 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, lean * dpr, dpr, 0, 0); // everything falls along the wind
     bits.forEach((b, i) => {
-      b.y += (snow ? 24 + 66 * b.z : 640 + 820 * b.z) * dt;
+      b.y += (snow ? 24 + 66 * b.z : 430 + 430 * b.z) * dt;
       if (snow) b.sway += dt * (0.5 + b.z);
       const x = b.x + (snow ? Math.sin(b.sway) * (6 + 14 * b.z) : 0);
       if (b.y > h) {
@@ -222,15 +222,15 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
         ctx.globalAlpha = (0.4 + 0.55 * b.z) * dim;
         ctx.drawImage(sprite, x - size / 2, b.y - size / 2, size, size);
       } else {
-        const long = 12 + 38 * b.z;
-        ctx.globalAlpha = Math.min(1, (0.14 + 0.4 * b.z) * dim + live.flash * 0.2);
+        const long = 9 + 22 * b.z;
+        ctx.globalAlpha = Math.min(1, (0.08 + 0.2 * b.z) * dim + live.flash * 0.1);
         ctx.drawImage(sprite, x, b.y - long, 0.7 + 0.9 * b.z, long);
       }
     });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const life = snow ? 9 : 0.42;
     landed = landed.filter((s) => (s.age += dt) < life);
-    ctx.strokeStyle = ctx.fillStyle = "#eaf2fb";
+    ctx.strokeStyle = "#eaf2fb";
     for (const s of landed) {
       const t = s.age / life, near = 0.45 + s.z;
       if (snow) { // gathers along the edge, then melts
@@ -239,20 +239,18 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
         ctx.drawImage(sprite, s.x - size, h - size * 0.5, size * 2, size * 0.8);
         continue;
       }
-      ctx.globalAlpha = (1 - t) * 0.75 * dim;
+      ctx.globalAlpha = (1 - t) * 0.3 * dim;
       ctx.lineWidth = 1;
       ctx.beginPath(); // the splash spreads along the edge
       ctx.ellipse(s.x, h - 1, 1 + 10 * t * near, 0.5 + 3 * t * near, 0, Math.PI, 2 * Math.PI);
       ctx.stroke();
-      for (const side of [-1.2, -0.45, 0.4, 1.1]) // beads jump up and fall back
-        ctx.fillRect(s.x + side * 11 * t * near, h - 2 - Math.sin(t * Math.PI) * (17 - Math.abs(side) * 7) * near, 1.3, 1.3);
     }
   };
   const resize = new ResizeObserver(() => {
     w = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 2);
     canvas.width = w * dpr; canvas.height = h * dpr;
     landed = [];
-    bits = Array.from({ length: Math.min(560, (w * h) / (snow ? 1500 : kind === "storm" ? 750 : 1150)) }, () => drop(Math.random() * h));
+    bits = Array.from({ length: Math.min(220, (w * h) / (snow ? 3000 : [6500, 4200, 2800][amount - 1])) }, () => drop(Math.random() * h));
     draw(0);
   });
   resize.observe(canvas);
@@ -266,7 +264,7 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
 }
 
 /** The shop's weather, drawn over the photo. Purely decorative: the weather is also written in words beside it. */
-export default function SkyView({ sky, scene, ...rest }: { sky: Sky | null; wind: number; scene: Scene; paused: boolean }) {
+export default function SkyView({ sky, scene, ...rest }: { sky: Sky | null; wind: number; amount: number; scene: Scene; paused: boolean }) {
   // the old weather stays and fades away while the new one fades in
   const [layers, setLayers] = useState([{ n: 0, sky, scene }]);
   const top = layers[layers.length - 1];
@@ -279,17 +277,17 @@ export default function SkyView({ sky, scene, ...rest }: { sky: Sky | null; wind
   return layers.map((l) => l.sky && <Layer key={l.n} {...rest} sky={l.sky} scene={l.scene} gone={l.n !== top.n} />);
 }
 
-function Layer({ sky, wind, scene, paused, gone }: { sky: Sky; wind: number; scene: Scene; paused: boolean; gone: boolean }) {
+function Layer({ sky, wind, amount, scene, paused, gone }: { sky: Sky; wind: number; amount: number; scene: Scene; paused: boolean; gone: boolean }) {
   const clouds = useRef<HTMLCanvasElement>(null);
   const drops = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const live: Live = { flash: 0, at: 0.5 };
     const frozen = paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stops = [air(clouds.current!, sky, scene, wind, live, frozen)];
-    if (sky === "rain" || sky === "storm" || sky === "snow") stops.push(fall(drops.current!, sky, scene, wind, live, frozen));
+    if (sky === "rain" || sky === "storm" || sky === "snow") stops.push(fall(drops.current!, sky, scene, wind, amount, live, frozen));
     if (sky === "storm" && !frozen) stops.push(thunder(live));
     return () => stops.forEach((stop) => stop());
-  }, [sky, scene, wind, paused]);
+  }, [sky, scene, wind, amount, paused]);
   return (
     <div className={gone ? "weather gone" : "weather"} aria-hidden="true">
       <canvas ref={clouds} className="sky" />

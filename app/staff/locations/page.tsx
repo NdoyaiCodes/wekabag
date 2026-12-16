@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { directionsText, mapLink } from "@/lib/cities";
 import { requireStaff } from "@/lib/staff";
-import { weather } from "@/lib/weather";
-import { currentShop, shops } from "../data";
+import { weather, type Weather } from "@/lib/weather";
+import { currentShop, shops, usedByShop, type Shop } from "../data";
 import { switchShop } from "../places";
+import Reveal from "../reveal";
 import Share from "../share";
 import Shell from "../shell";
 
@@ -11,7 +12,7 @@ export const metadata = { title: "Locations: Wekabag", robots: { index: false } 
 
 export default async function Locations() {
   const staff = await requireStaff();
-  const [all, current] = await Promise.all([shops(), currentShop()]);
+  const [all, current, used] = await Promise.all([shops(), currentShop(), usedByShop()]);
   const skies = await weather(all);
   return (
     <Shell staff={staff}>
@@ -22,25 +23,45 @@ export default async function Locations() {
             <section key={city}>
               <h2>{city}</h2>
               {all.filter((s) => s.city === city).map((s) => (
-                <article key={s.id} className="card">
-                  <h3>{s.name}</h3>
-                  <p className="muted">{s.address}{skies.get(s.id) && ` · ${skies.get(s.id)!.degrees}°C, ${skies.get(s.id)!.label}`}</p>
-                  <p>{s.directions}</p>
-                  <div className="pick">
-                    <a className="act" href={mapLink(s)} target="_blank" rel="noopener noreferrer" aria-label={`Map directions to ${s.name}, ${city}`}>Map directions</a>
-                    <Share name={`${s.name}, ${city}`} text={directionsText(s)} />
-                    {s.id === current.id ? <strong>You are here</strong> : (
-                      <form action={async () => { "use server"; await switchShop(s.id); redirect("/staff"); }}>
-                        <button className="act" aria-label={`Open ${s.name}, ${city}`}>Open shop</button>
-                      </form>
-                    )}
-                  </div>
-                </article>
+                <Place key={s.id} shop={s} sky={skies.get(s.id)} free={Math.max(s.total_space - (used.get(s.id) ?? 0), 0)} here={s.id === current.id} />
               ))}
             </section>
           ))}
         </div>
       </div>
     </Shell>
+  );
+}
+
+/** What staff need at a glance stays in view; how to get there slides down when asked for. Opening one closes the last. */
+function Place({ shop, sky, free, here }: { shop: Shop; sky?: Weather; free: number; here: boolean }) {
+  const name = `${shop.name}, ${shop.city}`;
+  return (
+    <article className={here ? "card spot here" : "card spot"}>
+      <div className="head">
+        <div><h3 className="num">{shop.name}</h3><p className="muted">{shop.address}</p></div>
+        {sky && <p className="sky" title={sky.measured ? "Measured at the nearest airport" : "Estimate"}><b>{sky.degrees}°</b><span className="muted">{sky.label}{sky.measured ? "" : ", estimate"}</span></p>}
+      </div>
+      <div className="room">
+        <p><strong>{free}</strong> <span>of {shop.total_space} spaces free</span></p>
+        {here ? <p className="youre">You are here</p> : (
+          <form action={async () => { "use server"; await requireStaff(); await switchShop(shop.id); redirect("/staff"); }}>
+            <button className="act" aria-label={`Open shop ${name}`}>Open shop ›</button>
+          </form>
+        )}
+        <i aria-hidden="true"><b style={{ width: `${(free / shop.total_space) * 100}%` }} /></i>
+      </div>
+      <Reveal name="place" label="How to find it">
+        <div className="way">
+          <p><span className="muted">Start at</span><strong>{shop.landmark}</strong></p>
+          <ol>{shop.directions.split(/(?<=\.)\s+/).map((step) => <li key={step}>{step}</li>)}</ol>
+          <p><span className="muted">Open every day</span><strong>07:00 to 22:00</strong></p>
+          <div className="pick">
+            <a className="act" href={mapLink(shop)} target="_blank" rel="noopener noreferrer" aria-label={`Map directions to ${name}`}>Open map</a>
+            <Share name={name} text={directionsText(shop)} />
+          </div>
+        </div>
+      </Reveal>
+    </article>
   );
 }

@@ -3,7 +3,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const url = process.env.SUPABASE_URL;
 const headers = { apikey: process.env.SUPABASE_SECRET_KEY, "Content-Type": "application/json" };
 const rpc = async (name, body, key) => {
   const res = await fetch(`${url}/rest/v1/rpc/${name}`, {

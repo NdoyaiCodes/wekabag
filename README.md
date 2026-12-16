@@ -65,7 +65,7 @@ npm run start
 
 Run `npm run build` once before `npm run start`, then open http://localhost:3000.
 
-- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `LINK_SIGNING_KEY`; the same three go into Netlify.
+- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `LINK_SIGNING_KEY`; the same three go into Netlify.
 - **Test the rules on their own:** `npm test`
 - **Database:** paste `supabase/migrations/` files, in order, into Supabase's SQL Editor and click Run.
 - **Check the database is closed to visitors:** `npm run check:db`

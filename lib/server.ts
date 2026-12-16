@@ -10,7 +10,7 @@ function env(name: string): string {
 }
 
 export async function db<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${env("NEXT_PUBLIC_SUPABASE_URL")}/rest/v1/${path}`, {
+  const res = await fetch(`${env("SUPABASE_URL")}/rest/v1/${path}`, {
     method: body ? "POST" : "GET",
     headers: { apikey: env("SUPABASE_SECRET_KEY"), "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,

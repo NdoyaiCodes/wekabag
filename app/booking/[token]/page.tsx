@@ -50,6 +50,11 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
       )}
       {has("refund_due") && <p className="error">A payment could not be applied to this booking. It is marked for a refund.</p>}
       {held && <Timer until={booking.hold_expires_at} />}
+      {booking.status !== "confirmed" && has("pending") && (
+        <p className="notice">
+          Pesapal has not confirmed a payment yet. If you already paid, reload this page in a minute before paying again.
+        </p>
+      )}
       {held && has("failed") && <p className="error">The last payment did not go through. You can try again.</p>}
       {lapsed && (
         <p className="hold">

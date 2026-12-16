@@ -183,7 +183,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             )}
           </div>
           <div className="card activity">
-            <div className="head"><h2>Live activity</h2><span className="pulse" aria-hidden="true" /></div>
+            <div className="head"><h2>Live activity <span className="pulse" aria-hidden="true" /></h2><Link className="act" href="/staff/activity">See all ›</Link></div>
             <Feed events={events} now={now} />
           </div>
           <div className="card day">
@@ -204,6 +204,10 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             {moneyCard}
           </div>
           <div className="col">
+            <div className="card">
+              <div className="head"><h2>Live activity <span className="pulse" aria-hidden="true" /></h2><Link className="act" href="/staff/activity">See all ›</Link></div>
+              <Feed events={events.slice(0, 3)} now={now} />
+            </div>
             <div className="card">
               <div className="head"><h2>Spaces booked</h2><span className="muted">next 7 days</span></div>
               <Bars values={ahead} labels={aheadDays} mark={(i) => ahead[i] >= shop.total_space * 0.8 || i === 0} label="Spaces booked over the next 7 days" />

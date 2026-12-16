@@ -54,6 +54,8 @@ Tier 4 gets its own plan if ever needed.
 
 **WhatsApp status (16 December 2026):** the keys work and Meta accepts messages, but none are delivered. Meta reports sending as blocked: payment method error (141006), business not verified (141010) and business profile incomplete (131000). Revisit at M5; until then the message preview screen (F13) stands in.
 
+**Messages page (17 December 2026):** staff can read and answer WhatsApp chats in the dashboard. Automatic confirmations, reminders and the email backup are still to build in M5.
+
 ## 3. Test plan
 
 | Kind | What | When |

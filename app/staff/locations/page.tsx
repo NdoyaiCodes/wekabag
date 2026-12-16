@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
-import { mapLink } from "@/lib/cities";
+import { directionsText, mapLink } from "@/lib/cities";
 import { requireStaff } from "@/lib/staff";
 import { weather } from "@/lib/weather";
 import { currentShop, shops } from "../data";
 import { switchShop } from "../places";
+import Share from "../share";
 import Shell from "../shell";
 
 export const metadata = { title: "Locations: Wekabag", robots: { index: false } };
@@ -27,6 +28,7 @@ export default async function Locations() {
                   <p>{s.directions}</p>
                   <div className="pick">
                     <a className="act" href={mapLink(s)} target="_blank" rel="noopener noreferrer" aria-label={`Map directions to ${s.name}, ${city}`}>Map directions</a>
+                    <Share name={`${s.name}, ${city}`} text={directionsText(s)} />
                     {s.id === current.id ? <strong>You are here</strong> : (
                       <form action={async () => { "use server"; await switchShop(s.id); redirect("/staff"); }}>
                         <button className="act" aria-label={`Open ${s.name}, ${city}`}>Open shop</button>

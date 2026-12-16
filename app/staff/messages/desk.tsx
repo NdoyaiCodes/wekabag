@@ -1,0 +1,150 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { canReply, type Chat, type Message } from "@/lib/chat";
+import { dayAndTime, dayKey, time } from "@/lib/stats";
+import Icon from "../../icons";
+import { look, reply } from "./actions";
+
+const states: Record<string, string> = {
+  queued: "Sending…", sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not sent", preview: "Not sent (demo)",
+};
+const when = (at: string) => (dayKey(at) === dayKey(Date.now()) ? time(at) : dayAndTime(at));
+
+/** The chat list on one side, the open chat on the other. Phones show one at a time. */
+export default function Desk({ first, start }: { first: Chat[]; start: Chat | null }) {
+  const router = useRouter();
+  const [chats, setChats] = useState(first);
+  const [open, setOpen] = useState<Chat | null>(start);
+  const [thread, setThread] = useState<Message[] | null>(null);
+  const [text, setText] = useState("");
+  const [waiting, setWaiting] = useState("");
+  const [error, setError] = useState("");
+  const [q, setQ] = useState("");
+  const phone = open?.phone ?? null;
+  const current = useRef(phone);
+  const end = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(async () => {
+    const asked = current.current;
+    try {
+      const desk = await look(asked);
+      if (asked !== current.current) return; // another chat was opened meanwhile
+      setChats(desk.chats);
+      if (asked) setThread(desk.thread);
+    } catch { /* offline for a moment: the next round tries again */ }
+  }, []);
+
+  useEffect(() => {
+    current.current = phone;
+    refresh();
+    const tick = setInterval(() => !document.hidden && refresh(), 10_000);
+    return () => clearInterval(tick);
+  }, [phone, refresh]);
+
+  // the count in the menu follows once a chat has been read
+  const unread = chats.reduce((n, c) => n + c.unread, 0);
+  const counted = useRef(unread);
+  useEffect(() => {
+    if (counted.current !== unread) router.refresh();
+    counted.current = unread;
+  }, [unread, router]);
+
+  const newest = thread?.[thread.length - 1]?.id;
+  const jumped = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const box = end.current;
+    if (!box || !thread) return;
+    // a chat opens at its newest message; later ones glide into view
+    box.scrollTo({ top: box.scrollHeight, behavior: jumped.current === phone && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    jumped.current = phone;
+  }, [newest, waiting, phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function pick(chat: Chat | null) {
+    if (chat && chat.phone === phone) return;
+    setOpen(chat);
+    setThread(null);
+    setText("");
+    setError("");
+    jumped.current = null;
+  }
+  async function send() {
+    const body = text.trim();
+    if (!body || waiting || !phone) return;
+    setWaiting(body);
+    setText("");
+    setError("");
+    const result = await reply(phone, body).catch(() => ({ error: "No connection. Try again." }));
+    if (current.current !== phone) return setWaiting("");
+    await refresh();
+    setWaiting("");
+    if (result.error) {
+      setError(result.error);
+      setText(body);
+    }
+  }
+
+  const live = chats.find((c) => c.phone === phone) ?? open;
+  const shown = chats.filter((c) => `${c.name} ${c.phone}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const free = live && canReply(live.last_in, Date.now());
+
+  return (
+    <div className={phone ? "desk chatting" : "desk"}>
+      <section className="card people" aria-label="Chats">
+        <div className="head"><h1>Messages</h1><span className="muted">{chats.length} {chats.length === 1 ? "chat" : "chats"}</span></div>
+        <input type="search" aria-label="Search chats by name or number" placeholder="Search name or number" value={q} maxLength={50} onChange={(e) => setQ(e.target.value)} />
+        <ul>
+          {shown.map((c) => (
+            <li key={c.phone}>
+              <button type="button" aria-current={c.phone === phone ? "true" : undefined} onClick={() => pick(c)}>
+                <span className="who"><strong>{c.name}</strong><small>{when(c.at)}</small></span>
+                <span className="last"><span className="muted">{c.incoming ? "" : "You: "}{c.body}</span>{c.unread > 0 && c.phone !== phone && <b aria-label={`${c.unread} unread`}>{c.unread}</b>}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {shown.length === 0 && <p className="muted">{q ? "No chat matches." : "No messages yet. New ones appear here by themselves."}</p>}
+      </section>
+
+      <section className="card thread" aria-label={live ? `Chat with ${live.name}` : "Chat"}>
+        {live ? (
+          <>
+            <div className="head">
+              <button type="button" className="icon back" aria-label="Back to all chats" onClick={() => pick(null)}><Icon name="back" /></button>
+              <div className="name"><h2>{live.name}</h2><span className="muted">{live.phone}</span></div>
+              {live.code && <Link className="act" href={`/staff/b/${live.code}`}>Booking ›</Link>}
+            </div>
+            <div className="lines" ref={end} role="log" aria-label="Messages" tabIndex={0} key={live.phone}>
+              {thread?.map((m, i) => (
+                <div key={m.id} className={m.incoming ? "line" : "line ours"}>
+                  {(i === 0 || dayKey(thread[i - 1].created_at) !== dayKey(m.created_at)) && <small className="dayline">{dayKey(m.created_at) === dayKey(Date.now()) ? "Today" : dayAndTime(m.created_at).split(",")[0]}</small>}
+                  <p>{m.body}</p>
+                  <small className={m.status === "failed" ? "error" : "muted"}>{time(m.created_at)}{m.incoming ? "" : ` · ${states[m.status] ?? m.status}`}</small>
+                </div>
+              ))}
+              {waiting && <div className="line ours"><p>{waiting}</p><small className="muted">Sending…</small></div>}
+              {thread?.length === 0 && !waiting && <p className="muted">No messages with {live.name} yet.</p>}
+            </div>
+            {error && <p className="error" role="alert">{error}</p>}
+            {free ? (
+              <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
+                <textarea aria-label={`Message to ${live.name}`} placeholder="Write a message" rows={1} maxLength={4096} value={text} onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+                <button className="primary" disabled={!text.trim() || !!waiting}>Send</button>
+              </form>
+            ) : thread && (
+              <div className="closed">
+                <p className="muted">{live.last_in ? "It has been over 24 hours since they wrote" : "They have not written yet"}, so WhatsApp does not allow replies from here.</p>
+                <a className="act" href={`https://wa.me/${live.phone.slice(1)}`} target="_blank" rel="noopener noreferrer">Write from your own WhatsApp</a>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="empty"><Icon name="chat" /><h2>Choose a chat</h2><p className="muted">Customer messages to the shop&apos;s WhatsApp number open here.</p></div>
+        )}
+      </section>
+    </div>
+  );
+}

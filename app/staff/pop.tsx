@@ -149,7 +149,7 @@ export default function PopUps({ openView, children }: {
   function click(e: React.MouseEvent) {
     const link = (e.target as Element).closest?.("a");
     if (!link || link.target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || link.origin !== location.origin) return;
-    if (link.pathname === pathname) return;
+    if (link.pathname === pathname) return hide(); // already on that page: just close
     if (open(link.pathname, link.closest(".rowlink") ?? link)) {
       e.preventDefault();
       e.stopPropagation();

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db, linkToken, siteUrl } from "@/lib/server";
 import { reminderLink } from "@/lib/stats";
 import PaySheet from "./b/[code]/pay-sheet";
@@ -77,6 +78,7 @@ export default async function Details({ code }: { code: string }) {
           <a href={`${siteUrl()}/booking/${linkToken(booking.id, booking.link_version)}`}>open ticket page</a>
         </p>
       )}
+      {booking.message_consent && <Link className="secondary" href={`/staff/messages?b=${code}`}>Message customer</Link>}
       {booking.status === "stored" && Date.parse(booking.pick_at) < Date.now() && <Contact booking={booking} />}
       </div>
     </div>

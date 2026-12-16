@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { dayKey, overdue, unpaid, type Booking } from "@/lib/stats";
 import { load, search } from "../data";
+import Filters from "../filters";
 import List from "../list";
 import Shell from "../shell";
 
@@ -41,11 +41,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           <label>Booking code, phone or name<input name="q" defaultValue={q} autoComplete="off" /></label>
           <button className="primary">Find booking</button>
         </form>
-        <nav className="filters" aria-label="Filter bookings">
-          {Object.entries(views).map(([key, label]) => (
-            <Link key={key} href={`/staff/bookings?view=${key}`} aria-current={!q && view === key ? "page" : undefined}>{label}</Link>
-          ))}
-        </nav>
+        <Filters label="Filter bookings" base="/staff/bookings" options={views} active={q ? null : view} />
         <p className="muted">{found.length} {q ? "matching your search" : "shown"}</p>
         <List rows={found} perPage={8} columns when={view === "pickups" || view === "overdue" ? "pick_at" : "drop_at"}
           empty={q ? "No booking matches. Type at least 3 characters." : "Nothing here."} />

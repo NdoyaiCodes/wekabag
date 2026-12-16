@@ -5,10 +5,11 @@ import Icon from "../icons";
 import Finder from "./finder";
 import { openView } from "./open";
 import PopUps from "./pop";
+import Unread from "./unread";
 import Warning from "./warning";
 import ThemeButton from "../theme-button";
 
-const tabs = [["today", "/staff", "Today"], ["bookings", "/staff/bookings", "Bookings"], ["reports", "/staff/reports", "Reports"]];
+const tabs = [["today", "/staff", "Today"], ["bookings", "/staff/bookings", "Bookings"], ["messages", "/staff/messages", "Messages"], ["reports", "/staff/reports", "Reports"]];
 const quick: [string, string, string, "home" | "ticket" | "plus" | "search"][] = [
   ["today", "/staff", "Today", "home"], ["ticket", "/staff/ticket", "Ticket", "ticket"],
   ["walkin", "/staff/walk-in", "Walk-in", "plus"], ["bookings", "/staff/bookings", "Find", "search"],
@@ -22,7 +23,7 @@ export default function Shell({ staff, active, children }: { staff: Staff; activ
         <Link className="logo" href="/staff"><Icon name="bag" />wekabag</Link>
         <nav aria-label="Main">
           {tabs.map(([key, href, label]) => (
-            <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}</Link>
+            <Link key={key} href={href} aria-current={active === key ? "page" : undefined}>{label}{key === "messages" && <Suspense><Unread /></Suspense>}</Link>
           ))}
         </nav>
         <div className="tools">

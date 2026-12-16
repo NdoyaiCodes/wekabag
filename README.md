@@ -65,7 +65,7 @@ npm run start
 
 Run `npm run build` once before `npm run start`, then open http://localhost:3000.
 
-- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `LINK_SIGNING_KEY`, `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET` and `PESAPAL_IPN_ID`; the same six go into Netlify. `PAYSTACK_SECRET_KEY` (a `sk_test_` key) is optional: without it, M-Pesa and Airtel prompts at the counter stay switched off. On your own computer also set `SITE_URL=http://localhost:3000`.
+- **Keys:** they live in `.env.local`, which is never uploaded. The app needs `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `LINK_SIGNING_KEY`, `PESAPAL_CONSUMER_KEY`, `PESAPAL_CONSUMER_SECRET` and `PESAPAL_IPN_ID`; the same six go into Netlify. `PAYSTACK_SECRET_KEY` (a `sk_test_` key) is optional: without it, M-Pesa and Airtel prompts at the counter stay switched off. The Messages page needs `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_TEST_TO` (the only number that is ever really messaged) and `WHATSAPP_VERIFY_TOKEN` (a long random text you make up and also paste into Meta); without them chats can still be shown but nothing is sent or received. On your own computer also set `SITE_URL=http://localhost:3000`.
 - **Test the rules on their own:** `npm test`
 - **Add a staff member:** create the login in Supabase (Authentication, Users), then run `npm run add-staff -- staff "Name" email@example.com`. The staff pages are at `/staff`.
 - **Database:** paste `supabase/migrations/` files, in order, into Supabase's SQL Editor and click Run.

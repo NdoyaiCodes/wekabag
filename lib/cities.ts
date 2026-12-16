@@ -25,5 +25,8 @@ const cities: Record<string, { card: string; photos: Record<Scene, Photo> }> = {
 /** A city added to the database before it has a photo falls back to Nairobi's. */
 export const cityOf = (name: string) => cities[name] ?? cities.Nairobi;
 
+export const directionsText = (shop: { name: string; city: string; address: string; landmark: string; directions: string }) =>
+  `Wekabag ${shop.name} (demo)\n${shop.address}, ${shop.city}\n\n${shop.directions}\nOpen 07:00 to 22:00.\n\nMap: ${mapLink(shop)}`;
+
 export const mapLink = (shop: { landmark: string; city: string }) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${shop.landmark}, ${shop.city}, Kenya`)}`;

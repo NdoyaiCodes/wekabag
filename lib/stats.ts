@@ -69,3 +69,15 @@ export const reminderLink = (b: { customer_name: string; phone: string; pick_at:
   `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
     `Hello ${b.customer_name}, this is Wekabag (demo). Your bags were due for pick-up on ${dayAndTime(b.pick_at)}. We are open 07:00 to 22:00. A late charge may apply.`,
   )}`;
+
+/** What each recorded event means, in words. */
+export const words: Record<string, string> = {
+  checked_in: "checked in",
+  checked_out: "collected their bags",
+  counter_payment: "paid at the counter",
+  pay_at_location: "booked, paying at the shop",
+  payment_paid: "paid online",
+  payment_prompt: "was sent a payment prompt",
+  payment_refund_due: "is owed a refund",
+  payment_reversed: "had a payment reversed",
+};

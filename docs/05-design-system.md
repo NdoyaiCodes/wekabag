@@ -9,6 +9,9 @@
 > - Cards are liquid glass (blur 4), frosted glass (blur 8, the default) or solid. Staff choose in Settings.
 > - Weather over the photo follows the real weather at each shop. Rain and snow stay inside the top panel and land on its bottom edge. Lightning runs from the logo to the bottom of the screen, fading, with at most two soft pulses. Settings can switch effects off.
 > - Short tasks open as a pop-up that grows out of the button that was clicked and shrinks back into it. Phones keep full pages.
+> - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
+> - Lists of filters are tabs on larger screens and one dropdown on phones.
+> - Only two things scroll inside a screen: the live activity card and the Messages page.
 > - Motion is soft and can be paused; it also respects the device's reduced-motion setting.
 > - Spacing, tap sizes, wording and accessibility rules below still apply.
 

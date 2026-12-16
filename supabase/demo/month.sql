@@ -5,6 +5,7 @@ begin;
 
 delete from public.events e using public.bookings b where b.id = e.booking_id and b.demo;
 delete from public.payments p using public.bookings b where b.id = p.booking_id and b.demo;
+delete from public.messages where demo;
 delete from public.bookings where demo;
 update public.locations set daily_goal = 9000 where id = 1 and daily_goal is null;
 
@@ -14,7 +15,7 @@ declare
   v_staff uuid := (select user_id from public.staff order by role limit 1);
   v_names text[] := array['Amina','Brian','Grace','Joseph','Leila','Peter','Sofia','David','Ruth','Tom','Njeri','Ali','Wanjiku',
     'Otieno','Achieng','Kiprop','Chebet','Hassan','Fatuma','Mwangi','Zawadi','Baraka','Neema','Juma','Kamau','Wambui','Cheruto','Omondi'];
-  v_days int; v_total int; v_daily int; v_space int; v_online boolean; n int := 0; v_tag int; today date := (now() at time zone 'Africa/Nairobi')::date;
+  v_days int; v_total int; v_daily int; v_space int; v_online boolean; v_walk boolean; n int := 0; v_tag int; today date := (now() at time zone 'Africa/Nairobi')::date;
 begin
   perform setseed(0.42);
   for shop in select * from public.locations order by id loop
@@ -33,6 +34,8 @@ begin
         v_pick := date_trunc('minute', v_pick);
         v_made := least(v_drop - random() * interval '70 hours', now() - random() * interval '6 days');
         v_online := random() < 0.6;
+        v_walk := not v_online and n % 2 = 0 and v_drop <= now();
+        if v_walk then v_made := v_drop - interval '5 minutes'; end if; -- walk-ins are booked at the counter
         v_status := case
           when v_drop > now() then case when random() < 0.04 then 'cancelled' else 'confirmed' end
           when random() < 0.04 then 'cancelled'
@@ -41,10 +44,11 @@ begin
           when v_pick > now() - interval '5 hours' and random() < 0.15 then 'stored' -- overdue
           else 'collected' end;
 
-        insert into public.bookings (code, location_id, customer_name, phone, drop_at, pick_at, status, total, message_consent, created_at, demo)
+        insert into public.bookings (code, location_id, customer_name, phone, drop_at, pick_at, status, total, message_consent, created_at, demo, source)
         values (upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), shop.id,
                 v_names[1 + floor(random() * array_length(v_names, 1))::int] || ' ' || chr(65 + floor(random() * 26)::int) || '.',
-                '+2540' || lpad(n::text, 8, '0'), v_drop, v_pick, v_status, 0, random() < 0.7, v_made, true)
+                '+2540' || lpad(n::text, 8, '0'), v_drop, v_pick, v_status, 0, random() < 0.7, v_made, true,
+                case when v_walk then 'walk_in' when n % 3 = 0 then 'web' else 'mobile' end)
         returning id into v_id;
 
         for k in 1 .. 1 + floor(random() * random() * 4)::int loop
@@ -89,6 +93,26 @@ begin
     end loop;
   end loop;
 end $$;
+
+-- A few made-up chats with customers of the last day.
+insert into public.messages (phone, booking_id, channel, kind, body, incoming, status, read_at, created_at, demo)
+select c.phone, c.id, 'whatsapp', 'chat', t.body, t.incoming, case when t.incoming then 'received' else 'preview' end,
+       case when t.incoming and not t.unread then now() - t.ago end, now() - t.ago, true
+  from (select *, row_number() over (order by drop_at desc) as i from (
+          select distinct on (customer_name) * from public.bookings
+           where demo and message_consent and status = 'stored' order by customer_name, drop_at desc) d) c
+  join (values
+    (1, interval '42 minutes', true, false, 'Hi, is your shop near the main gate?'),
+    (1, interval '40 minutes', false, false, 'Hello! Yes, about 2 minutes on foot. Look for the lime sign.'),
+    (1, interval '6 minutes', true, true, 'Great. Can I pick up 30 minutes later than booked?'),
+    (2, interval '3 hours', true, false, 'Is it safe to leave a laptop in my bag?'),
+    (2, interval '170 minutes', false, false, 'Please keep laptops and other valuables with you.'),
+    (2, interval '165 minutes', true, false, 'Okay, thank you!'),
+    (3, interval '18 minutes', true, true, 'My flight is delayed. Are you open until 22:00?'),
+    (4, interval '30 hours', true, false, 'Do you have space for two large bags?'),
+    (4, interval '29 hours', false, false, 'Yes, we do. You can book on our website or just walk in.')
+  ) as t (i, ago, incoming, unread, body) on t.i = c.i
+ order by t.ago desc;
 
 commit;
 

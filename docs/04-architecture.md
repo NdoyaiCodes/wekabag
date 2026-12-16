@@ -69,7 +69,7 @@ erDiagram
 | `bookings` | Code, name, phone, email, language, times, status, **price at time of booking**, hold expiry, link version, consent |
 | `booking_bags` | One row per bag: size, tag number, slot, photo, condition note |
 | `payments` | Amount (negative for refunds), method, status, Pesapal reference (unique), who recorded it |
-| `messages` | Channel, type, text, status, attempts |
+| `messages` | Channel, type, text, status, attempts. Chats also keep the phone number, direction and when staff read them |
 | `events` | Who did what and when. Rows are added, never edited |
 | `staff` | Login link, name, role (staff or owner) |
 | `partners`, `promo_codes` | Tier 2 |
@@ -129,8 +129,11 @@ sequenceDiagram
 4. Success or failure is saved. Failures are retried a few times, then email is tried and staff see a warning.
 5. Delivery updates from Meta are accepted only if their digital signature is valid.
 
-- Messages go only to people who agreed on the booking form.
-- In demo mode, only numbers on your approved list are ever messaged.
+- Messages go only to people who agreed on the booking form, or who wrote first.
+- **Chats:** customer messages arrive at `/api/whatsapp/webhook` and show on the Messages page. The address ignores anything without Meta's valid signature, and repeats are stored once.
+- Staff can reply freely for 24 hours after the customer's last message. After that WhatsApp allows only approved templates, so the page offers staff's own WhatsApp instead.
+- Phone numbers never appear in page addresses or logs.
+- In demo mode, only the one test number in `WHATSAPP_TEST_TO` is ever messaged. Replies to anyone else are saved and marked "Not sent (demo)".
 - Reminders: the timed job finds bookings due soon with no reminder yet, so each is sent once.
 
 ## 7. Security and data protection

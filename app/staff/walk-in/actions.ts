@@ -19,7 +19,8 @@ export async function walkIn(_previous: Made, form: FormData): Promise<Made> {
     Object.fromEntries([...form.entries()].filter(([k]) => k.startsWith("bag-")).map(([k, v]) => [k.slice(4), v])),
   );
 
-  const made = await db<{ id?: string; error?: string }>("rpc/create_hold", {
+  const made = await db<{ id?: string; error?: string }>("rpc/hold_from", {
+    p_source: "walk_in",
     p_location: (await currentShop()).id, p_drop: new Date().toISOString(), p_pick: pick, p_bags: bags,
     p_name: name, p_phone: phone, p_email: "", p_consent: false,
   });

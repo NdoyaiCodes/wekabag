@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cleanBags, normalisePhone, shopTime } from "@/lib/booking";
 import { allow, db, linkToken } from "@/lib/server";
@@ -32,7 +33,8 @@ export async function createHold(input: HoldInput): Promise<{ error: string }> {
   if (input.terms !== true) return { error: "terms" };
   if (!(await allow("hold", 6, "10 minutes"))) return { error: "slow_down" };
 
-  const result = await db<{ id?: string; error?: string }>("rpc/create_hold", {
+  const result = await db<{ id?: string; error?: string }>("rpc/hold_from", {
+    p_source: /Mobi|Android/i.test((await headers()).get("user-agent") ?? "") ? "mobile" : "web",
     p_location: LOCATION,
     p_drop: from,
     p_pick: to,

@@ -6,6 +6,8 @@ const paths = {
   home: "M4 11l8-7 8 7v9H4z",
   ticket: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10",
   plus: "M12 5v14M5 12h14",
+  back: "M15 5l-7 7 7 7",
+  chat: "M4 5h16v11H9l-5 4z",
   search: "M11 5a6 6 0 100 12 6 6 0 000-12zM20 20l-4.5-4.5",
 };
 

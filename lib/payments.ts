@@ -1,7 +1,7 @@
 // Server only. Pesapal test system: there is deliberately no live address here.
 import "server-only";
 import { outcomeOf, type PesapalStatus } from "./booking";
-import { db, env } from "./server";
+import { db, env, siteUrl } from "./server";
 
 const PESAPAL = "https://cybqa.pesapal.com";
 
@@ -30,14 +30,12 @@ type Order = { id: string; code: string; total: number; phone: string; customer_
 
 /** Creates the order at Pesapal and returns the address of its payment page. */
 export async function startPayment(booking: Order, returnPath: string): Promise<string> {
-  // SITE_URL is set on your Mac; Netlify provides URL by itself
-  const site = process.env.SITE_URL ?? env("URL");
   const order = await pesapal<{ order_tracking_id?: string; redirect_url?: string }>("Transactions/SubmitOrderRequest", {
     id: `${booking.code}-${Date.now().toString(36)}`,
     currency: "KES",
     amount: booking.total,
     description: `Wekabag test booking ${booking.code}`,
-    callback_url: site + returnPath,
+    callback_url: siteUrl() + returnPath,
     notification_id: env("PESAPAL_IPN_ID"),
     billing_address: { phone_number: booking.phone, first_name: booking.customer_name },
   });

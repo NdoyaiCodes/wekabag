@@ -26,7 +26,7 @@ export async function signIn(email: string, password: string): Promise<boolean> 
   (await cookies()).set(COOKIE, makeSession(userId, env("LINK_SIGNING_KEY")), {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    sameSite: "lax", // so a scanned ticket opens already signed in
     path: "/",
     maxAge: SESSION_SECONDS,
   });

@@ -43,3 +43,6 @@ export async function allow(action: string, max: number, window: string): Promis
   const address = h.get("x-nf-client-connection-ip") ?? "local";
   return db<boolean>("rpc/allow_hit", { p_key: `${action}:${hmac(address)}`, p_max: max, p_window: window });
 }
+
+// SITE_URL is set on your Mac; Netlify provides URL by itself
+export const siteUrl = () => process.env.SITE_URL ?? env("URL");

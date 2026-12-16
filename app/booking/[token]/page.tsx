@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { settle } from "@/lib/payments";
-import { db, readToken } from "@/lib/server";
+import { db, readToken, siteUrl } from "@/lib/server";
+import Qr from "../../qr";
 import PayButtons from "./pay-buttons";
 import Timer from "./timer";
 
@@ -61,6 +62,16 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
           Your hold has ended and the space was released. <a href="/book">Book again</a>
         </p>
       )}
+
+      {(booking.status === "confirmed" || booking.status === "stored") && (
+        <section>
+          <h2>Your ticket</h2>
+          <Qr text={`${siteUrl()}/staff/b/${booking.code}`} label={`Ticket for booking ${booking.code}`} />
+          <p className="muted">Show this at the shop, or give the code {booking.code}. Keep this page&apos;s link private.</p>
+        </section>
+      )}
+      {booking.status === "stored" && <p className="notice">Your bags are with us.</p>}
+      {booking.status === "collected" && <p className="notice">Collected. This ticket no longer works.</p>}
 
       <ul>
         <li><span>Drop-off</span><strong>{when(booking.drop_at)}</strong></li>

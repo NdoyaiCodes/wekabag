@@ -1,12 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
+import { usePop } from "../../pop";
 import { counter } from "./actions";
 
 export default function Step({ code, step, label, children }: {
   code: string; step: "pay" | "in" | "out"; label: string; children?: React.ReactNode;
 }) {
-  const [error, action, pending] = useActionState(counter.bind(null, code), "");
+  const { refresh } = usePop();
+  const [error, action, pending] = useActionState(async (previous: string, form: FormData) => {
+    const problem = await counter(code, previous, form);
+    if (!problem) refresh();
+    return problem;
+  }, "");
   return (
     <form action={action}>
       <input type="hidden" name="step" value={step} />

@@ -1,10 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
+import { usePop } from "../pop";
 import { walkIn } from "./actions";
 
 export default function WalkInForm({ sizes }: { sizes: { id: number; name: string; daily_price: number }[] }) {
-  const [error, action, pending] = useActionState(walkIn, "");
+  const [{ error, code }, action, pending] = useActionState(walkIn, {});
+  const router = useRouter();
+  const pop = usePop();
+  useEffect(() => {
+    if (code && !pop.open(`/staff/b/${code}`, null)) router.push(`/staff/b/${code}`);
+  }, [code]); // eslint-disable-line react-hooks/exhaustive-deps -- once per new booking
   return (
     <form action={action}>
       <label>Customer name<input name="name" required maxLength={100} autoComplete="off" /></label>

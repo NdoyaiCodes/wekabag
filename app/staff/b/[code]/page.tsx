@@ -11,7 +11,7 @@ export default async function StaffBooking({ params }: { params: Promise<{ code:
   const details = await Details({ code: (await params).code.toUpperCase() });
   if (!details) notFound();
   return (
-    <Shell staff={staff}>
+    <Shell staff={staff} active="bookings">
       <div className="page wide">
         <p><Link href="/staff">← Today</Link></p>
         {details}

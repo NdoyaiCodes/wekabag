@@ -4,10 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Icon from "../icons";
 import { find, type Match } from "./find";
+import { useGrow, usePop } from "./pop";
 
 /** Quick search from any staff page: the button, or Cmd/Ctrl + K. */
 export default function Finder() {
-  const box = useRef<HTMLDialogElement>(null);
+  const { show, hide, props } = useGrow();
+  const button = useRef<HTMLButtonElement>(null);
+  const pop = usePop();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Match[] | null>(null);
@@ -16,12 +19,12 @@ export default function Finder() {
     const open = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (!box.current?.open) box.current?.showModal();
+        show(button.current);
       }
     };
     addEventListener("keydown", open);
     return () => removeEventListener("keydown", open);
-  }, []);
+  }, [show]);
 
   useEffect(() => {
     setFound(null);
@@ -36,18 +39,18 @@ export default function Finder() {
     };
   }, [q]);
 
-  function open(code: string) {
-    box.current?.close();
+  async function open(code: string) {
+    await hide();
     setQ("");
-    router.push(matchMedia("(min-width: 700px)").matches ? `/staff?b=${code}` : `/staff/b/${code}`, { scroll: false });
+    if (!pop.open(`/staff/b/${code}`, button.current)) router.push(`/staff/b/${code}`);
   }
 
   return (
     <>
-      <button type="button" className="icon finder" aria-label="Quick search (Command or Control K)" onClick={() => box.current?.showModal()}>
+      <button ref={button} type="button" className="icon finder" aria-label="Quick search (Command or Control K)" onClick={() => show(button.current)}>
         <Icon name="search" />
       </button>
-      <dialog ref={box} className="finderbox" aria-label="Quick search">
+      <dialog {...props} className="finderbox" aria-label="Quick search">
         <form onSubmit={(e) => { e.preventDefault(); if (found?.[0]) open(found[0].code); }}>
           <label>
             Name, phone number or code
@@ -62,7 +65,7 @@ export default function Finder() {
             <strong>{m.name}</strong><span className="muted">{m.detail}</span>
           </button>
         ))}
-        <button type="button" className="act" onClick={() => box.current?.close()}>Close</button>
+        <button type="button" className="act" onClick={hide}>Close</button>
       </dialog>
     </>
   );

@@ -33,6 +33,17 @@ export function outcomeOf(status: PesapalStatus, expected: number): "paid" | "mi
   return null; // not paid yet
 }
 
+type Charge = { status?: string; amount?: number; currency?: string; domain?: string };
+
+/** Paystack counts in cents. A live payment is never accepted: this is a demo. */
+export function chargeOutcome(charge: Charge, expected: number): "paid" | "mismatch" | "failed" | "reversed" | null {
+  if (charge.domain !== "test") return null;
+  if (charge.status === "success") return charge.amount === expected * 100 && charge.currency === "KES" ? "paid" : "mismatch";
+  if (charge.status === "failed") return "failed";
+  if (charge.status === "reversed") return "reversed";
+  return null; // waiting for the customer
+}
+
 export const messages: Record<string, string> = {
   bags: "Choose between 1 and 10 bags.",
   past: "Drop-off time has passed. Pick a later time.",

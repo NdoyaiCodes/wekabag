@@ -11,12 +11,12 @@ export const SELECT =
 export type Size = { id: number; name: string; space: number; daily_price: number };
 
 export type Shop = {
-  id: number; city: string; name: string; address: string; landmark: string; directions: string;
+  id: number; city: string; name: string; address: string; landmark: string; directions: string; lat: number; lng: number;
   total_space: number; daily_goal: number | null;
 };
 
 export const shops = cache(() =>
-  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,total_space,daily_goal&order=id"),
+  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal&order=id"),
 );
 /** The shop this device is looking at; the first one until someone chooses. */
 export async function currentShop() {

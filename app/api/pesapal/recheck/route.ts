@@ -8,7 +8,7 @@ export async function POST() {
   }
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const waiting = await db<{ provider_ref: string }[]>(
-    `payments?status=eq.pending&method=eq.online&created_at=gte.${since}&select=provider_ref&order=created_at.desc&limit=20`,
+    `payments?status=eq.pending&method=neq.location&provider_ref=not.is.null&created_at=gte.${since}&select=provider_ref&order=created_at.desc&limit=20`,
   );
   const results = await Promise.allSettled(waiting.map((p) => settle(p.provider_ref)));
   return Response.json({ checked: results.length, failed: results.filter((r) => r.status === "rejected").length });

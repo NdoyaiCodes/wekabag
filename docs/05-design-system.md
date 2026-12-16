@@ -6,6 +6,9 @@
 > - Font: Archivo, wide italic for headings and numbers.
 > - The city photo sits only in the top panel. It changes with the chosen city, follows Nairobi time on Auto, or staff pick Day, Evening or Night.
 > - On tablets and computers the dashboard fits one screen. Very short windows scroll rather than cut things off.
+> - Cards are liquid glass (blur 4), frosted glass (blur 8, the default) or solid. Staff choose in Settings.
+> - Weather over the photo follows the real weather at each shop. Rain and snow stay inside the top panel and land on its bottom edge. Lightning runs from the logo to the bottom of the screen, fading, with at most two soft pulses. Settings can switch effects off.
+> - Short tasks open as a pop-up that grows out of the button that was clicked and shrinks back into it. Phones keep full pages.
 > - Motion is soft and can be paused; it also respects the device's reduced-motion setting.
 > - Spacing, tap sizes, wording and accessibility rules below still apply.
 

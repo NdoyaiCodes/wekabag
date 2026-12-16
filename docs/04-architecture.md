@@ -26,6 +26,7 @@ The browser never writes to the database or talks to payment and message service
 | Hosting | **Netlify** (changed from Vercel) | Its free plan allows commercial use |
 | Timed jobs | Supabase Cron | Runs every few minutes for reminders and clean-up (free plan support to check) |
 | Payments | Pesapal sandbox | M-Pesa and card in test mode |
+| Counter prompts | Paystack test mode | Sends an M-Pesa or Airtel Money prompt to the customer's phone |
 | Messages | WhatsApp Cloud API, Resend | WhatsApp first, email as backup |
 
 **Why the change:** [Vercel's terms](https://vercel.com/legal/terms) limit its free plan to "personal or non-commercial use", and a portfolio meant to win clients is arguably commercial. [Netlify says](https://www.netlify.com/blog/introducing-netlify-free-plan/) its free plan has no such restriction. The site stops for the month if it goes over the free limits.
@@ -115,6 +116,8 @@ sequenceDiagram
 - The same payment reported twice is saved once.
 - A timed job re-checks payments still pending.
 - Paid after the hold expired: confirm if space remains, otherwise refund or mark "refund due".
+- At the counter, staff choose M-Pesa, Airtel Money, card or cash. The database sets the amount and refuses a second prompt within 3 minutes. If a customer pays twice, the second payment is listed as a refund.
+- Paystack notices must carry a valid signature, and the result is still checked with Paystack. Live Paystack keys are refused.
 - Card details are entered on Pesapal's page and never touch Wekabag.
 - There is **no live payment mode**. The setting is either `sandbox` or `pretend` (a fake button, used if the sandbox is unavailable).
 
@@ -169,6 +172,7 @@ A **secret** is a private key that lets the app act on your behalf.
 |---|---|
 | Supabase service key | Server access to the database |
 | Pesapal consumer key and secret | Test payments |
+| Paystack test secret key | Counter phone prompts |
 | WhatsApp access token and app secret | Sending and verifying messages |
 | Resend API key | Email |
 | Link signing key | Private booking links |

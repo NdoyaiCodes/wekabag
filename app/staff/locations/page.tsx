@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { mapLink } from "@/lib/cities";
 import { requireStaff } from "@/lib/staff";
+import { weather } from "@/lib/weather";
 import { currentShop, shops } from "../data";
 import { switchShop } from "../places";
 import Shell from "../shell";
@@ -10,6 +11,7 @@ export const metadata = { title: "Locations: Wekabag", robots: { index: false } 
 export default async function Locations() {
   const staff = await requireStaff();
   const [all, current] = await Promise.all([shops(), currentShop()]);
+  const skies = await weather(all);
   return (
     <Shell staff={staff}>
       <div className="page wide">
@@ -21,7 +23,7 @@ export default async function Locations() {
               {all.filter((s) => s.city === city).map((s) => (
                 <article key={s.id} className="card">
                   <h3>{s.name}</h3>
-                  <p className="muted">{s.address}</p>
+                  <p className="muted">{s.address}{skies.get(s.id) && ` · ${skies.get(s.id)!.degrees}°C, ${skies.get(s.id)!.label}`}</p>
                   <p>{s.directions}</p>
                   <div className="pick">
                     <a className="act" href={mapLink(s)} target="_blank" rel="noopener noreferrer" aria-label={`Map directions to ${s.name}, ${city}`}>Map directions</a>

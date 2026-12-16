@@ -2,18 +2,18 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cityOf } from "@/lib/cities";
+import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { countdown, dayKey, hourOf, lastDays, nextDays, nextUp, overdue, paid, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
-import { weather } from "@/lib/weather";
+import { weather, type Sky } from "@/lib/weather";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
 import { currentShop, load, moneySince, shops, sumOn } from "./data";
-import Details, { Contact } from "./details";
+import { Contact } from "./details";
 import Feed, { type Event } from "./feed";
 import Hero from "./hero";
 import List from "./list";
-import Panel, { PanelLinks } from "./panel";
 import Shelf from "./shelf";
 import Shell from "./shell";
 import Timeline from "./timeline";
@@ -23,16 +23,16 @@ export const metadata = { title: "Today: Wekabag", robots: { index: false } };
 export default async function Today({ searchParams }: { searchParams: Promise<{ q?: string; b?: string }> }) {
   const staff = await requireStaff();
   const { q, b: chosen } = await searchParams;
+  if (chosen) redirect(`/staff/b/${encodeURIComponent(chosen)}`);
   if (q) redirect(`/staff/bookings?q=${encodeURIComponent(q)}`); // old links still work
   const owner = staff.role === "owner";
   const days = lastDays(Date.now());
   const shop = await currentShop();
-  const [{ now, rows, open, stored, used, space }, sky, events, money, panel, jar, all] = await Promise.all([
+  const [{ now, rows, open, stored, used, space }, skies, events, money, jar, all] = await Promise.all([
     load(),
-    weather(shop.city),
+    shops().then(weather),
     db<Event[]>(`events?select=id,action,created_at,bookings!inner(code,customer_name)&bookings.location_id=eq.${shop.id}&created_at=lte.${new Date().toISOString()}&order=created_at.desc&limit=5`),
     owner ? moneySince(days[0]) : [],
-    chosen ? Details({ code: String(chosen).toUpperCase() }) : null,
     cookies(),
     shops(),
   ]);
@@ -47,6 +47,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const owing = booked.filter(unpaid).length;
   const free = Math.max(shop.total_space - used, 0);
   const hour = hourOf(now);
+  const sky = skies.get(shop.id);
+  const pinned = jar.get("sky")?.value;
+  const shown = pinned !== "live" && skyChoices.some(([key]) => key === pinned) ? (pinned as Sky) : sky?.sky ?? "clear";
   const openNow = hour >= 7 && hour < 22;
   const arrival = arrivals.find((b) => Date.parse(b.drop_at) > now);
   const next = nextUp(open, now);
@@ -116,7 +119,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <Shell staff={staff} active="today">
-      <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={hour} rain={sky?.rain ?? false}
+      <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={hour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">
           <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open 07:00 to 22:00</span><span>{shop.name}</span></p>
@@ -129,7 +132,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </p>
         </div>
         <div className="status">
-          <p className="live">{openNow ? "Shop open" : "Shop closed"}</p>
+          <p className="live"><span>Shop</span><b>{openNow ? "Open" : "Closed"}</b></p>
           <p><span>Free spaces</span><b><CountUp value={free} /></b></p>
           <Link href="/staff/bookings?view=arriving"><span>Next arrival</span><b>{arrival ? time(arrival.drop_at) : "None"}</b></Link>
           <Link href="/staff/bookings?view=overdue"><span>Overdue</span><b><CountUp value={late.length} /></b></Link>
@@ -140,7 +143,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         </div>
       </Hero>
 
-      <PanelLinks>
+      <div className="panellinks">
         <div className="board">
           <div className="nums">
             {owner ? (
@@ -212,8 +215,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             </div>
           </div>
         </div>
-      </PanelLinks>
-      {chosen && <Panel key={chosen}>{panel ?? <p>No booking has that code.</p>}</Panel>}
+      </div>
     </Shell>
   );
 }

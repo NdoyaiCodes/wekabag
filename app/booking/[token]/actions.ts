@@ -27,7 +27,7 @@ export async function pay(token: string, how: "online" | "location"): Promise<{ 
 
   let page: string;
   try {
-    page = await startPayment(booking, `/booking/${token}`);
+    ({ page } = await startPayment(booking, `/booking/${token}`));
   } catch (error) {
     console.error("Could not start payment", error instanceof Error ? error.message : "");
     return { error: "payment" };

@@ -8,7 +8,8 @@ const words: Record<string, string> = {
   checked_out: "collected their bags",
   counter_payment: "paid at the counter",
   pay_at_location: "booked, paying at the shop",
-  payment_paid: "booked and paid online",
+  payment_paid: "paid online",
+  payment_prompt: "was sent a payment prompt",
   payment_refund_due: "is owed a refund",
   payment_reversed: "had a payment reversed",
 };

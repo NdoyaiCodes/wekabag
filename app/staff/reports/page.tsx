@@ -41,8 +41,8 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
               <div className="card">
                 <h2>How people paid</h2>
                 <ul>
-                  <li><span>Online (test)</span><strong className="price">KSh {(total - counter).toLocaleString("en-GB")}</strong></li>
-                  <li><span>At the counter</span><strong className="price">KSh {counter.toLocaleString("en-GB")}</strong></li>
+                  <li><span>M-Pesa, Airtel and card (test)</span><strong className="price">KSh {(total - counter).toLocaleString("en-GB")}</strong></li>
+                  <li><span>Cash</span><strong className="price">KSh {counter.toLocaleString("en-GB")}</strong></li>
                 </ul>
               </div>
             </>

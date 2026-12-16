@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { cityOf, type Scene } from "@/lib/cities";
 import { hourOf, sceneFor } from "@/lib/stats";
+import type { Sky } from "@/lib/weather";
 import { switchShop } from "./places";
+import SkyView from "./sky";
 
 const choices = ["auto", "day", "evening", "night"];
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -16,8 +18,8 @@ const remember = (name: string, value: string) => {
 type Place = { id: number; city: string; name: string };
 
 /** The city photo. Auto follows Nairobi time (all of Kenya shares it); the person can pin one instead. */
-export default function Hero({ initial, hour, rain, still, places, current, children }: {
-  initial: string; hour: number; rain: boolean; still: boolean; places: Place[]; current: number; children: React.ReactNode;
+export default function Hero({ initial, hour, sky, wind, still, places, current, children }: {
+  initial: string; hour: number; sky: Sky | null; wind: number; still: boolean; places: Place[]; current: number; children: React.ReactNode;
 }) {
   const [choice, setChoice] = useState(choices.includes(initial) ? initial : "auto");
   const [now, setNow] = useState(hour);
@@ -67,7 +69,8 @@ export default function Hero({ initial, hour, rain, still, places, current, chil
         <img key={p.n} src={`/photos/${p.file}.jpg`} alt="" data-grade={p.grade} className={p.n === 0 ? "on" : ""}
           onLoad={(e) => p.n > 0 && e.currentTarget.classList.add("cut")} />
       ))}
-      {rain && <div className="rain" aria-hidden="true" />}
+      {/* never the old shop's weather over the new photo */}
+      {sky && shop === current && <SkyView sky={sky} wind={wind} scene={scene} paused={paused} />}
       {children}
       <div className="place big">
         <select aria-label="City" value={city} onChange={(e) => move(places.find((p) => p.city === e.target.value)!.id)}>

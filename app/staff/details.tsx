@@ -1,6 +1,8 @@
 import { db, linkToken, siteUrl } from "@/lib/server";
 import { reminderLink } from "@/lib/stats";
+import PaySheet from "./b/[code]/pay-sheet";
 import Step from "./b/[code]/step";
+import { promptsReady } from "@/lib/payments";
 
 type Booking = {
   id: string; code: string; status: string; customer_name: string; phone: string; message_consent: boolean;
@@ -54,9 +56,7 @@ export default async function Details({ code }: { code: string }) {
       {owed > 0 && (held || booking.status === "confirmed" || booking.status === "stored") ? (
         <>
           <p className="hold">Still to pay: <strong>KSh {owed}</strong></p>
-          <Step code={code} step="pay" label={`I received KSh ${owed}`}>
-            <input type="hidden" name="amount" value={owed} />
-          </Step>
+          <PaySheet code={code} owed={owed} phone={booking.phone} prompts={promptsReady()} />
         </>
       ) : booking.status === "confirmed" ? (
         <Step code={code} step="in" label="Check bags in">

@@ -84,6 +84,23 @@ test("late payment: refunded if the space has gone", async () => {
   assert.equal(await status(late), "expired");
 });
 
+test("phone prompts: right amount only, one at a time, and a late fee still counts", async () => {
+  await release();
+  const id = await hold();
+  const [staff] = await read("staff?select=user_id&limit=1");
+  const start = (p_amount, p_ref) => send("rpc/start_prompt", { p_booking: id, p_staff: staff.user_id, p_amount, p_method: "airtel", p_ref });
+  assert.equal((await start(1, `WB-x-${run}a`)).error, "changed");
+  assert.deepEqual(await start(200, `WB-x-${run}b`), { ok: true });
+  assert.equal((await start(200, `WB-x-${run}c`)).error, "waiting");
+  assert.equal(await send("rpc/record_payment", { p_ref: `WB-x-${run}b`, p_outcome: "paid", p_method: "" }), "paid");
+  assert.equal((await read(`payments?provider_ref=eq.WB-x-${run}b&select=method`))[0].method, "airtel");
+  assert.equal((await start(200, `WB-x-${run}d`)).error, "changed"); // nothing left to pay
+  const late = new Date(Date.now() - 5 * 36e5).toISOString();
+  await send(`bookings?id=eq.${id}`, { status: "stored", drop_at: "2026-01-01T09:00+03:00", pick_at: late }, "PATCH");
+  assert.deepEqual(await start(200, `WB-x-${run}e`), { ok: true });
+  assert.equal(await send("rpc/record_payment", { p_ref: `WB-x-${run}e`, p_outcome: "paid", p_method: "" }), "paid");
+});
+
 test("pay at the shop confirms, and visitors cannot mark anything paid", async () => {
   await release();
   const id = await hold();

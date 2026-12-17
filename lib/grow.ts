@@ -25,7 +25,7 @@ export function travel(button: Box, full: Box, from: number, to: number) {
         opacity: part(p, 0, 0.1),
       },
       words: { opacity: part(p, 0.35, 0.85) },
-      button: { opacity: 1 - part(p, 0, 0.1) },
+      button: { outlineColor: `color-mix(in srgb, var(--lime) ${p * 100}%, transparent)`, filter: `brightness(${mix(1, 0.8, p)})` },
       shade: { opacity: p },
     };
   });

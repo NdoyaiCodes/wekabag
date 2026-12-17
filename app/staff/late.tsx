@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { calm, glide } from "@/lib/motion";
 import Icon from "../icons";
+import CountUp from "./count-up";
 import { useStack } from "./toast";
 
 export type Late = { id: string; code: string; name: string; text: string; href: string; consent: boolean };
@@ -50,11 +51,11 @@ export default function LateStack({ rows, closed }: { rows: Late[]; closed: stri
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && e.target.matches(":focus-visible")) setOpen(false); }}>
           <div className="dim" onClick={() => setOpen(false)} />
           <ul ref={list} onTransitionEnd={(e) => e.target === list.current && e.propertyName === "width" && setSized((n) => n + 1)}
-            onPointerEnter={(e) => e.pointerType === "mouse" && turn(true, 140)} onPointerLeave={(e) => e.pointerType === "mouse" && turn(false, 220)}>
+            onPointerEnter={(e) => e.pointerType === "mouse" && turn(true, 140)} onPointerLeave={(e) => e.pointerType === "mouse" && turn(false, 60)}>
             {left.map((r, i) => (
               <li key={r.id} data-id={r.id} inert={!open} style={{ "--i": i, zIndex: 20 - i } as React.CSSProperties}>
                 <div>
-                  <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => setOpen(false)}>{r.name}</Link></strong> <span>{r.text}</span></p>
+                  <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => setOpen(false)}>{r.name}</Link></strong> <span><CountUp value={r.text} /></span></p>
                   <a className="alarm" href={r.href} target={r.consent ? "_blank" : undefined} rel="noopener noreferrer"
                     aria-label={r.consent ? `Remind ${r.name} on WhatsApp` : `Call ${r.name}`} title={r.consent ? "Remind on WhatsApp" : "Call customer"}><Icon name={r.consent ? "chat" : "phone"} /></a>
                   <button type="button" className="away" aria-label={`Move ${r.name} to Alerts`} title="Move to Alerts" onClick={() => close(r.id)}><Icon name="cross" /></button>

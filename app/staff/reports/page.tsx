@@ -46,7 +46,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         </div>
         <Sort name="reports" className="pair" items={[
           owner && { id: "takings", label: "takings", node: (
-            <div className="card"><div className="head"><h2>Takings, KSh <CountUp value={total} /></h2>{moneyChange && <span className="muted">{moneyChange}</span>}</div><Bars values={takings} labels={labels} mark={last} goal={shop.daily_goal} label="Takings by day" /></div>
+            <div className="card"><div className="head"><h2>Takings, KSh <CountUp value={total} /></h2>{moneyChange && <span className="muted"><CountUp value={moneyChange} /></span>}</div><Bars values={takings} labels={labels} mark={last} goal={shop.daily_goal} label="Takings by day" /></div>
           ) },
           owner && { id: "paid", label: "how people paid", node: (
               <div className="card">
@@ -58,7 +58,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
               </div>
           ) },
           { id: "arrivals", label: "arrivals", node: (
-            <div className="card"><div className="head"><h2>Arrivals, <CountUp value={came.length} /></h2>{cameChange && <span className="muted">{cameChange}</span>}</div><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
+            <div className="card"><div className="head"><h2>Arrivals, <CountUp value={came.length} /></h2>{cameChange && <span className="muted"><CountUp value={cameChange} /></span>}</div><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
           ) },
           { id: "sizes", label: "bags by size", node: (
             <div className="card"><h2>Bags by size</h2><Bars values={sizeCounts} labels={bagSizes.map((s) => s.name)} label="Bags by size" /></div>

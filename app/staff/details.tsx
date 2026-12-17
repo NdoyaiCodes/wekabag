@@ -55,12 +55,12 @@ export default async function Details({ code }: { code: string }) {
       <ul>
         <li><span>Code</span><Copy text={booking.code} label="booking code" /></li>
         <li><span>Shop</span><strong>{booking.locations.name}, {booking.locations.city}</strong></li>
-        <li><span>Phone</span><strong>{booking.phone}</strong></li>
-        <li><span>Drop-off</span><strong>{when(booking.drop_at)}</strong></li>
-        <li><span>Pick-up</span><strong>{when(booking.pick_at)}</strong></li>
-        {late > 0 && <li><span>Late charge</span><strong className="error">KSh {late.toLocaleString("en-GB")}</strong></li>}
+        <li><span>Phone</span><strong><CountUp value={booking.phone} /></strong></li>
+        <li><span>Drop-off</span><strong><CountUp value={when(booking.drop_at)} /></strong></li>
+        <li><span>Pick-up</span><strong><CountUp value={when(booking.pick_at)} /></strong></li>
+        {late > 0 && <li><span>Late charge</span><strong className="error">KSh <CountUp value={late} /></strong></li>}
         {booking.booking_bags.map((bag, i) => (
-          <li key={bag.id}><span>Bag {i + 1}: {bag.bag_sizes.name}</span><strong>{bag.tag ? `Tag ${bag.tag}` : ""}</strong></li>
+          <li key={bag.id}><span><CountUp value={`Bag ${i + 1}: ${bag.bag_sizes.name}`} /></span><strong>{bag.tag && <CountUp value={`Tag ${bag.tag}`} />}</strong></li>
         ))}
       </ul>
       </div>
@@ -76,7 +76,7 @@ export default async function Details({ code }: { code: string }) {
           <p className="muted">These are the next free tags. Change them if you use others.</p>
           {booking.booking_bags.map((bag, i) => (
             <label key={bag.id}>
-              Tag for bag {i + 1} ({bag.bag_sizes.name})
+              <CountUp value={`Tag for bag ${i + 1} (${bag.bag_sizes.name})`} />
               <input name={`tag-${bag.id}`} required maxLength={20} autoComplete="off" defaultValue={tags[i]} />
             </label>
           ))}

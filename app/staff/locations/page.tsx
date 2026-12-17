@@ -46,7 +46,7 @@ function Place({ shop, sky, free, room, here }: { room: { name: string; space: n
     <article className={here ? "card spot here" : "card spot"}>
       <div className="head">
         <div><h3 className="num">{shop.name}</h3><p className="muted">{shop.address}</p></div>
-        {sky && <p className="sky" title={sky.measured ? "Measured at the nearest airport" : "Estimate"}><b>{sky.degrees}°</b><span className="muted">{sky.label}{sky.measured ? "" : ", estimate"}</span></p>}
+        {sky && <p className="sky" title={sky.measured ? "Measured at the nearest airport" : "Estimate"}><b><CountUp value={`${sky.degrees}°`} /></b><span className="muted">{sky.label}{sky.measured ? "" : ", estimate"}</span></p>}
       </div>
       <div className="room">
         <p><strong><CountUp value={free} /></strong> <span>of {shop.total_space} spaces free</span></p>
@@ -55,7 +55,7 @@ function Place({ shop, sky, free, room, here }: { room: { name: string; space: n
             <button className="act" aria-label={`Open shop ${name}`}>Open shop ›</button>
           </form>
         )}
-        <p className="muted fits">{roomFor(free, room)}</p>
+        <p className="muted fits"><CountUp value={roomFor(free, room)} /></p>
         <i aria-hidden="true"><b style={{ width: `${(free / shop.total_space) * 100}%` }} /></i>
       </div>
       <Reveal name="place" label="How to find it">

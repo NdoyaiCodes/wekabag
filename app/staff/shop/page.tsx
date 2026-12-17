@@ -30,7 +30,7 @@ export default async function Shop() {
         <div className="pair">
           <div className="card">
             <h2>Shelf map: <CountUp value={used} /> of {shop.total_space} spaces used</h2>
-            <p className="muted">{roomFor(shop.total_space - used, bagSizes)}</p>
+            <p className="muted"><CountUp value={roomFor(shop.total_space - used, bagSizes)} /></p>
             <Shelf stored={stored} space={space} total={shop.total_space} />
           </div>
           <section className="tall">
@@ -43,7 +43,7 @@ export default async function Shop() {
               {bagSizes.map((s) => (
                 <li key={s.id}>
                   <span><strong>{s.name}</strong><span className="muted">{s.space} {s.space === 1 ? "space" : "spaces"}</span></span>
-                  <span className="price">KSh {s.hourly_price} an hour</span>
+                  <span className="price">KSh <CountUp value={s.hourly_price} /> an hour</span>
                 </li>
               ))}
             </ul>

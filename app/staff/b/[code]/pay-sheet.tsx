@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Qr from "../../../qr";
 import { usePop } from "../../pop";
+import CountUp from "../../count-up";
 import Tick from "../../tick";
 import { toast } from "../../toast";
 import { cardPage, check, prompt } from "./pay";
@@ -62,7 +63,7 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
   if (state === "paid") return (
     <div className="paid" role="status">
       <Tick />
-      <strong>KSh {owed.toLocaleString("en-GB")} received (test)</strong>
+      <strong>KSh <CountUp value={owed} /> received (test)</strong>
     </div>
   );
 
@@ -87,7 +88,7 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
           ) : (
             <p><strong>Prompt sent to {number}.</strong> Ask the customer to enter their {name} PIN.</p>
           )}
-          <p className="muted" aria-hidden="true"><span className="pulse" /> Waiting, {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} left</p>
+          <p className="muted" aria-hidden="true"><span className="pulse" /> Waiting, <CountUp value={`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`} /> left</p>
           <button type="button" className="secondary" onClick={() => setSent(null)}>Stop waiting</button>
         </div>
       ) : way === "card" ? (
@@ -95,7 +96,7 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); go(); }} key={way}>
           <label>Customer&apos;s {name} number<input type="tel" required value={number} maxLength={20} autoComplete="off" onChange={(e) => setNumber(e.target.value)} /></label>
-          <button className="primary" disabled={pending || !prompts}>{pending ? "Sending…" : `Send prompt for KSh ${owed}`}</button>
+          <button className="primary" disabled={pending || !prompts}>{pending ? "Sending…" : <>Send prompt for KSh <CountUp value={owed} /></>}</button>
           {!prompts && <p className="muted">Phone prompts need a Paystack test key first. Until then, choose Card: that page also takes M-Pesa.</p>}
         </form>
       )}

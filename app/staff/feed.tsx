@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
+import CountUp from "./count-up";
 import { time, words } from "@/lib/stats";
 
 export type Event = { id: number; action: string; created_at: string; bookings: { code: string; customer_name: string } };
@@ -34,7 +35,7 @@ export default function Feed({ events, now }: { events: Event[]; now: number }) 
       {events.map((e) => (
         <li key={e.id} className={now - Date.parse(e.created_at) < 120_000 ? "rowlink fresh" : "rowlink"}>
           <span><strong><Link href={`/staff/b/${e.bookings.code}`}>{e.bookings.customer_name}</Link></strong> {words[e.action] ?? e.action.replaceAll("_", " ")}</span>
-          <span className="muted">{time(e.created_at)}</span>
+          <span className="muted"><CountUp value={time(e.created_at)} /></span>
         </li>
       ))}
     </ul>

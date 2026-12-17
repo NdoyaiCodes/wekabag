@@ -48,15 +48,15 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
       <div className="full stay">
         <label>Pick-up<input name="pick" type="datetime-local" required value={pick} onChange={(e) => setPick(e.target.value)} /></label>
         <div className="presets" role="group" aria-label="Quick pick-up times">
-          <button type="button" className="act" onClick={() => setPick(nairobi(Date.now() + 2 * 36e5))}>+2 hours</button>
-          <button type="button" className="act" onClick={() => setPick(nairobi(Date.now() + 4 * 36e5))}>+4 hours</button>
-          <button type="button" className="act" onClick={() => setPick(`${nairobi(Date.now()).slice(0, 11)}${closes}`)}>Closing, {closes}</button>
+          <button type="button" className="act" onClick={() => setPick(nairobi(Date.now() + 2 * 36e5))}><CountUp value="+2 hours" /></button>
+          <button type="button" className="act" onClick={() => setPick(nairobi(Date.now() + 4 * 36e5))}><CountUp value="+4 hours" /></button>
+          <button type="button" className="act" onClick={() => setPick(`${nairobi(Date.now()).slice(0, 11)}${closes}`)}><CountUp value={`Closing, ${closes}`} /></button>
         </div>
       </div>
       <ul className="full sizes">
         {sizes.map((size) => (
           <li key={size.id}>
-            <span><strong>{size.name}</strong><span className="muted">KSh {size.hourly_price} an hour</span>
+            <span><strong>{size.name}</strong><span className="muted">KSh <CountUp value={size.hourly_price} /> an hour</span>
               <span className="muted">Room for <CountUp value={Math.max(0, Math.floor(left / size.space))} /> more</span></span>
             <span className="stepper">
               <button type="button" onClick={() => change(size.id, -1)} disabled={!bags[size.id]} aria-label={`Remove a ${size.name} bag`}>−</button>
@@ -73,7 +73,7 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
       </label>
       <div className="full sum" aria-live="polite">
         {problem ? <p className="error">{problem}</p>
-          : quote?.total !== undefined ? <p aria-busy={asking}><span className="muted">{asking ? "Working out the price…" : `${count} ${count === 1 ? "bag" : "bags"}, ${quote.hours} ${quote.hours === 1 ? "hour" : "hours"}`}</span><strong className="num">KSh <CountUp value={quote.total} /></strong></p>
+          : quote?.total !== undefined ? <p aria-busy={asking}><span className="muted">{asking ? "Working out the price…" : <CountUp value={`${count} ${count === 1 ? "bag" : "bags"}, ${quote.hours} ${quote.hours === 1 ? "hour" : "hours"}`} />}</span><strong className="num">KSh <CountUp value={quote.total} /></strong></p>
           : <p className="muted">{ready ? "Working out the price…" : "Choose a pick-up time and bags to see the price."}</p>}
         <button className="primary" disabled={pending || !count}>{pending ? "Saving…" : "Continue to payment"}</button>
       </div>

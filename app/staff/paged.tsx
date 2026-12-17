@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { calm, glide, leaving } from "@/lib/motion";
+import CountUp from "./count-up";
 import Swipe, { type Action } from "./swipe";
 
 export type Item = { key: string | number; href: string; title: string; detail: string; right: string; label?: string; alert?: string; actions?: Action[] };
@@ -49,10 +50,10 @@ export default function Paged({ items: latest, perPage, columns, fill, empty }: 
         {items.map((item, i) => (
           <Swipe key={item.key} data-key={item.key} inert={gone(item.key)} actions={item.actions} className={`rowlink${Math.floor(i / size) === page ? "" : " off"}${i < shown ? "" : " later"}`}>
             <span>
-              <strong><Link href={item.href}>{item.title}</Link></strong>
-              <span className="muted">{item.detail}{item.alert && <> · <b className="error">{item.alert}</b></>}</span>
+              <strong><Link href={item.href}><CountUp value={item.title} /></Link></strong>
+              <span className="muted"><CountUp value={item.detail} />{item.alert && <> · <b className="error"><CountUp value={item.alert} /></b></>}</span>
             </span>
-            <span className="price">{item.label && <small className="muted">{item.label}</small>}{item.right}</span>
+            <span className="price">{item.label && <small className="muted">{item.label}</small>}<CountUp value={item.right} /></span>
           </Swipe>
         ))}
       </ul>
@@ -60,7 +61,7 @@ export default function Paged({ items: latest, perPage, columns, fill, empty }: 
       {last > 0 && (
         <p className="pager">
           <button type="button" className="act" disabled={page === 0} onClick={() => setPage(page - 1)}>‹ Back</button>
-          <span role="status">Page {page + 1} of {last + 1}</span>
+          <span role="status"><CountUp value={`Page ${page + 1} of ${last + 1}`} /></span>
           <button type="button" className="act" disabled={page === last} onClick={() => setPage(page + 1)}>Next ›</button>
         </p>
       )}

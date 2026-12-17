@@ -99,7 +99,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     <article className="card photo" style={{ "--photo": `url(/photos/${cityOf(shop.city).card}.jpg)` } as React.CSSProperties}>
       <div className="head"><h2 className="num">{shop.name}</h2><Link className="act" href="/staff/shop#sizes">Bag sizes ›</Link></div>
       <div>
-        <div className="head"><span>{roomFor(free, bagSizes)}</span><Link className="act" href="/staff/shop">Shelf map ›</Link></div>
+        <div className="head"><span><CountUp value={roomFor(free, bagSizes)} /></span><Link className="act" href="/staff/shop">Shelf map ›</Link></div>
         <Shelf stored={stored} space={space} total={shop.total_space} />
       </div>
     </article>
@@ -119,7 +119,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={deviceHour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10} amount={shown === sky?.sky ? sky.amount : 2}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">
-          <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open {hoursText(shop)}</span><span>{shop.name}</span></p>
+          <p className="chips"><span><CountUp value={shop.total_space} /> bag spaces</span><span>Open <CountUp value={hoursText(shop)} /></span><span>{shop.name}</span></p>
           <h1><Decode>{`Welcome back, ${staff.name}`}</Decode></h1>
           <p><CountUp value={bags} /> {bags === 1 ? "bag is" : "bags are"} in storage. <span><CountUp value={arrivals.length} /> {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</span></p>
           <p className="quick">
@@ -131,11 +131,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="status">
           <p className={openNow ? "live" : "live shut"}><span>Shop</span><b>{openNow ? "Open" : "Closed"}</b></p>
           <p><span>Free spaces</span><b><CountUp value={free} /></b></p>
-          <Link href="/staff/bookings?view=arriving"><span>Next arrival</span><b>{arrival ? time(arrival.drop_at) : "None"}</b></Link>
+          <Link href="/staff/bookings?view=arriving"><span>Next arrival</span><b><CountUp value={arrival ? time(arrival.drop_at) : "None"} /></b></Link>
           <Link href="/staff/bookings?view=overdue"><span>Overdue</span><b><CountUp value={late.length} /></b></Link>
-          <p className="big"><span>{shop.city}{sky && (sky.measured ? `, measured ${time(sky.measured)}` : ", estimate")}</span><b>{sky ? `${sky.degrees}°C, ${sky.label}` : "Not available"}</b></p>
+          <p className="big"><span>{shop.city}{sky && (sky.measured ? `, measured ${time(sky.measured)}` : ", estimate")}</span><b><CountUp value={sky ? `${sky.degrees}°C, ${sky.label}` : "Not available"} /></b></p>
           <Link className={peakPercent >= 80 ? "big warn" : "big"} href="/staff/reports">
-            <span>{peakPercent >= 80 ? "Busy ahead" : "Busiest day"}</span><b>{aheadDays[peak]}, {peakPercent}% full</b>
+            <span>{peakPercent >= 80 ? "Busy ahead" : "Busiest day"}</span><b><CountUp value={`${aheadDays[peak]}, ${peakPercent}% full`} /></b>
           </Link>
         </div>
       </Hero>
@@ -150,7 +150,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 <span>
                   <span className="muted">Today&apos;s takings</span>
                   <span className="num"><CountUp value={taken} /><small>KSh</small></span>
-                  <span className="muted">{shop.daily_goal ? `Goal ${shop.daily_goal.toLocaleString("en-GB")}` : "Set a daily goal ›"}</span>
+                  <span className="muted">{shop.daily_goal ? <>Goal <CountUp value={shop.daily_goal} /></> : "Set a daily goal ›"}</span>
                 </span>
                 {shop.daily_goal && <Gauge percent={Math.round((taken / shop.daily_goal) * 100)} label={`${Math.round((taken / shop.daily_goal) * 100)} percent of today's goal`} />}
               </Link>
@@ -167,9 +167,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 <div>
                   <p className="num"><Decode>{next.booking.customer_name}</Decode></p>
                   <p className="muted">
-                    {next.booking.status === "stored" ? "Picking up" : "Dropping off"} {next.booking.booking_bags.length}{" "}
-                    {next.booking.booking_bags.length === 1 ? "bag" : "bags"} at {time(next.at)},{" "}
-                    <span className="count">{countdown(next.at, now)}</span>
+                    {next.booking.status === "stored" ? "Picking up" : "Dropping off"} <CountUp value={next.booking.booking_bags.length} />{" "}
+                    {next.booking.booking_bags.length === 1 ? "bag" : "bags"} at <CountUp value={time(next.at)} />,{" "}
+                    <span className="count"><CountUp value={countdown(next.at, now)} /></span>
                   </p>
                 </div>
                 <Link className="primary" href={`/staff/b/${next.booking.code}`}>

@@ -3,15 +3,50 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { spring, travel, type Box } from "@/lib/grow";
+import { calm, glide as ease } from "@/lib/motion";
 
 const pops = /^\/staff\/(b\/[0-9A-F]{8}|walk-in|ticket|day|plan|alerts|account)$/;
-const ease = "cubic-bezier(0.32, 0.72, 0, 1)"; // quick start, long soft landing
 const wide = () => matchMedia("(min-width: 700px)").matches;
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const boxOf = (el: Element, rect = el.getBoundingClientRect()): Box =>
   ({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 });
+const pieces = "h1, h2, p, li, legend, label, button, a, .lane, .qr";
 
-/** The button that was clicked becomes the dialog, and the dialog becomes the button again. */
+/** What is inside arrives from the top down, one piece after the other, and each number rolls as its piece lands. */
+function cascade(root: HTMLElement, wait: number) {
+  if (calm()) return;
+  const outer = (el: Element) => { const up = el.parentElement!.closest(pieces); return !up || !root.contains(up); };
+  const rows = [...root.querySelectorAll<HTMLElement>(pieces)]
+    .filter((el) => el.getClientRects().length && outer(el) && !el.closest(".shut, .asking"))
+    .map((el) => ({ el, at: el.getBoundingClientRect() }))
+    .sort((a, b) => Math.round(a.at.y - b.at.y) || a.at.x - b.at.x);
+  const step = Math.min(70, 850 / rows.length); // a long list takes no longer than about a second
+  rows.forEach(({ el }, i) => {
+    const delay = wait + i * step;
+    el.animate({ opacity: [0, 1], translate: ["0 -12px", "0 0"] }, { duration: 520, delay, easing: ease, fill: "backwards" });
+    el.querySelectorAll(".odo").forEach((odo) => odo.dispatchEvent(new CustomEvent("roll", { detail: delay + 100 })));
+  });
+}
+
+/** Cuts the shape of the pressed button out of the dark layer, and keeps it there if the button moves. */
+function light(dialog: HTMLDialogElement, el: HTMLElement) {
+  el.dataset.source = "";
+  let last = "";
+  const follow = () => {
+    if (!dialog.open) return;
+    let hole = "none";
+    if (el.isConnected && el.getClientRects().length) {
+      const b = boxOf(el), out = Math.max(0, parseFloat(getComputedStyle(el).outlineOffset) + 2);
+      const [x, y, w, h] = [b.x - out, b.y - out, b.w + out * 2, b.h + out * 2];
+      const r = Math.min(b.r + out, w / 2, h / 2), arc = (dx: number, dy: number) => `a${r} ${r} 0 0 1 ${dx} ${dy}`;
+      hole = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0ZM${x + r} ${y}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${2 * r - w}${arc(-r, -r)}v${2 * r - h}${arc(r, -r)}Z")`;
+    }
+    if (hole !== last) dialog.style.setProperty("--hole", last = hole);
+    requestAnimationFrame(follow);
+  };
+  follow();
+}
+
+/** The dialog grows out of the button that was clicked and shrinks back into it. The button stays where it is, outlined. */
 export function useGrow(stay?: () => boolean) {
   const box = useRef<HTMLDialogElement>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -37,9 +72,9 @@ export function useGrow(stay?: () => boolean) {
     const colour = el && getComputedStyle(el).backgroundColor;
     const main = dialog.animate(calm() ? steps.map((s) => ({ opacity: s.p })) : steps.map((s) => s.box), timing);
     const all = [main, dialog.animate(steps.map((s) => s.shade), { ...timing, pseudoElement: "::backdrop" })];
+    if (here) all.push(el!.animate(steps.map((s) => s.button), timing));
     if (!calm()) {
       all.push(inner.current!.animate(steps.map((s) => s.words), timing));
-      if (here) all.push(el!.animate(steps.map((s) => s.button), timing));
       const own = getComputedStyle(dialog).backgroundColor;
       if (colour && !/, 0\)|\/ 0\)/.test(colour)) all.push(dialog.animate({ backgroundColor: to ? [colour, own, own] : [own, own, colour] }, timing));
     }
@@ -53,6 +88,8 @@ export function useGrow(stay?: () => boolean) {
     from.current = { el, place: el && boxOf(el) };
     leaving.current = false;
     dialog.showModal();
+    if (el) light(dialog, el as HTMLElement);
+    cascade(inner.current!, 140);
     opened.current = play(1).catch(() => {});
   }, [play]);
 
@@ -67,7 +104,7 @@ export function useGrow(stay?: () => boolean) {
   // closed by the browser itself: give the button its looks back
   useEffect(() => {
     const dialog = box.current!;
-    const tidy = () => { run.current?.all.forEach((a) => a.cancel()); run.current = null; };
+    const tidy = () => { run.current?.all.forEach((a) => a.cancel()); run.current = null; from.current.el?.removeAttribute("data-source"); dialog.style.removeProperty("--hole"); };
     dialog.addEventListener("close", tidy);
     return () => dialog.removeEventListener("close", tidy);
   }, []);
@@ -92,6 +129,12 @@ export function useGrow(stay?: () => boolean) {
 
   // Escape, the close button and clicks outside use the same way out, unless something typed would be lost
   const leave = useCallback(() => { if (!stay?.()) hide(); }, [hide, stay]);
+  // the lit button sits in a hole in the dark layer, so a click there lands on the page itself
+  useEffect(() => {
+    const through = (e: MouseEvent) => { if (box.current?.open && e.target === document.documentElement) leave(); };
+    document.addEventListener("click", through);
+    return () => document.removeEventListener("click", through);
+  }, [leave]);
   const props = {
     ref: box,
     // Chrome lets a repeated Escape skip the cancel event, so the key itself is handled too
@@ -121,6 +164,7 @@ export default function PopUps({ openView, children }: {
   const [, start] = useTransition();
   const shown = useRef(() => {});
   const wanted = useRef("");
+  const seen = useRef("");
   const pathname = usePathname();
   const router = useRouter();
 
@@ -142,6 +186,8 @@ export default function PopUps({ openView, children }: {
       });
       old?.cancel();
       if (swap) inner.current?.animate({ opacity: [0, 1] }, { duration: 320, easing: "ease-out" });
+      if (swap && seen.current !== path) cascade(inner.current!, 0); // the same view with fresh numbers only fades
+      seen.current = path;
     } catch {
       router.push(path); // signed out or offline: the full page knows what to do
     }
@@ -166,7 +212,7 @@ export default function PopUps({ openView, children }: {
     const link = (e.target as Element).closest?.("a");
     if (!link || link.target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || link.origin !== location.origin) return;
     if (link.pathname === pathname) return hide(); // already on that page: just close
-    if (open(link.pathname, link.closest(".rowlink") ?? link)) {
+    if (open(link.pathname, link.closest(".rowlink, .late li") ?? link)) {
       e.preventDefault();
       e.stopPropagation();
     }
@@ -176,7 +222,7 @@ export default function PopUps({ openView, children }: {
     <Context value={{ open, refresh }}>
       <div className="app" onClickCapture={click}>
         {children}
-        <dialog {...props} className={`pop ${view?.path.split("/")[2] ?? ""}`} aria-label="Details" onClose={() => { wanted.current = ""; setView(null); setAsking(false); }}>
+        <dialog {...props} className={`pop ${view?.path.split("/")[2] ?? ""}`} aria-label="Details" onClose={() => { wanted.current = ""; seen.current = ""; setView(null); setAsking(false); }}>
           <div ref={inner}>
             <button type="button" className="icon shut" aria-label="Close" onClick={leave}>
               <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>

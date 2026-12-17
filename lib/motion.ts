@@ -13,6 +13,15 @@ export function rolls(from: number, to: number): string[] {
   });
 }
 
+/** The same for words with numbers in them: every digit spins up from 0 on arrival, and only the ones that differ turn over later. */
+export function spins(before: string | null, text: string): string[] {
+  return [...text].flatMap((c, i) => {
+    if (!/\d/.test(c)) return [];
+    const old = before?.length === text.length && /\d/.test(before[i]) ? before[i] : null;
+    return old === c ? "" : old ? `${old}\n${c}` : Array.from({ length: (Number(c) || 10) + 1 }, (_, n) => n % 10).join("\n");
+  });
+}
+
 /** The order someone dragged things into. Unknown names are dropped and new ones keep their usual place at the end. */
 export function arrange(ids: string[], saved = ""): string[] {
   const first = [...new Set(saved.split("."))].filter((id) => ids.includes(id));

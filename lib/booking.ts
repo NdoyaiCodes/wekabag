@@ -61,5 +61,10 @@ export const messages: Record<string, string> = {
   email: "Check the email address, or leave it empty.",
   terms: "Please accept the storage terms.",
   time: "Choose a drop-off and pick-up time.",
+  cannot_change: "This booking can't be changed any more.",
+  too_late: "Pick-up time has passed, so the late charge applies instead.",
+  later: "Choose a time after the current pick-up.",
+  started: "The drop-off time has passed. Please message the shop instead.",
+  not_due: "There is nothing to pay right now.",
   bad_request: "Something went wrong. Please try again.",
 };

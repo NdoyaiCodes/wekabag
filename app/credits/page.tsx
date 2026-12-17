@@ -1,3 +1,5 @@
+import Front from "../front";
+
 export const metadata = { title: "Photo credits: Wekabag" };
 
 const photos = [
@@ -15,7 +17,7 @@ const photos = [
 
 export default function Credits() {
   return (
-    <main>
+    <Front>
       <h1>Photo credits</h1>
       <p className="muted">From Wikimedia Commons, resized, then darkened and coloured on screen.</p>
       <ul>
@@ -26,6 +28,6 @@ export default function Credits() {
       <p>Weather measured at the nearest airport, from the <a href="https://aviationweather.gov/">US Aviation Weather Center</a>. Estimates and forecasts by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</p>
       <p><a href="https://creativecommons.org/licenses/by-sa/4.0/">Read the CC BY-SA 4.0 licence</a>{" "}
         and <a href="https://creativecommons.org/licenses/by-sa/2.0/">the 2.0 licence</a></p>
-    </main>
+    </Front>
   );
 }

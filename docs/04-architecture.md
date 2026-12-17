@@ -81,8 +81,9 @@ Money is stored in whole shillings (no decimals). Times are stored in one univer
 
 **Price**
 - Hours = time between drop-off and pick-up, rounded up, at least 1.
-- Total = price per hour × hours, for each bag.
+- Total = price per hour × hours, for each bag. In any 24 hours no more than the daily maximum is charged (8 hours by default; the owner sets it per shop). A booking keeps the maximum it was made with.
 - Late: more than 1 hour after the booked pick-up adds every started hour since the pick-up time.
+- Moving the pick-up later, by customer or staff, charges the difference and is refused if the shop is full or closed then.
 - The server calculates every price. A price sent by the browser is ignored.
 
 **Space**
@@ -119,6 +120,8 @@ sequenceDiagram
 - Paid after the hold expired: confirm if space remains, otherwise refund or mark "refund due".
 - At the counter, staff choose M-Pesa, Airtel Money, card or cash. The database sets the amount and refuses a second prompt within 3 minutes. If a customer pays twice, the second payment is listed as a refund.
 - Paystack notices must carry a valid signature, and the result is still checked with Paystack. Live Paystack keys are refused.
+- Cancelling before drop-off puts everything paid on the refund list. Only the owner can mark a refund as sent, and that records it; it moves no money. **The half refund for late cancelling in `02-user-journeys.md` is not built: today it is a full refund until drop-off.**
+- Staff can count the cash in the till. Only the owner sees what it should have been.
 - Card details are entered on Pesapal's page and never touch Wekabag.
 - There is **no live payment mode**. The setting is either `sandbox` or `pretend` (a fake button, used if the sandbox is unavailable).
 

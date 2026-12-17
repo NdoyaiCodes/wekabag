@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { calm, glide } from "@/lib/motion";
 import Icon from "../icons";
 import CountUp from "./count-up";
-import { mark } from "./marks";
+import { hush } from "./marks";
 import { useStack } from "./toast";
 
 export type Late = { code: string; name: string; text: string; href: string; consent: boolean };
@@ -23,7 +23,7 @@ export default function LateStack({ rows, waiting }: { rows: Late[]; waiting: bo
   useEffect(() => () => clearTimeout(soon.current), []);
 
   function leave(code: string) {
-    mark("hushed", code);
+    hush(code);
     setHushed((now) => [...now, code]);
   }
   // pop.tsx says when a pill has become a pop-up

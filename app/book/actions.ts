@@ -5,17 +5,17 @@ import { redirect } from "next/navigation";
 import { cleanBags, normalisePhone, shopTime } from "@/lib/booking";
 import { allow, db, linkToken } from "@/lib/server";
 
-export type Quote = { error: string | null; hours?: number; total?: number; left?: number };
-export type Request = { drop: string; pick: string; bags: Record<string, number> };
+export type Quote = { error: string | null; hours?: number; charged?: number; total?: number; left?: number };
+export type Request = { shop: number; drop: string; pick: string; bags: Record<string, number> };
 
-const LOCATION = 1;
+const shopOf = (id: unknown) => (Number.isInteger(id) && (id as number) > 0 && (id as number) < 1000 ? id : 0); // 0 is no shop, so the database refuses it
 
-export async function getQuote({ drop, pick, bags }: Request): Promise<Quote> {
+export async function getQuote({ shop, drop, pick, bags }: Request): Promise<Quote> {
   const from = shopTime(String(drop));
   const to = shopTime(String(pick));
   if (!from || !to) return { error: "time" };
   if (!(await allow("quote", 60, "1 minute"))) return { error: "slow_down" };
-  return db<Quote>("rpc/quote", { p_location: LOCATION, p_drop: from, p_pick: to, p_bags: cleanBags(bags ?? {}) });
+  return db<Quote>("rpc/quote", { p_location: shopOf(shop), p_drop: from, p_pick: to, p_bags: cleanBags(bags ?? {}) });
 }
 
 export type HoldInput = Request & { name: string; phone: string; email: string; terms: boolean; consent: boolean };
@@ -35,7 +35,7 @@ export async function createHold(input: HoldInput): Promise<{ error: string }> {
 
   const result = await db<{ id?: string; error?: string }>("rpc/hold_from", {
     p_source: /Mobi|Android/i.test((await headers()).get("user-agent") ?? "") ? "mobile" : "web",
-    p_location: LOCATION,
+    p_location: shopOf(input.shop),
     p_drop: from,
     p_pick: to,
     p_bags: cleanBags(input.bags ?? {}),

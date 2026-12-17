@@ -6,10 +6,13 @@ import Tick from "../../tick";
 import { toast } from "../../toast";
 import { counter } from "./actions";
 
-const said = { pay: "Payment received", in: "Bags checked in", out: "Bags handed over" };
+const said = {
+  pay: "Payment received", in: "Bags checked in", out: "Bags handed over",
+  cancel: "Booking cancelled", away: "Space freed", back: "Booking is open again", refund: "Marked as refunded",
+};
 
-export default function Step({ code, step, label, confirm, quiet, children }: {
-  code: string; step: "pay" | "in" | "out"; label: string; confirm?: string; quiet?: boolean; children?: React.ReactNode;
+export default function Step({ code, step, label, confirm, yes, quiet, children }: {
+  code: string; step: keyof typeof said; label: string; confirm?: string; yes?: string; quiet?: boolean; children?: React.ReactNode;
 }) {
   const { refresh } = usePop();
   const [sure, setSure] = useState(false);
@@ -24,7 +27,7 @@ export default function Step({ code, step, label, confirm, quiet, children }: {
     return "";
   }, "");
   if (done) return <div className="paid" role="status"><Tick /><strong>{said[step]}</strong></div>;
-  // handing bags over cannot be undone, so it takes a second, different tap
+  // what cannot be undone takes a second, different tap
   if (confirm && !sure) return <button type="button" className={quiet ? "secondary" : "primary"} onClick={() => setSure(true)}>{label}</button>;
   return (
     <form action={action} ref={box}>
@@ -32,7 +35,7 @@ export default function Step({ code, step, label, confirm, quiet, children }: {
       {confirm && <p className="notice">{confirm}</p>}
       {children}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={pending}>{pending ? "Saving…" : confirm ? "Yes, hand over" : label}</button>
+      <button className="primary" disabled={pending}>{pending ? "Saving…" : confirm ? yes : label}</button>
       {confirm && <button type="button" className="secondary" onClick={() => setSure(false)}>Not yet</button>}
     </form>
   );

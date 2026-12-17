@@ -3,7 +3,7 @@ import { branchOf, type Facts } from "@/lib/chat";
 import { glassOf, skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { hoursText } from "@/lib/stats";
+import { hoursText, ksh } from "@/lib/stats";
 import Decode from "../decode";
 import { logout } from "../actions";
 import { currentShop, sizes, templates } from "../data";
@@ -84,6 +84,8 @@ export default async function SettingsView() {
           ))}
         </div>
         <p className="muted">For each started hour. Customers who already booked keep their price.</p>
+        <label>Most hours charged in one day<input name="day" type="number" inputMode="numeric" min={1} max={24} required defaultValue={shop.day_hours} /></label>
+        <p className="muted">Now at most {bags.map((s) => `${ksh(s.hourly_price * shop.day_hours)} for ${s.name.toLowerCase()}`).join(", ")}, a day.</p>
         <label>Daily takings goal, KSh<input name="goal" type="number" inputMode="numeric" min={1} max={10000000} required defaultValue={shop.daily_goal ?? ""} /></label>
       </div>
     </Save>
@@ -93,7 +95,7 @@ export default async function SettingsView() {
       <ul>
         <li><span>Open</span><strong>{hoursText(shop)}</strong></li>
         <li><span>Closed on</span><strong>{shop.closed_weekdays.map((d) => weekdays[d - 1]).join(", ") || "No day"}</strong></li>
-        {bags.map((s) => <li key={s.id}><span>{s.name}</span><strong>KSh {s.hourly_price} an hour</strong></li>)}
+        {bags.map((s) => <li key={s.id}><span>{s.name}</span><strong>{ksh(s.hourly_price)} an hour, {ksh(s.hourly_price * shop.day_hours)} a day</strong></li>)}
       </ul>
       <p className="muted">Only the owner can change these.</p>
     </div>

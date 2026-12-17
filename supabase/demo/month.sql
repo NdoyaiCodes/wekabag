@@ -67,8 +67,8 @@ begin
           delete from public.bookings where id = v_id;
           continue;
         end if;
-        v_total := v_hourly * v_hours;
-        update public.bookings set total = v_total where id = v_id;
+        v_total := v_hourly * public.charged_hours(v_hours, shop.day_hours);
+        update public.bookings set total = v_total, day_hours = shop.day_hours where id = v_id;
 
         if v_online and v_status <> 'cancelled' then
           insert into public.payments (booking_id, amount, method, status, created_at, paid_at)
@@ -82,6 +82,15 @@ begin
         elsif v_status in ('confirmed', 'no_show') then
           insert into public.payments (booking_id, amount, method, status, created_at) values (v_id, v_total, 'location', 'pending', v_made);
           insert into public.events (booking_id, action, created_at) values (v_id, 'pay_at_location', v_made);
+        end if;
+        if v_status = 'cancelled' then
+          insert into public.events (booking_id, action, created_at) values (v_id, 'cancelled', least(v_made + interval '1 hour', now()));
+          if v_online then -- paid online, then cancelled: the last few still wait for their refund
+            insert into public.payments (booking_id, amount, method, status, created_at, paid_at)
+            values (v_id, v_total, 'online', case when v_day >= today - 4 then 'refund_due' else 'refunded' end, v_made, v_made);
+          end if;
+        elsif v_status = 'no_show' then
+          insert into public.events (booking_id, staff_id, action, created_at) values (v_id, v_staff, 'no_show', least(v_drop + interval '2 hours', now()));
         end if;
         if v_status in ('stored', 'collected') then
           insert into public.events (booking_id, staff_id, action, created_at) values (v_id, v_staff, 'checked_in', v_drop + interval '1 minute');

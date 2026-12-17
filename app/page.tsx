@@ -1,12 +1,34 @@
 import Link from "next/link";
+import { cityOf } from "@/lib/cities";
+import { db } from "@/lib/server";
+import { hourOf, sceneFor } from "@/lib/stats";
+import Front from "./front";
 
-export default function Home() {
+export default async function Home() {
+  const shops = await db<{ id: number; city: string }[]>("locations?select=id,city&order=id");
+  const cities = [...new Set(shops.map((s) => s.city))];
+  const photo = cityOf(cities[0]).photos[sceneFor(hourOf(Date.now()))];
   return (
-    <main>
-      <a className="logo" href="/">wekabag</a>
-      <h1>Drop your bags. Enjoy your day.</h1>
-      <p className="muted">Luggage storage in Nairobi.</p>
-      <Link className="primary" href="/book">Book now</Link>
-    </main>
+    <Front className="home">
+      <section className="hero">
+        {/* eslint-disable-next-line @next/next/no-img-element -- already sized for the screen */}
+        <img className="on" src={`/photos/${photo.file}.jpg`} data-grade={photo.grade} alt="" />
+        <div className="ask">
+          <h1>Drop your bags. Enjoy your day.</h1>
+          <Link className="primary" href="/book">Book now</Link>
+        </div>
+        <p className="chips"><span>Pay by the hour</span><span>Never more than the daily maximum</span><span>Cancel free before drop-off</span></p>
+      </section>
+      <nav className="towns" aria-label="Choose a city">
+        {cities.map((city) => {
+          const count = shops.filter((s) => s.city === city).length;
+          return (
+            <Link key={city} className="card photo" href={`/book?city=${encodeURIComponent(city)}`} style={{ "--photo": `url(/photos/${cityOf(city).card}.jpg)` } as React.CSSProperties}>
+              <div><h2>{city}</h2><p>{count} {count === 1 ? "shop" : "shops"}</p></div>
+            </Link>
+          );
+        })}
+      </nav>
+    </Front>
   );
 }

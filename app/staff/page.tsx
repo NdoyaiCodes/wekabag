@@ -5,12 +5,12 @@ import { cityOf } from "@/lib/cities";
 import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, nextDays, nextUp, openHours, overdue, owes, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
+import { countdown, dayKey, hourOf, hoursText, isOpen, ksh, lastDays, missed, nextDays, nextUp, openHours, overdue, owes, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
 import { weather, type Sky } from "@/lib/weather";
 import Decode from "./decode";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
-import { currentShop, load, marked, moneySince, shops, sumOn } from "./data";
+import { currentShop, hushed, load, moneySince, shops, sumOn } from "./data";
 import LateStack, { type Late } from "./late";
 import Feed, { type Event } from "./feed";
 import Hero from "./hero";
@@ -23,11 +23,10 @@ import Timeline from "./timeline";
 
 export const metadata = { title: "Today: Wekabag", robots: { index: false } };
 
-export default async function Today({ searchParams }: { searchParams: Promise<{ q?: string; b?: string }> }) {
+export default async function Today({ searchParams }: { searchParams: Promise<{ b?: string }> }) {
   const staff = await requireStaff();
-  const { q, b: chosen } = await searchParams;
+  const { b: chosen } = await searchParams;
   if (chosen) redirect(`/staff/b/${encodeURIComponent(chosen)}`);
-  if (q) redirect(`/staff/bookings?q=${encodeURIComponent(q)}`); // old links still work
   const owner = staff.role === "owner";
   const days = lastDays(Date.now());
   const shop = await currentShop();
@@ -54,12 +53,12 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const deviceHour = new Date(now - (Math.abs(zone) <= 900 ? zone : -180) * 6e4).getUTCHours();
   const shown = pinned !== "live" && skyChoices.some(([key]) => key === pinned) ? (pinned as Sky) : sky?.sky ?? null;
   const openNow = isOpen(shop, now);
-  const arrival = arrivals.find((b) => Date.parse(b.drop_at) > now);
+  const arrival = arrivals.filter((b) => !missed(b, now)).sort((a, b) => Date.parse(a.drop_at) - Date.parse(b.drop_at))[0];
   const next = nextUp(open, now);
   // shortcut: the eight longest overdue, the Overdue list has them all
-  const [hushed, read] = await Promise.all([marked("hushed"), marked("read")]);
-  const unread = late.filter((b) => !read.includes(b.code));
-  const stack = unread.filter((b) => !hushed.includes(b.code));
+  const seen = await hushed();
+  const unread = late.filter((b) => !b.late_read_at);
+  const stack = unread.filter((b) => !seen.includes(b.code));
   const contacts = stack.length
     ? await db<{ code: string; customer_name: string; phone: string; pick_at: string; message_consent: boolean }[]>(
         `bookings?code=in.(${stack.slice(0, 8).map((b) => b.code).join(",")})&select=code,customer_name,phone,pick_at,message_consent`,
@@ -70,7 +69,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     const owed = owes(b, now);
     return who ? [{
       code: b.code, name: who.customer_name, consent: who.message_consent,
-      text: `${countdown(b.pick_at, now)}${owed > 0 ? `, owes KSh ${owed.toLocaleString("en-GB")}` : ""}`,
+      text: `${countdown(b.pick_at, now)}${owed > 0 ? `, owes ${ksh(owed)}` : ""}`,
       href: who.message_consent ? `/staff/messages?b=${b.code}` : `tel:${who.phone}`,
     }] : [];
   });
@@ -153,7 +152,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 <span>
                   <span className="muted">Today&apos;s takings</span>
                   <span className="num"><CountUp value={taken} /><small>KSh</small></span>
-                  <span className="muted">{shop.daily_goal ? <>Goal <CountUp value={shop.daily_goal} /></> : "Set a daily goal ›"}</span>
+                  <span className="muted">{shop.daily_goal ? <>Goal <CountUp value={shop.daily_goal} /></> : "Set a goal in Settings"}</span>
                 </span>
                 {shop.daily_goal && <Gauge percent={Math.round((taken / shop.daily_goal) * 100)} label={`${Math.round((taken / shop.daily_goal) * 100)} percent of today's goal`} />}
               </Link>

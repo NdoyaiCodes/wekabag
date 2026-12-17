@@ -3,14 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Icon from "../icons";
+import { readLate } from "./b/[code]/actions";
 import { usePop } from "./pop";
+import { toast } from "./toast";
 
-/** Remembers on this device which late pick-ups left the stack ("hushed") and which were marked as read ("read"). */
-export function mark(name: "hushed" | "read", code: string, on = true) {
-  const now = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1].split(".") ?? [];
-  // shortcut: the last 60 per device for a week, move it to the database when staff should share it
-  const next = [...now.filter((c) => c && c !== code), ...(on ? [code] : [])].slice(-60);
-  document.cookie = `${name}=${next.join(".")}; path=/staff; max-age=604800; samesite=lax`;
+/** Remembers on this device, for a week, which late pick-ups left the stack. What was marked as read is shared by everyone. */
+export function hush(code: string) {
+  const now = document.cookie.match(/(?:^|; )hushed=([^;]*)/)?.[1].split(".") ?? [];
+  const next = [...now.filter((c) => c && c !== code), code].slice(-60);
+  document.cookie = `hushed=${next.join(".")}; path=/staff; max-age=604800; samesite=lax`;
 }
 
 export function MarkRead({ code, name, read, small }: { code: string; name: string; read: boolean; small?: boolean }) {
@@ -18,10 +19,13 @@ export function MarkRead({ code, name, read, small }: { code: string; name: stri
   const router = useRouter();
   const [busy, setBusy] = useState<boolean | null>(null); // the state it is leaving
   const label = read ? "Mark as unread" : "Mark as read";
-  function press() {
+  async function press() {
     setBusy(read);
-    mark("read", code, !read);
-    mark("hushed", code); // dealt with from the list, so it must not show up in the stack
+    if (!(await readLate(code, !read).catch(() => false))) {
+      setBusy(null);
+      return toast("Could not save that. Try again.");
+    }
+    hush(code); // dealt with from the list, so it must not show up in the stack
     refresh();
     router.refresh(); // the stack and the bell on the page itself
   }

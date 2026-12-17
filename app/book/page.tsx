@@ -1,20 +1,23 @@
 import { db } from "@/lib/server";
-import { hoursText, type Opening } from "@/lib/stats";
-import BookingForm, { type BagSize } from "./form";
+import Front from "../front";
+import BookingForm, { type BagSize, type Shop } from "./form";
 
 export const metadata = { title: "Book: Wekabag" };
 
-export default async function Book() {
-  const [sizes, [shop]] = await Promise.all([
-    db<BagSize[]>("bag_sizes?select=id,name,hourly_price&location_id=eq.1&order=id"),
-    db<Opening[]>("locations?id=eq.1&select=opens_at,closes_at,closed_weekdays"),
+export default async function Book({ searchParams }: { searchParams: Promise<{ city?: string; shop?: string }> }) {
+  const { city, shop } = await searchParams;
+  const [sizes, shops] = await Promise.all([
+    db<BagSize[]>("bag_sizes?select=id,name,hourly_price,location_id&order=id"),
+    db<Shop[]>("locations?select=id,name,city,address,day_hours,opens_at,closes_at,closed_weekdays&order=id"),
   ]);
+  const first = shops.find((s) => String(s.id) === shop) ?? shops.find((s) => s.city === city) ?? shops[0];
   return (
-    <main>
-      <a className="logo" href="/">wekabag</a>
-      <h1>Book a space for your bags</h1>
-      <p className="muted">Open {hoursText(shop)}, Nairobi time. Please use made-up details: this is a demo.</p>
-      <BookingForm sizes={sizes} />
-    </main>
+    <Front className="split">
+      <div>
+        <h1>Book a space for your bags</h1>
+        <p className="muted">Please use made-up details: this is a demo.</p>
+      </div>
+      <BookingForm sizes={sizes} shops={shops} first={first.id} />
+    </Front>
   );
 }

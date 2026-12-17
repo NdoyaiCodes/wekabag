@@ -2,7 +2,13 @@ import { notFound } from "next/navigation";
 import { mapLink } from "@/lib/cities";
 import { settle } from "@/lib/payments";
 import { db, readToken, siteUrl } from "@/lib/server";
+import { dayAndTime, hoursText, ksh, time, type Opening } from "@/lib/stats";
+import Front from "../../front";
+import MoreTime from "../../more-time";
 import Qr from "../../qr";
+import Reveal from "../../staff/reveal";
+import { extend } from "./actions";
+import Cancel from "./cancel";
 import PayButtons from "./pay-buttons";
 import Timer from "./timer";
 
@@ -10,12 +16,9 @@ export const metadata = { title: "Your booking: Wekabag" };
 
 type Booking = {
   code: string; status: string; total: number; drop_at: string; pick_at: string;
-  hold_expires_at: string; link_version: number; locations: { name: string; city: string; landmark: string; directions: string }; booking_bags: { id: number }[];
-  payments: { status: string; method: string; provider_ref: string | null }[];
+  hold_expires_at: string; link_version: number; locations: Opening & { name: string; city: string; landmark: string; directions: string }; booking_bags: { id: number }[];
+  payments: { status: string; amount: number; method: string; provider_ref: string | null }[];
 };
-
-const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(iso));
 
 export default async function BookingPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -23,7 +26,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   if (!link) notFound();
   const load = async () =>
     (await db<Booking[]>(
-      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,locations(name,city,landmark,directions),booking_bags(id),payments(status,method,provider_ref)`,
+      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,locations(name,city,landmark,directions,opens_at,closes_at,closed_weekdays),booking_bags(id),payments(status,amount,method,provider_ref)`,
     ))[0];
   let booking = await load();
   if (!booking || booking.link_version !== link.version) notFound();
@@ -36,59 +39,84 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
     booking = await load();
   }
 
-  const has = (status: string) => booking.payments.some((p) => p.status === status);
-  const held = booking.status === "held" && Date.parse(booking.hold_expires_at) > Date.now();
-  const lapsed = booking.status === "expired" || (booking.status === "held" && !held);
+  const now = Date.now();
+  const sum = (status: string) => booking.payments.reduce((n, p) => n + (p.status === status ? p.amount : 0), 0);
+  const { status } = booking;
+  const held = status === "held" && Date.parse(booking.hold_expires_at) > now;
+  const lapsed = status === "expired" || (status === "held" && !held);
+  const going = status === "confirmed" || status === "stored";
+  const { owed, late } = held || going ? await db<{ owed: number; late: number }>("rpc/booking_owed", { p_booking: link.id }) : { owed: 0, late: 0 };
+  const overdue = status === "stored" && Date.parse(booking.pick_at) < now;
+  const grace = Date.parse(booking.pick_at) + 36e5; // one free hour before the late charge starts
+  const checking = owed > 0 && booking.payments.some((p) => p.status === "pending" && p.provider_ref);
 
   return (
-    <main>
-      <a className="logo" href="/">wekabag</a>
-      <h1>Booking {booking.code}</h1>
+    <Front className="split">
+      <h1>Booking <span className="asis">{booking.code}</span></h1>
 
-      {booking.status === "confirmed" && (
-        <p className="notice">
-          <strong>Booking confirmed.</strong> {has("paid") ? "Payment received (test)." : `Pay KSh ${booking.total} at the shop.`}
-        </p>
-      )}
-      {has("refund_due") && <p className="error">A payment could not be applied to this booking. It is marked for a refund.</p>}
+      {status === "confirmed" && <p className="notice">Booking confirmed. {sum("paid") ? `${ksh(sum("paid"))} received (test).` : "You can pay now or at the shop."}</p>}
+      {status === "stored" && !overdue && <p className="notice">Your bags are safe with us until {dayAndTime(booking.pick_at)}.</p>}
+      {overdue && (late
+        ? <p className="hold">Your pick-up time has passed. The late charge is {ksh(late)} so far and grows each hour until you collect.</p>
+        : <p className="hold">Your pick-up time has passed. Collect by {time(new Date(grace).toISOString())} and there is no extra charge.</p>)}
+      {status === "collected" && <p className="notice">Collected. Thank you for using Wekabag. This ticket no longer works.</p>}
+      {status === "no_show" && <p className="hold">You did not arrive, so your space was released. Still on your way? Show this page at the shop and they will help you.</p>}
+      {status === "cancelled" && <p className="notice">Booking cancelled. <a href="/book">Book again</a></p>}
+      {sum("refund_due") > 0 && <p className="hold">{ksh(sum("refund_due"))} is waiting to be sent back to you.</p>}
+      {sum("refunded") > 0 && <p className="notice">{ksh(sum("refunded"))} has been sent back to you.</p>}
       {held && <Timer until={booking.hold_expires_at} />}
-      {booking.status !== "confirmed" && has("pending") && (
-        <p className="notice">
-          Pesapal has not confirmed a payment yet. If you already paid, reload this page in a minute before paying again.
-        </p>
-      )}
-      {held && has("failed") && <p className="error">The last payment did not go through. You can try again.</p>}
-      {lapsed && (
-        <p className="hold">
-          Your hold has ended and the space was released. <a href="/book">Book again</a>
-        </p>
-      )}
+      {checking && <p className="notice">We have not heard about your payment yet. If you already paid, reload this page in a minute before paying again.</p>}
+      {held && sum("failed") > 0 && <p className="error">The last payment did not go through. You can try again.</p>}
+      {lapsed && <p className="hold">Your hold has ended and the space was released. <a href="/book">Book again</a></p>}
 
-      {(booking.status === "confirmed" || booking.status === "stored") && (
-        <section>
-          <h2>Your ticket</h2>
-          <Qr text={`${siteUrl()}/staff/b/${booking.code}`} label={`Ticket for booking ${booking.code}`} />
-          <p className="muted">Show this at the shop, or give the code {booking.code}. Keep this page&apos;s link private.</p>
-        </section>
-      )}
-      {booking.status === "stored" && <p className="notice">Your bags are with us.</p>}
-      {booking.status === "collected" && <p className="notice">Collected. This ticket no longer works.</p>}
+      <div className="cols">
+        <div>
+          {going && (
+            <section className="card ticket">
+              <h2>Your ticket</h2>
+              <Qr text={`${siteUrl()}/staff/b/${booking.code}`} label={`Ticket for booking ${booking.code}`} />
+              <p className="num">{booking.code}</p>
+              <p className="muted">Show this at the shop. Keep this page&apos;s link private.</p>
+            </section>
+          )}
+          {owed > 0 && (
+            <section className="card">
+              <h2>To pay: <span className="num">{ksh(owed)}</span></h2>
+              {late > 0 && <p className="muted">Includes a late charge of {ksh(late)}.</p>}
+              <PayButtons token={token} label={held ? "Pay with M-Pesa or card" : "Pay now"} shop={held} />
+              {going && <p className="muted">Or pay at the shop.</p>}
+            </section>
+          )}
+          {((going && now < grace) || held) && (
+            <section className="card change">
+              <Reveal name="change" label={held ? "Changed your mind?" : "Change this booking"}>
+                <div className="changes">
+                  {going && <MoreTime pick={booking.pick_at} change={extend.bind(null, token)} />}
+                  {(held || (status === "confirmed" && now < Date.parse(booking.drop_at))) && <Cancel token={token} paid={sum("paid") ? ksh(sum("paid")) : ""} />}
+                </div>
+              </Reveal>
+            </section>
+          )}
+        </div>
 
-      <ul>
-        <li><span>Shop</span><strong>{booking.locations.name}, {booking.locations.city}</strong></li>
-        <li><span>Drop-off</span><strong>{when(booking.drop_at)}</strong></li>
-        <li><span>Pick-up</span><strong>{when(booking.pick_at)}</strong></li>
-        <li><span>Bags</span><strong>{booking.booking_bags.length}</strong></li>
-        <li><span>Total</span><strong className="price">KSh {booking.total}</strong></li>
-      </ul>
-
-      <section>
-        <h2>How to find us</h2>
-        <p>{booking.locations.directions}</p>
-        <p><a href={mapLink(booking.locations)} target="_blank" rel="noopener noreferrer">Open map directions</a></p>
-      </section>
-
-      {held && <PayButtons token={token} />}
-    </main>
+        <div>
+          <section className="card">
+            <h2>{booking.locations.name}, {booking.locations.city}</h2>
+            <ul>
+              <li><span>Drop-off</span><strong>{dayAndTime(booking.drop_at)}</strong></li>
+              <li><span>Pick-up</span><strong>{dayAndTime(booking.pick_at)}</strong></li>
+              <li><span>Bags</span><strong>{booking.booking_bags.length}</strong></li>
+              <li><span>Price</span><strong className="price">{ksh(booking.total)}</strong></li>
+            </ul>
+          </section>
+          <section className="card">
+            <h2>How to find us</h2>
+            <p>{booking.locations.directions}</p>
+            <p className="muted">Open {hoursText(booking.locations)}</p>
+            <a className="secondary" href={mapLink(booking.locations)} target="_blank" rel="noopener noreferrer">Open map directions</a>
+          </section>
+        </div>
+      </div>
+    </Front>
   );
 }

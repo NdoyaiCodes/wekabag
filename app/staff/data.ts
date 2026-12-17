@@ -8,16 +8,16 @@ import { db } from "@/lib/server";
 import { dayKey, live, type Booking, type Opening } from "@/lib/stats";
 
 export const SELECT =
-  "select=code,customer_name,status,drop_at,pick_at,total,message_consent,hold_expires_at,booking_bags(id,tag,bag_size_id,hourly_price),payments(status,amount)";
+  "select=code,customer_name,status,drop_at,pick_at,total,message_consent,hold_expires_at,day_hours,late_read_at,booking_bags(id,tag,bag_size_id,hourly_price),payments(status,amount)";
 export type Size = { id: number; name: string; space: number; hourly_price: number };
 
 export type Shop = {
   id: number; city: string; name: string; address: string; landmark: string; directions: string; lat: number; lng: number;
-  total_space: number; daily_goal: number | null;
+  total_space: number; daily_goal: number | null; day_hours: number;
 } & Opening;
 
 export const shops = cache(() =>
-  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal,opens_at,closes_at,closed_weekdays&order=id"),
+  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal,day_hours,opens_at,closes_at,closed_weekdays&order=id"),
 );
 /** The shop this device is looking at; the first one until someone chooses. */
 export async function currentShop() {
@@ -25,8 +25,14 @@ export async function currentShop() {
   const chosen = Number((await cookies()).get("shop")?.value);
   return all.find((s) => s.id === chosen) ?? all[0];
 }
-/** The late pick-ups this device has taken off the stack, or marked as read. */
-export const marked = async (name: "hushed" | "read") => ((await cookies()).get(name)?.value ?? "").split(".");
+/** Everyone this shop still has to send money back to, however long ago it was. */
+export async function refundsDue() {
+  const shop = await currentShop();
+  return db<Booking[]>(`bookings?location_id=eq.${shop.id}&payments.status=eq.refund_due&${SELECT.replace("payments(", "payments!inner(")}&order=drop_at&limit=200`);
+}
+
+/** The late pick-ups this device has taken off the stack. */
+export const hushed = async () => ((await cookies()).get("hushed")?.value ?? "").split(".");
 export const sizes = (shop: number) =>
   db<Size[]>(`bag_sizes?select=id,name,space,hourly_price&location_id=eq.${shop}&order=id`);
 

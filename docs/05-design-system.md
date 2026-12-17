@@ -77,6 +77,8 @@ Line spacing 1.5 for body text, 1.2 for titles.
 - Shadows: very light, only on things that float.
 - Icons: Lucide (free, commercial use allowed), always with a text label for actions.
 
+**Depth:** every card, button and field has one slight shadow (`--depth`), and things that float above the page, such as pop-ups, a deeper one (`--lift`). Never a dark block behind cards.
+
 ## 5. Components
 
 A **component** is a reusable building block.

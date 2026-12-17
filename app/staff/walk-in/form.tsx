@@ -3,14 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { messages } from "@/lib/booking";
+import { fieldTime } from "@/lib/stats";
 import type { Quote } from "../../book/actions";
 import CountUp from "../count-up";
 import { usePop } from "../pop";
 import { price, walkIn } from "./actions";
 
 type Size = { id: number; name: string; space: number; hourly_price: number };
-// what a datetime field in Nairobi would show, whatever this computer's own time zone is
-const nairobi = (at: number) => new Date(at + 3 * 36e5).toISOString().slice(0, 16);
 
 export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; free: number; closes: string }) {
   const [{ error, code }, action, pending] = useActionState(walkIn, {});
@@ -48,9 +47,9 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
       <div className="full stay">
         <label>Pick-up<input name="pick" type="datetime-local" required value={pick} onChange={(e) => setPick(e.target.value)} /></label>
         <div className="presets" role="group" aria-label="Quick pick-up times">
-          <button type="button" className="act" onClick={() => setPick(nairobi(Date.now() + 2 * 36e5))}><CountUp value="+2 hours" /></button>
-          <button type="button" className="act" onClick={() => setPick(nairobi(Date.now() + 4 * 36e5))}><CountUp value="+4 hours" /></button>
-          <button type="button" className="act" onClick={() => setPick(`${nairobi(Date.now()).slice(0, 11)}${closes}`)}><CountUp value={`Closing, ${closes}`} /></button>
+          <button type="button" className="act" onClick={() => setPick(fieldTime(Date.now() + 2 * 36e5))}><CountUp value="+2 hours" /></button>
+          <button type="button" className="act" onClick={() => setPick(fieldTime(Date.now() + 4 * 36e5))}><CountUp value="+4 hours" /></button>
+          <button type="button" className="act" onClick={() => setPick(`${fieldTime(Date.now()).slice(0, 11)}${closes}`)}><CountUp value={`Closing, ${closes}`} /></button>
         </div>
       </div>
       <ul className="full sizes">
@@ -73,7 +72,7 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
       </label>
       <div className="full sum" aria-live="polite">
         {problem ? <p className="error">{problem}</p>
-          : quote?.total !== undefined ? <p aria-busy={asking}><span className="muted">{asking ? "Working out the price…" : <CountUp value={`${count} ${count === 1 ? "bag" : "bags"}, ${quote.hours} ${quote.hours === 1 ? "hour" : "hours"}`} />}</span><strong className="num">KSh <CountUp value={quote.total} /></strong></p>
+          : quote?.total !== undefined ? <p aria-busy={asking}><span className="muted">{asking ? "Working out the price…" : <CountUp value={`${count} ${count === 1 ? "bag" : "bags"}, ${quote.hours} ${quote.hours === 1 ? "hour" : "hours"}${quote.charged! < quote.hours! ? `, pays for ${quote.charged}` : ""}`} />}</span><strong className="num">KSh <CountUp value={quote.total} /></strong></p>
           : <p className="muted">{ready ? "Working out the price…" : "Choose a pick-up time and bags to see the price."}</p>}
         <button className="primary" disabled={pending || !count}>{pending ? "Saving…" : "Continue to payment"}</button>
       </div>

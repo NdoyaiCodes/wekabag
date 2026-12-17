@@ -56,9 +56,9 @@ test("late hours are charged before bags are handed over, after one hour's grace
   const near = await booking(0.5, "stored");
   assert.equal((await owed(near.id)).late, 0);
   const { id } = await booking(25.5, "stored");
-  assert.equal((await owed(id)).late, 26 * size.hourly_price);
+  assert.equal((await owed(id)).late, 10 * size.hourly_price);
   assert.equal((await call("check_out", id)).error, "unpaid");
-  assert.deepEqual(await call("take_payment", id, { p_amount: 27 * size.hourly_price }), { ok: true });
+  assert.deepEqual(await call("take_payment", id, { p_amount: 11 * size.hourly_price }), { ok: true });
   assert.deepEqual(await call("check_out", id), { ok: true });
 });
 

@@ -1,7 +1,7 @@
 // Dashboard sums. Pure, so they can be tested without a database.
 export type Booking = {
   code: string; customer_name: string; status: string; drop_at: string; pick_at: string; total: number;
-  message_consent: boolean; hold_expires_at: string; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
+  message_consent: boolean; hold_expires_at: string; day_hours: number; late_read_at: string | null; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
   payments: { status: string; amount: number }[];
   locations?: { name: string }; // only in search results, which cover every shop
 };
@@ -9,6 +9,9 @@ export type Booking = {
 // Nairobi is always UTC+3
 const local = (at: string | number | Date) => new Date(new Date(at).getTime() + 3 * 36e5);
 export const dayKey = (at: string | number | Date) => local(at).toISOString().slice(0, 10);
+/** What a date and time field shows, and how a moment reads in a spreadsheet, always in Nairobi time. */
+export const fieldTime = (at: string | number) => local(at).toISOString().slice(0, 16);
+export const ksh = (amount: number) => `KSh ${amount.toLocaleString("en-GB")}`;
 export const hourOf = (at: string | number | Date) => local(at).getUTCHours();
 
 export type Opening = { opens_at: string; closes_at: string; closed_weekdays: number[] }; // weekdays count from Monday = 1
@@ -49,17 +52,23 @@ export function change(now: number, before: number) {
 export const sceneFor = (hour: number) => (hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "evening" : "night");
 
 export const paid = (b: Booking) => b.payments.reduce((sum, p) => sum + (p.status === "paid" ? p.amount : 0), 0);
+/** Hours that are paid for: a full day never costs more than the shop's daily maximum. */
+export const chargedHours = (hours: number, day: number) => Math.floor(hours / 24) * day + Math.min(hours % 24, day);
 /** What is still to pay, late hours included: the same sum as booking_owed in the database, which has the last word. */
 export function owes(b: Booking, now: number) {
   if (b.status !== "confirmed" && b.status !== "stored") return 0;
   const over = now - Date.parse(b.pick_at);
-  const hours = b.status === "stored" && over > 36e5 ? Math.ceil(over / 36e5) : 0;
+  const hours = b.status === "stored" && over > 36e5 ? chargedHours(Math.ceil(over / 36e5), b.day_hours) : 0;
   return Math.max(b.total + hours * b.booking_bags.reduce((n, bag) => n + bag.hourly_price, 0) - paid(b), 0);
 }
 export const unpaid = (b: Booking, now: number) => owes(b, now) > 0;
 export const live = (b: Booking, now: number) =>
   b.status === "confirmed" || b.status === "stored" || (b.status === "held" && Date.parse(b.hold_expires_at) > now);
 export const overdue = (b: Booking, now: number) => b.status === "stored" && Date.parse(b.pick_at) < now;
+
+/** Booked, but more than an hour past the drop-off time. */
+export const missed = (b: Booking, now: number) => b.status === "confirmed" && now - Date.parse(b.drop_at) > 36e5;
+export const toRefund = (b: Booking) => b.payments.reduce((sum, p) => sum + (p.status === "refund_due" ? p.amount : 0), 0);
 
 /** Still to be collected today, whether or not the bags are here yet. */
 export const pickingUp = (b: Booking, now: number) =>
@@ -107,10 +116,10 @@ export const dayAndTime = nairobi({ day: "numeric", month: "short", hour: "2-dig
 export const weekday = (key: string) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${key}T00:00Z`));
 
-/** The next person due at the counter today, dropping off or picking up. Overdue bags are handled separately. */
+/** The next person due at the counter today, dropping off or picking up. Overdue bags and people who did not come are handled in Alerts. */
 export function nextUp(open: Booking[], now: number) {
   return open
-    .filter((b) => b.status === "confirmed" || (b.status === "stored" && !overdue(b, now)))
+    .filter((b) => (b.status === "confirmed" && !missed(b, now)) || (b.status === "stored" && !overdue(b, now)))
     .map((booking) => ({ booking, at: booking.status === "stored" ? booking.pick_at : booking.drop_at }))
     .filter(({ at }) => dayKey(at) === dayKey(now))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
@@ -132,5 +141,10 @@ export const words: Record<string, string> = {
   payment_paid: "paid online",
   payment_prompt: "was sent a payment prompt",
   payment_refund_due: "is owed a refund",
+  cancelled: "had their booking cancelled",
+  no_show: "did not arrive",
+  came_after_all: "came after all",
+  extended: "got more time",
+  refunded: "got their money back",
   payment_reversed: "had a payment reversed",
 };

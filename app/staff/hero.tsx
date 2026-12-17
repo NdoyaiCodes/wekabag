@@ -23,7 +23,6 @@ export default function Hero({ initial, hour, sky, wind, amount, still, places, 
 }) {
   const [choice, setChoice] = useState(choices.includes(initial) ? initial : "auto");
   const [now, setNow] = useState(hour);
-  const [paused, setPaused] = useState(still);
   const [shop, setShop] = useOptimistic(current); // the picture moves at once, the numbers follow
   const [, start] = useTransition();
   const router = useRouter();
@@ -59,12 +58,6 @@ export default function Hero({ initial, hour, sky, wind, amount, still, places, 
       await switchShop(id);
     });
   }
-  function pause() {
-    document.documentElement.classList.toggle("still", !paused);
-    remember("motion", paused ? "on" : "off");
-    setPaused(!paused);
-  }
-  useEffect(() => setPaused(still), [still]); // changed in Settings while this page is open behind it
 
   return (
     <section className="hero">
@@ -74,7 +67,7 @@ export default function Hero({ initial, hour, sky, wind, amount, still, places, 
           onLoad={(e) => p.n > 0 && e.currentTarget.classList.add("cut")} />
       ))}
       {/* never the old shop's weather over the new photo */}
-      <SkyView sky={shop === current ? sky : null} wind={wind} amount={amount} scene={scene} paused={paused} />
+      <SkyView sky={shop === current ? sky : null} wind={wind} amount={amount} scene={scene} paused={still} />
       {children}
       <div className="place">
         <select aria-label="City" value={city} onChange={(e) => move(places.find((p) => p.city === e.target.value)!.id)}>
@@ -89,7 +82,6 @@ export default function Hero({ initial, hour, sky, wind, amount, still, places, 
         <select aria-label="Time of day in the picture" value={choice} onChange={(e) => pick(e.target.value)}>
           {choices.map((c) => <option key={c} value={c}>{c === "auto" ? `Auto (${sceneFor(now)} now)` : title(c)}</option>)}
         </select>
-        <button type="button" className="big" onClick={pause}>{paused ? "Play motion" : "Pause motion"}</button>
       </div>
       {before && before.city !== top.city && <div key={top.n} className="titlecard" aria-hidden="true"><span>{top.city}</span></div>}
     </section>

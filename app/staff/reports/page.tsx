@@ -39,6 +39,8 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       <div className="page wide">
         <div className="head">
           <h1><Decode>{`${shop.name}, last ${count} days`}</Decode></h1>
+          <Link className="act" href="/staff/day">End of day summary</Link>
+          {owner && <a className="act" href="/staff/reports/export" download>Download bookings (CSV)</a>}
           <nav className="filters" aria-label="Period">
             <Link href="/staff/reports" aria-current={count === 7 ? "page" : undefined}>7 days</Link>
             <Link href="/staff/reports?days=30" aria-current={count === 30 ? "page" : undefined}>30 days</Link>
@@ -67,17 +69,6 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
           <div className="card">
             <h2>Spaces booked, next 7 days</h2>
             <Bars values={ahead} labels={nextDays(now).map(weekday)} mark={(i) => ahead[i] >= shop.total_space * 0.8} label={`Spaces booked of ${shop.total_space}`} />
-          </div>
-          ) },
-          { id: "more", label: "more", node: (
-          <div className="card">
-            <h2>More</h2>
-            <Link className="secondary" href="/staff/day">End of day summary</Link>
-            {owner ? (
-              <a className="primary" href="/staff/reports/export" download>Download bookings (CSV)</a>
-            ) : (
-              <p className="muted">Money figures and downloads are for the owner.</p>
-            )}
           </div>
           ) },
         ]} />

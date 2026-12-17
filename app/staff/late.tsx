@@ -16,8 +16,8 @@ export default function LateStack({ rows, closed }: { rows: Late[]; closed: stri
   const list = useRef<HTMLUListElement>(null);
   const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
   const left = rows.filter((r) => !hushed.includes(r.id));
-  const folded = left.length > 1 && !open;
-  useStack(list, rows, hushed);
+  const [sized, setSized] = useState(0); // on phones and tablets the pills also grow wider, which can change their height
+  useStack(list, rows, hushed, sized);
   useEffect(() => () => clearTimeout(soon.current), []);
 
   // a short wait, so passing by on the way to the bell does not darken the page
@@ -49,11 +49,12 @@ export default function LateStack({ rows, closed }: { rows: Late[]; closed: stri
           onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && e.target.matches(":focus-visible")) setOpen(false); }}>
           <div className="dim" onClick={() => setOpen(false)} />
-          <ul ref={list} onPointerEnter={(e) => e.pointerType === "mouse" && turn(true, 140)} onPointerLeave={(e) => e.pointerType === "mouse" && turn(false, 220)}>
+          <ul ref={list} onTransitionEnd={(e) => e.target === list.current && e.propertyName === "width" && setSized((n) => n + 1)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && turn(true, 140)} onPointerLeave={(e) => e.pointerType === "mouse" && turn(false, 220)}>
             {left.map((r, i) => (
-              <li key={r.id} data-id={r.id} inert={folded} style={{ "--i": i, zIndex: 20 - i } as React.CSSProperties}>
+              <li key={r.id} data-id={r.id} inert={!open} style={{ "--i": i, zIndex: 20 - i } as React.CSSProperties}>
                 <div>
-                  <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => setOpen(false)}>{r.name}</Link></strong> {r.text}</p>
+                  <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => setOpen(false)}>{r.name}</Link></strong> <span>{r.text}</span></p>
                   <a className="alarm" href={r.href} target={r.consent ? "_blank" : undefined} rel="noopener noreferrer"
                     aria-label={r.consent ? `Remind ${r.name} on WhatsApp` : `Call ${r.name}`} title={r.consent ? "Remind on WhatsApp" : "Call customer"}><Icon name={r.consent ? "chat" : "phone"} /></a>
                   <button type="button" className="away" aria-label={`Move ${r.name} to Alerts`} title="Move to Alerts" onClick={() => close(r.id)}><Icon name="cross" /></button>
@@ -61,7 +62,7 @@ export default function LateStack({ rows, closed }: { rows: Late[]; closed: stri
               </li>
             ))}
           </ul>
-          {folded && <button type="button" className="cover" aria-label={`Show ${left.length} late pick-ups`}
+          {!open && <button type="button" className="cover" aria-label={`Show ${left.length} late ${left.length === 1 ? "pick-up" : "pick-ups"}`}
             onPointerEnter={(e) => e.pointerType === "mouse" && turn(true, 140)} onPointerLeave={(e) => e.pointerType === "mouse" && clearTimeout(soon.current)}
             onClick={(e) => { const keys = e.detail === 0; setOpen(true); if (keys) requestAnimationFrame(() => box.current?.querySelector("a")?.focus()); }} />}
         </section>

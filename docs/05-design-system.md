@@ -14,7 +14,7 @@
 > - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
 > - Lists of filters are tabs on larger screens and one dropdown on phones.
 > - Two things scroll inside a screen on computers: the live activity card and the Messages page. Opening a location card may make that page longer.
-> - Late pick-ups show as a small stack under the top-right buttons: a grey row turning faintly red, with a red button that sends out waves (WhatsApp reminder, or a call if the customer did not agree to messages). Pointing at it, or tapping on a phone, drops the rows down and darkens the page by 80%. Closing one sends it to the bell, which then shows a red dot.
+> - Late pick-ups show as a small stack under the top-right buttons: a grey row turning faintly red, with a red button that sends out waves (WhatsApp reminder, or a call if the customer did not agree to messages). On phones and tablets the closed stack is narrow, with only the name and the red button. Pointing at it, or tapping on phones and tablets, drops the rows down and darkens the page by 80%. Closing one sends it to the bell, which then shows a red dot.
 > - Rain and snow fall in front of the whole Today screen, land on the bottom edge of the lowest cards, and pass out of sight through the gaps. Clouds and fog stay on the photo so the words stay readable.
 > - Text in labels is at least 13px, and 12px inside charts. In day mode, green marks on light cards use `--mark`, a darker green, because lime is too pale there.
 > - On phones one bar at the bottom holds Today, Bookings, Walk-in, Scan and Messages. Everything that can be tapped is at least 44px tall. Long lists show 20 rows, then "Show 20 more".

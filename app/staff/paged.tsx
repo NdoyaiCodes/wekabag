@@ -6,7 +6,7 @@ import { calm, glide, leaving } from "@/lib/motion";
 import CountUp from "./count-up";
 import Swipe, { type Action } from "./swipe";
 
-export type Item = { key: string | number; href: string; title: string; detail: string; right: string; label?: string; alert?: string; actions?: Action[] };
+export type Item = { key: string | number; href: string; title: string; detail: string; right: string; label?: string; alert?: string; actions?: Action[]; tool?: React.ReactNode };
 const STEP = 20;
 
 /** Larger screens show one page at a time, with `fill` as many rows as the window has room for. Phones add 20 at a time. */
@@ -54,6 +54,7 @@ export default function Paged({ items: latest, perPage, columns, fill, empty }: 
               <span className="muted"><CountUp value={item.detail} />{item.alert && <> · <b className="error"><CountUp value={item.alert} /></b></>}</span>
             </span>
             <span className="price">{item.label && <small className="muted">{item.label}</small>}<CountUp value={item.right} /></span>
+            {item.tool}
           </Swipe>
         ))}
       </ul>

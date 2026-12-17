@@ -50,14 +50,14 @@ function light(dialog: HTMLDialogElement, el: HTMLElement) {
 export function useGrow(stay?: () => boolean) {
   const box = useRef<HTMLDialogElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const from = useRef<{ el: Element | null; place: Box | null }>({ el: null, place: null });
+  const from = useRef<{ el: Element | null; place: Box | null; start?: Box }>({ el: null, place: null });
   const leaving = useRef(false);
   const run = useRef<{ main: Animation; all: Animation[]; from: number; to: number } | null>(null);
   const opened = useRef<Promise<unknown>>(Promise.resolve());
 
   const play = useCallback((to: 0 | 1) => {
     const dialog = box.current!;
-    const { el } = from.current;
+    const { el, start: own } = from.current;
     // turning back half way starts from where things are now, not from the end
     const now = run.current;
     const start = now ? now.from + (now.to - now.from) * spring(now.main.effect!.getComputedTiming().progress ?? 1) : 1 - to;
@@ -65,7 +65,7 @@ export function useGrow(stay?: () => boolean) {
 
     const here = el?.isConnected && el.getClientRects().length ? boxOf(el) : null; // the button may have moved, or gone
     const full = boxOf(dialog);
-    const place = here ?? from.current.place ?? { ...full, x: full.x + full.w * 0.05, y: full.y + full.h * 0.05, w: full.w * 0.9, h: full.h * 0.9 };
+    const place = (to || now ? own : null) ?? here ?? from.current.place ?? { ...full, x: full.x + full.w * 0.05, y: full.y + full.h * 0.05, w: full.w * 0.9, h: full.h * 0.9 };
     const steps = travel(place, full, start, to);
     // people who asked their device for less motion get a short fade instead
     const timing = { duration: calm() ? 180 : to ? 620 : 520, fill: "both" as const };
@@ -82,10 +82,10 @@ export function useGrow(stay?: () => boolean) {
     return main.finished;
   }, []);
 
-  const show = useCallback((el: Element | null) => {
+  const show = useCallback((el: Element | null, start?: Box) => {
     const dialog = box.current;
     if (!dialog || dialog.open) return;
-    from.current = { el, place: el && boxOf(el) };
+    from.current = { el, place: el && boxOf(el), start };
     leaving.current = false;
     dialog.showModal();
     if (el) light(dialog, el as HTMLElement);
@@ -194,13 +194,18 @@ export default function PopUps({ openView, children }: {
   }, [router, openView, box, inner, opened]);
   useLayoutEffect(() => shown.current(), [view]);
 
-  const open = useCallback((path: string, el: Element | null) => {
+  const open = useCallback((path: string, el: Element | null, pill?: HTMLElement | null) => {
     if (!pops.test(path) || !wide()) return false;
     const loading = load(path);
+    const start = pill ? boxOf(pill) : undefined;
     if (!box.current?.open) {
       setView({ path, content: null });
       // a short wait lets a quick answer arrive first, so the box usually grows already filled
-      Promise.race([loading, new Promise((r) => setTimeout(r, 180))]).then(() => wanted.current === path && show(el));
+      Promise.race([loading, new Promise((r) => setTimeout(r, 180))]).then(() => {
+        if (wanted.current !== path) return;
+        show(el, start);
+        pill?.dispatchEvent(new Event("popped", { bubbles: true }));
+      });
     }
     return true;
   }, [box, load, show]);
@@ -212,7 +217,9 @@ export default function PopUps({ openView, children }: {
     const link = (e.target as Element).closest?.("a");
     if (!link || link.target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || link.origin !== location.origin) return;
     if (link.pathname === pathname) return hide(); // already on that page: just close
-    if (open(link.pathname, link.closest(".rowlink, .late li") ?? link)) {
+    // a late pick-up opens once: it grows out of its pill and goes back to the bell, where it waits from now on
+    const pill = link.closest<HTMLElement>(".late li");
+    if (open(link.pathname, pill ? document.querySelector('.tools a[href="/staff/alerts"]') : link.closest(".rowlink") ?? link, pill)) {
       e.preventDefault();
       e.stopPropagation();
     }

@@ -29,7 +29,7 @@ export default async function DayView() {
               <Goal goal={shop.daily_goal} />
             </div>
           ) },
-          { id: "here", label: "still here", node: <div className="card"><h2>Still here: <CountUp value={bags} /> {bags === 1 ? "bag" : "bags"}</h2><List rows={stored} when="pick_at" empty="The shelves are empty." /></div> },
+          { id: "here", label: "still here", node: <div className="card"><h2>Still here: <CountUp value={bags} /> {bags === 1 ? "bag" : "bags"}</h2><List rows={stored} perPage={2} when="pick_at" empty="The shelves are empty." /></div> },
           { id: "unpaid", label: "not fully paid", node: <div className="card"><h2>Not fully paid</h2><List rows={open.filter((b) => unpaid(b, now))} perPage={2} empty="Everything is paid." /></div> },
           { id: "missed", label: "not arrived", node: <div className="card"><h2>Due today, not arrived</h2><List rows={missed} perPage={2} empty="Everyone arrived." /></div> },
         ]} />

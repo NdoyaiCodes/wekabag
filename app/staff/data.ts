@@ -25,6 +25,8 @@ export async function currentShop() {
   const chosen = Number((await cookies()).get("shop")?.value);
   return all.find((s) => s.id === chosen) ?? all[0];
 }
+/** The late pick-ups this device has taken off the stack, or marked as read. */
+export const marked = async (name: "hushed" | "read") => ((await cookies()).get(name)?.value ?? "").split(".");
 export const sizes = (shop: number) =>
   db<Size[]>(`bag_sizes?select=id,name,space,hourly_price&location_id=eq.${shop}&order=id`);
 

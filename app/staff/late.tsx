@@ -5,46 +5,60 @@ import { useEffect, useRef, useState } from "react";
 import { calm, glide } from "@/lib/motion";
 import Icon from "../icons";
 import CountUp from "./count-up";
+import { mark } from "./marks";
 import { useStack } from "./toast";
 
-export type Late = { id: string; code: string; name: string; text: string; href: string; consent: boolean };
+export type Late = { code: string; name: string; text: string; href: string; consent: boolean };
 
-/** Late pick-ups as a small stack under the bell. Pointing at it drops them down over a darkened page. A closed one waits in Alerts. */
-export default function LateStack({ rows, closed }: { rows: Late[]; closed: string[] }) {
-  const [hushed, setHushed] = useState(closed);
+/** Late pick-ups as a small stack under the bell. Pointing at it drops them down over a darkened page. An opened or closed one leaves the stack and waits in Alerts until it is marked as read. */
+export default function LateStack({ rows, waiting }: { rows: Late[]; waiting: boolean }) {
+  const [hushed, setHushed] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const left = rows.filter((r) => !hushed.includes(r.id));
+  const left = rows.filter((r) => !hushed.includes(r.code));
   const [sized, setSized] = useState(0); // on phones and tablets the pills also grow wider, which can change their height
   useStack(list, rows, hushed, sized);
   useEffect(() => () => clearTimeout(soon.current), []);
+
+  function leave(code: string) {
+    mark("hushed", code);
+    setHushed((now) => [...now, code]);
+  }
+  // pop.tsx says when a pill has become a pop-up
+  useEffect(() => {
+    const seen = (e: Event) => {
+      const code = (e.target as HTMLElement).dataset?.code;
+      if (!code) return;
+      clearTimeout(soon.current);
+      setOpen(false);
+      leave(code);
+    };
+    document.addEventListener("popped", seen);
+    return () => document.removeEventListener("popped", seen);
+  }, []);
 
   // a short wait, so passing by on the way to the bell does not darken the page
   function turn(to: boolean, wait: number) {
     clearTimeout(soon.current);
     soon.current = setTimeout(() => setOpen(to), wait);
   }
-  async function close(id: string) {
-    const li = list.current!.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+  async function close(code: string) {
+    const li = list.current!.querySelector<HTMLElement>(`[data-code="${code}"]`)!;
     const bell = document.querySelector('.tools a[href="/staff/alerts"]')!.getBoundingClientRect();
     const own = li.getBoundingClientRect();
     if (!calm()) await li.animate(
       { translate: `${bell.x + bell.width / 2 - own.x - own.width / 2}px ${bell.y + bell.height / 2 - own.y - own.height / 2}px`, scale: 0.08, opacity: [1, 1, 0] },
       { duration: 460, easing: glide, fill: "forwards" },
     ).finished.catch(() => {});
-    setHushed((before) => {
-      const next = [...before.filter((b) => rows.some((r) => r.id === b)), id]; // forgets the ones already collected
-      document.cookie = `hushed=${next.join(".")}; path=/staff; max-age=604800; samesite=lax`;
-      return next;
-    });
+    leave(code);
     if (left.length === 1) setOpen(false);
   }
 
   return (
     <>
-      {left.length < rows.length && <i className="lateflag" hidden />}
+      {(waiting || left.length < rows.length) && <i className="lateflag" hidden />}
       {left.length > 0 && (
         <section ref={box} className={open ? "late open" : "late"} aria-label="Late pick-ups"
           onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
@@ -53,12 +67,12 @@ export default function LateStack({ rows, closed }: { rows: Late[]; closed: stri
           <ul ref={list} onTransitionEnd={(e) => e.target === list.current && e.propertyName === "width" && setSized((n) => n + 1)}
             onPointerEnter={(e) => e.pointerType === "mouse" && turn(true, 140)} onPointerLeave={(e) => e.pointerType === "mouse" && turn(false, 60)}>
             {left.map((r, i) => (
-              <li key={r.id} data-id={r.id} inert={!open} style={{ "--i": i, zIndex: 20 - i } as React.CSSProperties}>
+              <li key={r.code} data-code={r.code} inert={!open} style={{ "--i": i, zIndex: 20 - i } as React.CSSProperties}>
                 <div>
-                  <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => setOpen(false)}>{r.name}</Link></strong> <span><CountUp value={r.text} /></span></p>
-                  {r.consent ? <Link className="alarm" href={r.href} aria-label={`Message ${r.name}`} title="Message customer"><Icon name="chat" /></Link>
+                  <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => leave(r.code)}>{r.name}</Link></strong> <span><CountUp value={r.text} /></span></p>
+                  {r.consent ? <Link className="alarm" href={r.href} onClick={() => leave(r.code)} aria-label={`Message ${r.name}`} title="Message customer"><Icon name="chat" /></Link>
                     : <a className="alarm" href={r.href} aria-label={`Call ${r.name}`} title="Call customer"><Icon name="phone" /></a>}
-                  <button type="button" className="away" aria-label={`Move ${r.name} to Alerts`} title="Move to Alerts" onClick={() => close(r.id)}><Icon name="cross" /></button>
+                  <button type="button" className="away" aria-label={`Move ${r.name} to Alerts`} title="Move to Alerts" onClick={() => close(r.code)}><Icon name="cross" /></button>
                 </div>
               </li>
             ))}

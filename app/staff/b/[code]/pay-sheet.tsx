@@ -96,7 +96,7 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); go(); }} key={way}>
           <label>Customer&apos;s {name} number<input type="tel" required value={number} maxLength={20} autoComplete="off" onChange={(e) => setNumber(e.target.value)} /></label>
-          <button className="primary" disabled={pending || !prompts}>{pending ? "Sending…" : <>Send prompt for KSh <CountUp value={owed} /></>}</button>
+          <button className="primary" disabled={pending || !prompts}>{pending ? "Sending…" : <span>Send prompt for KSh <CountUp value={owed} /></span>}</button>
           {!prompts && <p className="muted">Phone prompts need a Paystack test key first. Until then, choose Card: that page also takes M-Pesa.</p>}
         </form>
       )}

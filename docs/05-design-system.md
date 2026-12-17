@@ -3,7 +3,7 @@
 > **Changed on 16 December 2026.** The look is now charcoal and lime, with a light mode in cream. The plum and
 > marigold colours and the two older fonts below are retired. The live values are at the top of `app/globals.css`.
 > - Dark: page `#0e0f0e`, cards `#222423`. Light: page `#ebe6da`, cards `#fbf8ef`. Lime `#c6f135` is a fill, with dark text on it.
-> - Font: Archivo, wide italic for headings and numbers.
+> - Fonts: Manrope for headings, buttons and numbers. Geist for small print, form fields and messages. One regular weight, no bold or italics, and Every Word Starts With A Capital (except typed text and customer messages).
 > - The city photo sits only in the top panel. It changes with the chosen city, follows the device's own clock on Auto, or staff pick Day, Evening or Night.
 > - On computers the dashboard fits one screen: a tall picture (about 60% of the height) and four roomy cards. The hour by hour plan opens as a pop-up and the week's takings are in Reports. Tablets and phones scroll and show every card.
 > - Cards are liquid glass (blur 4), frosted glass (blur 8, the default) or solid. Staff choose in Settings.
@@ -14,7 +14,7 @@
 > - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
 > - Lists of filters are tabs on larger screens and one dropdown on phones.
 > - Two things scroll inside a screen on computers: the live activity card and the Messages page. Opening a location card may make that page longer.
-> - Late pick-ups show as a small stack under the top-right buttons: a grey row turning faintly red, with a red button that sends out waves (opens the chat with the late message ready, or a call if the customer did not agree to messages). On phones and tablets the closed stack is narrow, with only the name and the red button. Pointing at it, or tapping on phones and tablets, drops the rows down and darkens the page by 80%; when the mouse leaves, the page is bright again within about a quarter of a second. Closing one sends it to the bell, which then shows a red dot.
+> - Late pick-ups show as a small stack under the top-right buttons: a grey row turning faintly red, with a red button that sends out waves (opens the chat with the late message ready, or a call if the customer did not agree to messages). On phones and tablets the closed stack is narrow, with only the name and the red button. Pointing at it, or tapping on phones and tablets, drops the rows down and darkens the page by 80%; when the mouse leaves, the page is bright again within about a quarter of a second. Closing one sends it to the bell, which then shows a red dot. Opening or closing a pill takes it off the stack for good. It waits in Alerts, under Overdue pick-ups, until it is marked as read.
 > - Ready-made messages are pills. Read more opens the pill into its editor and folds the others away, so the pop-up still fits the screen.
 > - Rain and snow fall in front of the whole Today screen, land on the bottom edge of the lowest cards, and pass out of sight through the gaps. Clouds and fog stay on the photo so the words stay readable.
 > - Every figure rolls into place digit by digit: when a page loads, when its row arrives in a pop-up, and when it changes. Devices set to less motion show the figure at once.

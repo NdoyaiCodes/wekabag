@@ -10,7 +10,7 @@ import { weather, type Sky } from "@/lib/weather";
 import Decode from "./decode";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
-import { currentShop, load, moneySince, shops, sumOn } from "./data";
+import { currentShop, load, marked, moneySince, shops, sumOn } from "./data";
 import LateStack, { type Late } from "./late";
 import Feed, { type Event } from "./feed";
 import Hero from "./hero";
@@ -57,16 +57,19 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const arrival = arrivals.find((b) => Date.parse(b.drop_at) > now);
   const next = nextUp(open, now);
   // shortcut: the eight longest overdue, the Overdue list has them all
-  const contacts = late.length
-    ? await db<{ id: string; code: string; customer_name: string; phone: string; pick_at: string; message_consent: boolean }[]>(
-        `bookings?code=in.(${late.slice(0, 8).map((b) => b.code).join(",")})&select=id,code,customer_name,phone,pick_at,message_consent`,
+  const [hushed, read] = await Promise.all([marked("hushed"), marked("read")]);
+  const unread = late.filter((b) => !read.includes(b.code));
+  const stack = unread.filter((b) => !hushed.includes(b.code));
+  const contacts = stack.length
+    ? await db<{ code: string; customer_name: string; phone: string; pick_at: string; message_consent: boolean }[]>(
+        `bookings?code=in.(${stack.slice(0, 8).map((b) => b.code).join(",")})&select=code,customer_name,phone,pick_at,message_consent`,
       )
     : [];
-  const reminders: Late[] = late.flatMap((b) => {
+  const reminders: Late[] = stack.flatMap((b) => {
     const who = contacts.find((c) => c.code === b.code);
     const owed = owes(b, now);
     return who ? [{
-      id: who.id, code: b.code, name: who.customer_name, consent: who.message_consent,
+      code: b.code, name: who.customer_name, consent: who.message_consent,
       text: `${countdown(b.pick_at, now)}${owed > 0 ? `, owes KSh ${owed.toLocaleString("en-GB")}` : ""}`,
       href: who.message_consent ? `/staff/messages?b=${b.code}` : `tel:${who.phone}`,
     }] : [];
@@ -115,7 +118,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   return (
     <Shell staff={staff} active="today">
       <div className="stage">
-      <LateStack rows={reminders} closed={(jar.get("hushed")?.value ?? "").split(".")} />
+      <LateStack rows={reminders} waiting={unread.length > stack.length} />
       <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={deviceHour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10} amount={shown === sky?.sky ? sky.amount : 2}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">

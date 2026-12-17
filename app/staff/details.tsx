@@ -4,7 +4,8 @@ import { freeTags } from "@/lib/stats";
 import CountUp from "./count-up";
 import Decode from "./decode";
 import Copy from "./copy";
-import { shops } from "./data";
+import { marked, shops } from "./data";
+import { MarkRead } from "./marks";
 import PaySheet from "./b/[code]/pay-sheet";
 import Step from "./b/[code]/step";
 import { promptsReady } from "@/lib/payments";
@@ -37,6 +38,7 @@ export default async function Details({ code }: { code: string }) {
   const arrived = booking.events.find((e) => e.action === "checked_in");
   const fresh = booking.status === "stored" && !!arrived && Date.now() - Date.parse(arrived.created_at) < 15 * 6e4;
 
+  const overdue = booking.status === "stored" && Date.parse(booking.pick_at) < Date.now();
   const held = booking.status === "held" && Date.parse(booking.hold_expires_at) > Date.now();
   const collected = booking.events.find((e) => e.action === "checked_out");
   const state =
@@ -96,7 +98,8 @@ export default async function Details({ code }: { code: string }) {
         </p>
       )}
       {!booking.message_consent ? <p className="muted">This customer did not agree to messages. Call them instead.</p> : !fresh && <Link className="secondary" href={`/staff/messages?b=${code}`}>Message customer</Link>}
-      {booking.status === "stored" && Date.parse(booking.pick_at) < Date.now() && !booking.message_consent && <a className="secondary" href={`tel:${booking.phone}`}>Call customer</a>}
+      {overdue && <MarkRead code={code} name={booking.customer_name} read={(await marked("read")).includes(code)} />}
+      {overdue && !booking.message_consent && <a className="secondary" href={`tel:${booking.phone}`}>Call customer</a>}
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
         </form>
         <Filters label="Filter bookings" base="/staff/bookings" options={views} active={q ? null : view} />
         <p className="muted">{found.length} {q ? "matching your search" : "shown"}</p>
-        <List rows={found} perPage={8} columns when={!q && view === "pickups" ? "pick_at" : undefined}
+        <List rows={found} perPage={8} columns fill when={!q && view === "pickups" ? "pick_at" : undefined}
           empty={q ? "No booking matches. Type at least 3 characters." : "Nothing here."} />
       </div>
     </Shell>

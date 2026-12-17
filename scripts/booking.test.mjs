@@ -33,11 +33,11 @@ test("visitors cannot call the booking functions", async () => {
   assert.equal(r.code, "42501");
 });
 
-test("price is per 24 hours, rounded up", async () => {
+test("price is per started hour", async () => {
   const bags = { [sizes.Small]: 2, [sizes.Large]: 1 };
-  assert.equal((await rpc("quote", { ...times, p_bags: bags })).total, 900);
-  const later = new Date(Date.parse(times.p_drop) + 25 * 36e5).toISOString();
-  assert.equal((await rpc("quote", { ...times, p_pick: later, p_bags: bags })).total, 1800);
+  assert.equal((await rpc("quote", { ...times, p_bags: bags })).total, 9 * 220);
+  const later = new Date(Date.parse(times.p_drop) + 9.1 * 36e5).toISOString();
+  assert.equal((await rpc("quote", { ...times, p_pick: later, p_bags: bags })).total, 10 * 220);
 });
 
 test("impossible requests are refused", async () => {

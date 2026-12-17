@@ -175,11 +175,13 @@ If cash does not match, she records the difference and a reason. Past payments a
 
 ### 1. Set prices and space
 
-1. Logs in and opens **Settings**.
-2. Sets price per bag size, total space, shop hours and closed days.
+1. Logs in and opens **Settings**, then **Shop**.
+2. Sets opening hours, closed days, price per bag size and the daily goal for the shop on screen. (Total space is still changed in the database.)
 3. Saves.
 
-Price changes apply to new bookings only. Lowering space below what is already booked shows a warning and cancels nothing. Staff cannot open this page.
+The other tabs hold name, password and sign-out (**You**), the thank-you line (**Messages**), colours and motion (**Look**), warnings (**Alerts**) and locking someone out (**Team**).
+
+Price changes apply to new bookings only. Lowering space below what is already booked cancels nothing. Staff can see the shop settings but not change them, and do not see **Team**.
 
 ### 2. See revenue
 

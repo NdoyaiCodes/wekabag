@@ -10,9 +10,9 @@ import Warning from "./warning";
 import ThemeButton from "../theme-button";
 
 const tabs = [["today", "/staff", "Today"], ["bookings", "/staff/bookings", "Bookings"], ["messages", "/staff/messages", "Messages"], ["reports", "/staff/reports", "Reports"]];
-const quick: [string, string, string, "home" | "ticket" | "plus" | "search"][] = [
-  ["today", "/staff", "Today", "home"], ["ticket", "/staff/ticket", "Ticket", "ticket"],
-  ["walkin", "/staff/walk-in", "Walk-in", "plus"], ["bookings", "/staff/bookings", "Find", "search"],
+const quick: [string, string, string, "home" | "ticket" | "plus" | "bag" | "chat"][] = [
+  ["today", "/staff", "Today", "home"], ["bookings", "/staff/bookings", "Bookings", "bag"],
+  ["walkin", "/staff/walk-in", "Walk-in", "plus"], ["ticket", "/staff/ticket", "Scan", "ticket"], ["messages", "/staff/messages", "Messages", "chat"],
 ];
 
 export default function Shell({ staff, active, children }: { staff: Staff; active?: string; children: React.ReactNode }) {
@@ -30,6 +30,7 @@ export default function Shell({ staff, active, children }: { staff: Staff; activ
           <Link className="demo" href="/credits" title="No real bookings or payments. Photo and weather credits.">Demo</Link>
           <Finder />
           <ThemeButton />
+          <Link className="icon onphone" href="/staff/reports" aria-label="Reports"><Icon name="chart" /></Link>
           <Link className="icon" href="/staff/alerts" aria-label="Alerts"><Icon name="bell" /></Link>
           <Link className="icon" href="/staff/account" aria-label={`Settings, ${staff.name}`}><Icon name="user" /></Link>
         </div>
@@ -38,7 +39,7 @@ export default function Shell({ staff, active, children }: { staff: Staff; activ
       <Suspense><Warning /></Suspense>
       <nav className="dock" aria-label="Quick actions">
         {quick.map(([key, href, label, icon]) => (
-          <Link key={key} href={href} aria-current={active === key ? "page" : undefined}><Icon name={icon} />{label}</Link>
+          <Link key={key} href={href} aria-current={active === key ? "page" : undefined}><Icon name={icon} />{label}{key === "messages" && <Suspense><Unread /></Suspense>}</Link>
         ))}
       </nav>
     </PopUps>

@@ -8,6 +8,9 @@ const paths = {
   plus: "M12 5v14M5 12h14",
   back: "M15 5l-7 7 7 7",
   chat: "M4 5h16v11H9l-5 4z",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  tick: "M5 13l5 5 9-11",
+  chart: "M5 20v-7M12 20V5M19 20v-10",
   search: "M11 5a6 6 0 100 12 6 6 0 000-12zM20 20l-4.5-4.5",
 };
 

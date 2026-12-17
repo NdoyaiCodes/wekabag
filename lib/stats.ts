@@ -10,6 +10,42 @@ export type Booking = {
 const local = (at: string | number | Date) => new Date(new Date(at).getTime() + 3 * 36e5);
 export const dayKey = (at: string | number | Date) => local(at).toISOString().slice(0, 10);
 export const hourOf = (at: string | number | Date) => local(at).getUTCHours();
+
+export type Opening = { opens_at: string; closes_at: string; closed_weekdays: number[] }; // weekdays count from Monday = 1
+export const hoursText = (shop: Opening) => `${shop.opens_at.slice(0, 5)} to ${shop.closes_at.slice(0, 5)}`;
+export const closedOn = (shop: Opening, at: number) => shop.closed_weekdays.includes(local(at).getUTCDay() || 7);
+export function isOpen(shop: Opening, now: number) {
+  const clock = local(now).toISOString().slice(11, 16);
+  return !closedOn(shop, now) && clock >= shop.opens_at.slice(0, 5) && clock < shop.closes_at.slice(0, 5);
+}
+/** Each hour the shop is open on a normal day, such as 7 to 22. */
+export const openHours = (shop: Opening) => {
+  const first = Number(shop.opens_at.slice(0, 2)), last = Number(shop.closes_at.slice(0, 2));
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+};
+
+/** How many bags of each size would fit if only that size came in. */
+export function roomFor(free: number, sizes: { name: string; space: number }[]) {
+  const groups = [...new Set(sizes.map((s) => s.space))].sort((a, b) => a - b)
+    .map((space) => `${Math.floor(free / space)} ${sizes.filter((s) => s.space === space).map((s) => s.name.toLowerCase()).join(" or ")}`);
+  return free < 1 ? "No room right now" : `Room for ${groups.join(", or ")}`;
+}
+
+/** The lowest tag numbers that are not on a bag in the shop. */
+export function freeTags(used: (string | null)[], count: number) {
+  const taken = new Set(used.map((t) => t?.toUpperCase()));
+  const free: string[] = [];
+  for (let n = 1; free.length < count; n++) if (!taken.has(`A${n}`)) free.push(`A${n}`);
+  return free;
+}
+
+/** How this period compares with the one before. Nothing to say when there was nothing before. */
+export function change(now: number, before: number) {
+  if (!before) return "";
+  const percent = Math.round(((now - before) / before) * 100);
+  return percent === 0 ? "Same as the week before" : `${Math.abs(percent)}% ${percent > 0 ? "up" : "down"} on the week before`;
+}
+
 export const sceneFor = (hour: number) => (hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "evening" : "night");
 
 export const paid = (b: Booking) => b.payments.reduce((sum, p) => sum + (p.status === "paid" ? p.amount : 0), 0);
@@ -88,9 +124,9 @@ export function countdown(at: string, now: number) {
 }
 
 /** Opens WhatsApp on the staff member's own device with the words filled in; they press send. */
-export const reminderLink = (b: { customer_name: string; phone: string; pick_at: string }) =>
+export const reminderLink = (b: { customer_name: string; phone: string; pick_at: string }, shop: Opening) =>
   `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
-    `Hello ${b.customer_name}, this is Wekabag (demo). Your bags were due for pick-up on ${dayAndTime(b.pick_at)}. We are open 07:00 to 22:00. A late charge may apply.`,
+    `Hello ${b.customer_name}, this is Wekabag (demo). Your bags were due for pick-up on ${dayAndTime(b.pick_at)}. We are open ${hoursText(shop)}. A late charge may apply.`,
   )}`;
 
 /** What each recorded event means, in words. */

@@ -12,7 +12,7 @@ const boxOf = (el: Element, rect = el.getBoundingClientRect()): Box =>
   ({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 });
 
 /** The button that was clicked becomes the dialog, and the dialog becomes the button again. */
-export function useGrow() {
+export function useGrow(stay?: () => boolean) {
   const box = useRef<HTMLDialogElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const from = useRef<{ el: Element | null; place: Box | null }>({ el: null, place: null });
@@ -62,9 +62,15 @@ export function useGrow() {
     leaving.current = true;
     await play(0).catch(() => {});
     dialog.close();
-    run.current?.all.forEach((a) => a.cancel());
-    run.current = null;
   }, [play]);
+
+  // closed by the browser itself: give the button its looks back
+  useEffect(() => {
+    const dialog = box.current!;
+    const tidy = () => { run.current?.all.forEach((a) => a.cancel()); run.current = null; };
+    dialog.addEventListener("close", tidy);
+    return () => dialog.removeEventListener("close", tidy);
+  }, []);
 
   // when what is inside gets taller or shorter, the box follows smoothly
   useEffect(() => {
@@ -84,13 +90,16 @@ export function useGrow() {
     return () => watch.disconnect();
   }, []);
 
-  // Escape and clicks outside use the same way out
+  // Escape, the close button and clicks outside use the same way out, unless something typed would be lost
+  const leave = useCallback(() => { if (!stay?.()) hide(); }, [hide, stay]);
   const props = {
     ref: box,
-    onCancel: (e: React.SyntheticEvent) => { if (e.target === box.current) { e.preventDefault(); hide(); } },
-    onClick: (e: React.MouseEvent) => { if (e.target === box.current) hide(); },
+    // Chrome lets a repeated Escape skip the cancel event, so the key itself is handled too
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); leave(); } },
+    onCancel: (e: React.SyntheticEvent) => { if (e.target === box.current) { e.preventDefault(); leave(); } },
+    onClick: (e: React.MouseEvent) => { if (e.target === box.current) leave(); },
   };
-  return { box, inner, opened, show, hide, props };
+  return { box, inner, opened, show, hide, leave, props };
 }
 
 type Pop = { open: (path: string, el: Element | null) => boolean; refresh: () => void };
@@ -101,7 +110,13 @@ export const usePop = () => useContext(Context);
 export default function PopUps({ openView, children }: {
   openView: (path: string) => Promise<React.ReactNode>; children: React.ReactNode;
 }) {
-  const { box, inner, opened, show, hide, props } = useGrow();
+  const [asking, setAsking] = useState(false);
+  const stay = useCallback(() => {
+    const unsaved = !!document.querySelector(".pop[open] [data-unsaved]");
+    setAsking(unsaved);
+    return unsaved;
+  }, []);
+  const { box, inner, opened, show, hide, leave, props } = useGrow(stay);
   const [view, setView] = useState<{ path: string; content: React.ReactNode } | null>(null);
   const [, start] = useTransition();
   const shown = useRef(() => {});
@@ -111,6 +126,7 @@ export default function PopUps({ openView, children }: {
 
   const load = useCallback(async (path: string) => {
     wanted.current = path;
+    setAsking(false);
     try {
       const content = await openView(path);
       const swap = box.current?.open && wanted.current === path;
@@ -160,11 +176,18 @@ export default function PopUps({ openView, children }: {
     <Context value={{ open, refresh }}>
       <div className="app" onClickCapture={click}>
         {children}
-        <dialog {...props} className={`pop ${view?.path.split("/")[2] ?? ""}`} aria-label="Details" onClose={() => { wanted.current = ""; setView(null); }}>
+        <dialog {...props} className={`pop ${view?.path.split("/")[2] ?? ""}`} aria-label="Details" onClose={() => { wanted.current = ""; setView(null); setAsking(false); }}>
           <div ref={inner}>
-            <button type="button" className="icon shut" aria-label="Close" onClick={hide}>
+            <button type="button" className="icon shut" aria-label="Close" onClick={leave}>
               <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
+            {asking && (
+              <div className="asking" role="alertdialog" aria-label="Leave without saving?">
+                <p><strong>Leave without saving?</strong> What you typed will be lost.</p>
+                <button type="button" className="act" autoFocus onClick={() => setAsking(false)}>Keep editing</button>
+                <button type="button" className="act bad" onClick={hide}>Leave</button>
+              </div>
+            )}
             {view?.content ?? <p className="muted wait" role="status">Opening…</p>}
           </div>
         </dialog>

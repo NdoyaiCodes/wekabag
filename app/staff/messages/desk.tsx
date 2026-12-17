@@ -14,12 +14,12 @@ const states: Record<string, string> = {
 const when = (at: string) => (dayKey(at) === dayKey(Date.now()) ? time(at) : dayAndTime(at));
 
 /** The chat list on one side, the open chat on the other. Phones show one at a time. */
-export default function Desk({ first, start }: { first: Chat[]; start: Chat | null }) {
+export default function Desk({ first, start, draft }: { first: Chat[]; start: Chat | null; draft: string }) {
   const router = useRouter();
   const [chats, setChats] = useState(first);
   const [open, setOpen] = useState<Chat | null>(start);
   const [thread, setThread] = useState<Message[] | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(draft);
   const [waiting, setWaiting] = useState("");
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -128,17 +128,14 @@ export default function Desk({ first, start }: { first: Chat[]; start: Chat | nu
               {thread?.length === 0 && !waiting && <p className="muted">No messages with {live.name} yet.</p>}
             </div>
             {error && <p className="error" role="alert">{error}</p>}
-            {free ? (
-              <form className="compose" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            {thread && (
+              <form className="compose" onSubmit={(e) => { e.preventDefault(); if (free) send(); }}>
+                {!free && <p className="muted">{live.last_in ? "It has been over 24 hours since they wrote" : "They have not written yet"}, so WhatsApp only allows this from your own phone or computer. The button opens it with your text filled in.</p>}
                 <textarea aria-label={`Message to ${live.name}`} placeholder="Write a message" rows={1} maxLength={4096} value={text} onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-                <button className="primary" disabled={!text.trim() || !!waiting}>Send</button>
+                  onKeyDown={(e) => { if (free && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+                {free ? <button className="primary" disabled={!text.trim() || !!waiting}>Send</button>
+                  : <a className="primary" href={`https://wa.me/${live.phone.slice(1)}${text.trim() ? `?text=${encodeURIComponent(text.trim())}` : ""}`} target="_blank" rel="noopener noreferrer">Open in WhatsApp</a>}
               </form>
-            ) : thread && (
-              <div className="closed">
-                <p className="muted">{live.last_in ? "It has been over 24 hours since they wrote" : "They have not written yet"}, so WhatsApp does not allow replies from here.</p>
-                <a className="act" href={`https://wa.me/${live.phone.slice(1)}`} target="_blank" rel="noopener noreferrer">Write from your own WhatsApp</a>
-              </div>
             )}
           </>
         ) : (

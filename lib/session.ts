@@ -10,11 +10,11 @@ export function makeSession(userId: string, key: string, now = Date.now()): stri
   return `${body}.${sign(body, key)}`;
 }
 
-export function readSession(token: string, key: string, now = Date.now()): string | null {
+export function readSession(token: string, key: string, now = Date.now()): { userId: string; since: number } | null {
   const [userId, expires, signature, extra] = token.split(".");
   if (extra !== undefined || !/^[0-9a-f-]{36}$/.test(userId ?? "") || !signature) return null;
   const expected = Buffer.from(sign(`${userId}.${expires}`, key));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  return Number(expires) * 1000 > now ? userId : null;
+  return Number(expires) * 1000 > now ? { userId, since: (Number(expires) - SESSION_SECONDS) * 1000 } : null;
 }

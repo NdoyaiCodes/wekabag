@@ -14,6 +14,10 @@
 > - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
 > - Lists of filters are tabs on larger screens and one dropdown on phones.
 > - Two things scroll inside a screen on computers: the live activity card and the Messages page. Opening a location card may make that page longer.
+> - A dark red strip sits above the top panel only when a pick-up is late. It names the customer, the time and the money owed, with a WhatsApp reminder button.
+> - Text in labels is at least 13px, and 12px inside charts. In day mode, green marks on light cards use `--mark`, a darker green, because lime is too pale there.
+> - On phones one bar at the bottom holds Today, Bookings, Walk-in, Scan and Messages. Everything that can be tapped is at least 44px tall. Long lists show 20 rows, then "Show 20 more".
+> - A pop-up with a half-filled form asks before it closes. Handing over bags asks first, because it cannot be undone.
 > - Motion is soft and can be paused; it also respects the device's reduced-motion setting.
 > - Spacing, tap sizes, wording and accessibility rules below still apply.
 

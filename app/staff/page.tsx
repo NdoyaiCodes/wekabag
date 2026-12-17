@@ -5,7 +5,7 @@ import { cityOf } from "@/lib/cities";
 import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { countdown, dayKey, hourOf, lastDays, nextDays, nextUp, overdue, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
+import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, nextDays, nextUp, openHours, overdue, owes, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
 import { weather, type Sky } from "@/lib/weather";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
@@ -29,7 +29,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const owner = staff.role === "owner";
   const days = lastDays(Date.now());
   const shop = await currentShop();
-  const [{ now, rows, open, stored, used, space }, skies, events, money, jar, all] = await Promise.all([
+  const [{ now, rows, open, stored, used, space, bagSizes }, skies, events, money, jar, all] = await Promise.all([
     load(),
     shops().then(weather),
     db<Event[]>(`events?select=id,action,created_at,bookings!inner(code,customer_name)&bookings.location_id=eq.${shop.id}&created_at=lte.${new Date().toISOString()}&order=created_at.desc,id.desc&limit=40`),
@@ -51,7 +51,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const zone = Number(jar.get("zone")?.value ?? -180);
   const deviceHour = new Date(now - (Math.abs(zone) <= 900 ? zone : -180) * 6e4).getUTCHours();
   const shown = pinned !== "live" && skyChoices.some(([key]) => key === pinned) ? (pinned as Sky) : sky?.sky ?? null;
-  const openNow = hour >= 7 && hour < 22;
+  const openNow = isOpen(shop, now);
   const arrival = arrivals.find((b) => Date.parse(b.drop_at) > now);
   const next = nextUp(open, now);
   const [lateContact] = late.length
@@ -60,7 +60,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       )
     : [];
 
-  const hours = Array.from({ length: 16 }, (_, i) => i + 7);
+  const hours = openHours(shop);
   const byHour = hours.map((h) =>
     rows.filter((b) => b.status !== "expired" && b.status !== "cancelled" && dayKey(b.drop_at) === today && hourOf(b.drop_at) === h)
       .reduce((n, b) => n + b.booking_bags.length, 0),
@@ -87,7 +87,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     <article className="card photo" style={{ "--photo": `url(/photos/${cityOf(shop.city).card}.jpg)` } as React.CSSProperties}>
       <div className="head"><h2 className="num">{shop.name}</h2><Link className="act" href="/staff/shop#sizes">Bag sizes ›</Link></div>
       <div>
-        <div className="head"><span>Shelf spaces</span><Link className="act" href="/staff/shop">Shelf map ›</Link></div>
+        <div className="head"><span>{roomFor(free, bagSizes)}</span><Link className="act" href="/staff/shop">Shelf map ›</Link></div>
         <Shelf stored={stored} space={space} total={shop.total_space} />
       </div>
     </article>
@@ -95,17 +95,30 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const moneyCard = (
     <div className="card money">
       <div className="head"><h2>{owner ? "Takings, KSh" : "Arrivals"}</h2><Link className="act" href="/staff/reports">Report ›</Link></div>
-      <Bars values={owner ? takings : arrivalsByDay} labels={days.map(weekday)} mark={(i) => i === 6}
+      <Bars values={owner ? takings : arrivalsByDay} labels={days.map(weekday)} mark={(i) => i === 6} goal={owner ? shop.daily_goal : null}
         label={owner ? "Takings in the last 7 days" : "Arrivals in the last 7 days"} />
     </div>
   );
 
   return (
     <Shell staff={staff} active="today">
+      {lateContact && (
+        <section className="latebar" aria-label="Late pick-ups">
+          <p>
+            <strong>{late.length} late {late.length === 1 ? "pick-up" : "pick-ups"}</strong>
+            <span>{lateContact.customer_name}, {countdown(lateContact.pick_at, now)}{owes(late[0], now) > 0 && `, owes KSh ${owes(late[0], now).toLocaleString("en-GB")}`}</span>
+          </p>
+          <div>
+            <Contact booking={lateContact} shop={shop} />
+            <Link className="secondary" href={`/staff/b/${late[0].code}`}>Open</Link>
+            {late.length > 1 && <Link className="secondary" href="/staff/bookings?view=overdue">See all {late.length}</Link>}
+          </div>
+        </section>
+      )}
       <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={deviceHour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10} amount={shown === sky?.sky ? sky.amount : 2}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">
-          <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open 07:00 to 22:00</span><span>{shop.name}</span></p>
+          <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open {hoursText(shop)}</span><span>{shop.name}</span></p>
           <h1>Welcome back, {staff.name}</h1>
           <p>{bags} {bags === 1 ? "bag is" : "bags are"} in storage. <span>{arrivals.length} {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</span></p>
           <p className="quick">
@@ -159,12 +172,6 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 </Link>
               </>
             ) : <p className="muted">Nobody else is due today.</p>}
-            {lateContact && (
-              <div className="late">
-                <span><strong><Link href={`/staff/b/${late[0].code}`}>{lateContact.customer_name}</Link></strong><span className="muted">{countdown(lateContact.pick_at, now)}</span></span>
-                <Contact booking={lateContact} />
-              </div>
-            )}
           </div>
           <div className="card activity">
             <div className="head"><h2>Live activity <span className="pulse" aria-hidden="true" /></h2><Link className="act" href="/staff/activity">See all ›</Link></div>
@@ -172,7 +179,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </div>
           <div className="card day">
             <div className="head"><h2>Today, hour by hour</h2><span className="muted">Faded means done</span></div>
-            <Timeline rows={rows} now={now} />
+            <Timeline rows={rows} now={now} shop={shop} />
           </div>
           {moneyCard}
         </div>
@@ -199,7 +206,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             <div className="card">
               <div className="head"><h2>Bags by hour</h2><span className="muted">arriving today</span></div>
               <Bars values={byHour} labels={hours.map((h) => (h % 3 === 1 ? String(h).padStart(2, "0") : ""))}
-                mark={(i) => hours[i] === hour} label="Bags arriving today by hour from 07:00" />
+                mark={(i) => hours[i] === hour} label="Bags arriving today by hour" />
             </div>
           </div>
         </div>

@@ -10,6 +10,7 @@ const problems: Record<string, string> = {
   not_confirmed: "This booking can't be checked in.",
   unpaid: "Take the payment first.",
   tags: "Enter a tag number for every bag.",
+  tag_taken: "That tag is already on another bag. Use a different one.",
   full: "There is no space for these bags right now.",
   not_stored: "These bags are not in storage.",
 };

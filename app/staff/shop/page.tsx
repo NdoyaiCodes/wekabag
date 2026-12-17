@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { load } from "../data";
+import { roomFor } from "@/lib/stats";
 import Paged from "../paged";
 import Shelf from "../shelf";
 import Shell from "../shell";
@@ -19,6 +20,7 @@ export default async function Shop() {
       right: bagSizes.find((s) => s.id === bag.bag_size_id)?.name ?? "",
     })),
   );
+  tags.sort((a, b) => a.title.localeCompare(b.title, "en", { numeric: true }));
   return (
     <Shell staff={staff}>
       <div className="page wide">
@@ -26,6 +28,7 @@ export default async function Shop() {
         <div className="pair">
           <div className="card">
             <h2>Shelf map: {used} of {shop.total_space} spaces used</h2>
+            <p className="muted">{roomFor(shop.total_space - used, bagSizes)}</p>
             <Shelf stored={stored} space={space} total={shop.total_space} />
           </div>
           <section className="tall">

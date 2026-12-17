@@ -5,8 +5,8 @@ const states: Record<string, string> = {
   held: "waiting for payment", confirmed: "booked", stored: "in storage", collected: "collected", cancelled: "cancelled", no_show: "did not arrive",
 };
 
-export default function List({ rows, when, empty = "Nothing here.", perPage = 3, columns }: {
-  rows: Booking[]; when?: "drop_at" | "pick_at"; empty?: string; perPage?: number; columns?: boolean;
+export default function List({ rows, when, empty = "Nothing here.", perPage = 3, columns, fill }: {
+  rows: Booking[]; when?: "drop_at" | "pick_at"; empty?: string; perPage?: number; columns?: boolean; fill?: boolean;
 }) {
   const now = Date.now();
   if (rows.length === 0) return <p className="muted">{empty}</p>;
@@ -14,6 +14,7 @@ export default function List({ rows, when, empty = "Nothing here.", perPage = 3,
     <Paged
       perPage={perPage}
       columns={columns}
+      fill={fill}
       items={rows.map((row) => ({
         key: row.code,
         href: `/staff/b/${row.code}`,

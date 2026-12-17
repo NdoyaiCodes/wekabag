@@ -64,14 +64,14 @@ erDiagram
 
 | Table | Holds |
 |---|---|
-| `locations` | Shop name, total space, hours, closed days, brand (logo, colours). One row for now |
+| `locations` | Shop name, total space, hours, closed days, daily goal, thank-you line, brand (logo, colours). One row per shop |
 | `bag_sizes` | Name, price per hour, space used (small 1, medium 1, large 2) |
 | `bookings` | Code, name, phone, email, language, times, status, **price at time of booking**, hold expiry, link version, consent |
 | `booking_bags` | One row per bag: size, tag number, slot, photo, condition note |
 | `payments` | Amount (negative for refunds), method, status, Pesapal reference (unique), who recorded it |
 | `messages` | Channel, type, text, status, attempts. Chats also keep the phone number, direction and when staff read them |
 | `events` | Who did what and when. Rows are added, never edited |
-| `staff` | Login link, name, role (staff or owner) |
+| `staff` | Login link, name, role (staff or owner), whether they are locked out, when they last signed out everywhere |
 | `partners`, `promo_codes` | Tier 2 |
 
 Money is stored in whole shillings (no decimals). Times are stored in one universal clock (UTC) and shown in East Africa Time.
@@ -143,6 +143,8 @@ sequenceDiagram
 |---|---|
 | Customer sees someone else's booking | Visitors have no direct database access (rules called **row level security**). Private links carry a long signature the server can verify and cancel |
 | Someone opens staff pages | Login required, checked on the server for every action; owner-only actions checked separately |
+| Stolen or forgotten staff login | "Sign out everywhere" and a password change end every older login. The owner can lock a person out at once. New staff are added outside the dashboard, so a stolen login cannot create another |
+| Wrong bag handed over | A tag cannot be used twice in one shop while the bag is stored |
 | Guessing codes, spam bookings | Limits on how often one visitor can try; typed booking codes work only for logged-in staff |
 | Fake payment or message notices | Status re-checked with Pesapal; Meta signature verified |
 | Bad input | Every form is checked again on the server |

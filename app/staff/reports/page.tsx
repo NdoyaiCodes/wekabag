@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
-import { dayKey, lastDays, nextDays, spaceAhead, weekday } from "@/lib/stats";
+import { change, dayKey, lastDays, nextDays, spaceAhead, weekday } from "@/lib/stats";
 import { Bars } from "../charts";
 import { load, moneySince, sumOn } from "../data";
 import Shell from "../shell";
@@ -17,10 +17,17 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const last = (i: number) => i === count - 1;
   const came = rows.filter((b) => (b.status === "stored" || b.status === "collected") && days.includes(dayKey(b.drop_at)));
   const made = days.map((d) => came.filter((b) => dayKey(b.drop_at) === d).length);
-  const money = owner ? await moneySince(days[0]) : [];
+  // the week before, up to the same time of day, so half a day is never compared with a whole one
+  const weekAgo = now - 7 * 864e5;
+  const before = lastDays(weekAgo);
+  const earlier = (at: string) => count === 7 && before.includes(dayKey(at)) && Date.parse(at) <= weekAgo;
+  const all = owner ? await moneySince(count === 7 ? before[0] : days[0]) : [];
+  const money = all.filter((p) => days.includes(dayKey(p.paid_at)));
   const takings = days.map((d) => sumOn(money, d));
   const counter = money.filter((p) => p.method === "location").reduce((n, p) => n + p.amount, 0);
   const total = takings.reduce((a, b) => a + b, 0);
+  const moneyChange = change(total, all.filter((p) => earlier(p.paid_at)).reduce((n, p) => n + p.amount, 0));
+  const cameChange = change(came.length, rows.filter((b) => (b.status === "stored" || b.status === "collected") && earlier(b.drop_at)).length);
   const sizeCounts = bagSizes.map((s) => came.flatMap((b) => b.booking_bags).filter((bag) => bag.bag_size_id === s.id).length);
   const ahead = spaceAhead(rows, space, now);
 
@@ -37,7 +44,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <div className="pair">
           {owner && (
             <>
-              <div className="card"><h2>Takings, KSh {total.toLocaleString("en-GB")}</h2><Bars values={takings} labels={labels} mark={last} label="Takings by day" /></div>
+              <div className="card"><div className="head"><h2>Takings, KSh {total.toLocaleString("en-GB")}</h2>{moneyChange && <span className="muted">{moneyChange}</span>}</div><Bars values={takings} labels={labels} mark={last} goal={shop.daily_goal} label="Takings by day" /></div>
               <div className="card">
                 <h2>How people paid</h2>
                 <ul>
@@ -47,7 +54,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
               </div>
             </>
           )}
-          <div className="card"><h2>Arrivals</h2><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
+          <div className="card"><div className="head"><h2>Arrivals, {came.length}</h2>{cameChange && <span className="muted">{cameChange}</span>}</div><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
           <div className="card"><h2>Bags by size</h2><Bars values={sizeCounts} labels={bagSizes.map((s) => s.name)} label="Bags by size" /></div>
           <div className="card">
             <h2>Spaces booked, next 7 days</h2>

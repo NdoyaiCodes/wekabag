@@ -35,7 +35,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
         <div className="head"><h1>Live activity</h1><span className="muted">{shop.name}, {shop.city} <span className="pulse" aria-hidden="true" /></span></div>
         <Filters label="Filter activity" base="/staff/activity" options={views} active={view} />
         {events.length ? (
-          <Paged key={view} perPage={12} columns items={events.map((e) => ({
+          <Paged key={view} perPage={12} columns fill items={events.map((e) => ({
             key: e.id, href: `/staff/b/${e.bookings.code}`, title: e.bookings.customer_name,
             detail: `${words[e.action] ?? e.action.replaceAll("_", " ")} · ${from[e.bookings.source]}`, right: dayAndTime(e.created_at),
           }))} />

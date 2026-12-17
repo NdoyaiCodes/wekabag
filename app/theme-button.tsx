@@ -13,15 +13,15 @@ export function setTheme(theme: "dark" | "light") {
   document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
 }
 
-export default function ThemeButton({ label }: { label?: boolean }) {
+export default function ThemeButton() {
   return (
     <button
       type="button"
-      className={label ? "secondary" : "icon"}
-      aria-label={label ? undefined : "Switch between light and dark"}
+      className="icon"
+      aria-label="Switch between light and dark"
       onClick={() => setTheme(document.documentElement.classList.contains("light") ? "dark" : "light")}
     >
-      {label ? "Switch light or dark" : <Icon name="sun" />}
+      <Icon name="sun" />
     </button>
   );
 }

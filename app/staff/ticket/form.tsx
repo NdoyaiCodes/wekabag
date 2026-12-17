@@ -12,7 +12,7 @@ export default function CodeForm() {
       }}>
       <label>
         Or type the booking code
-        <input name="q" required autoComplete="off" autoCapitalize="characters" maxLength={8} />
+        <input name="q" required autoComplete="off" autoFocus autoCapitalize="characters" maxLength={8} />
       </label>
       <button className="primary">Open booking</button>
     </form>

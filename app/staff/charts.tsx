@@ -1,11 +1,12 @@
-/** Simple bar chart; highlighted bars are lime. */
-export function Bars({ values, labels, mark, label }: { values: number[]; labels: string[]; mark?: (i: number) => boolean; label: string }) {
-  const max = Math.max(...values, 1);
+/** Simple bar chart; highlighted bars are coloured, and a dashed line shows a goal. */
+export function Bars({ values, labels, mark, label, goal }: { values: number[]; labels: string[]; mark?: (i: number) => boolean; label: string; goal?: number | null }) {
+  const max = Math.max(...values, goal ?? 1);
   return (
-    <div className="chart" role="img" aria-label={`${label}: ${values.map((v, i) => `${labels[i]} ${v}`).join(", ")}`}>
+    <div className="chart" role="img" aria-label={`${label}: ${values.map((v, i) => `${labels[i]} ${v}`).join(", ")}${goal ? `. Goal ${goal} a day` : ""}`}>
+      {goal && <em style={{ "--at": goal / max } as React.CSSProperties}><b>Goal {goal.toLocaleString("en-GB")}</b></em>}
       {values.map((v, i) => (
         <span key={i} title={`${labels[i]}: ${v}`}>
-          <b>{values.length <= 16 && v ? v : ""}</b>
+          <b>{values.length <= 16 && v ? v.toLocaleString("en-GB") : ""}</b>
           <i className={mark?.(i) ? "f" : ""} style={{ height: `${(v / max) * 100}%` }} />
           <small>{labels[i]}</small>
         </span>

@@ -49,7 +49,7 @@ export const messages: Record<string, string> = {
   past: "Drop-off time has passed. Pick a later time.",
   order: "Pick-up must be after drop-off.",
   too_far: "We take bookings up to 90 days ahead, for up to 30 days.",
-  closed: "Choose times when the shop is open, 07:00 to 22:00.",
+  closed: "Choose times when the shop is open.",
   full: "Not enough space for that time. Try fewer bags or another time.",
   too_many_holds: "That number already has bookings waiting for payment. Try again in 10 minutes.",
   expired: "Your hold has ended. Please book again.",

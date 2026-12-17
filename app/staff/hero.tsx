@@ -64,6 +64,7 @@ export default function Hero({ initial, hour, sky, wind, amount, still, places, 
     remember("motion", paused ? "on" : "off");
     setPaused(!paused);
   }
+  useEffect(() => setPaused(still), [still]); // changed in Settings while this page is open behind it
 
   return (
     <section className="hero">
@@ -75,14 +76,14 @@ export default function Hero({ initial, hour, sky, wind, amount, still, places, 
       {/* never the old shop's weather over the new photo */}
       <SkyView sky={shop === current ? sky : null} wind={wind} amount={amount} scene={scene} paused={paused} />
       {children}
-      <div className="place big">
+      <div className="place">
         <select aria-label="City" value={city} onChange={(e) => move(places.find((p) => p.city === e.target.value)!.id)}>
           {[...new Set(places.map((p) => p.city))].map((c) => <option key={c}>{c}</option>)}
         </select>
         <select aria-label="Location" value={shop} onChange={(e) => move(Number(e.target.value))}>
           {places.filter((p) => p.city === city).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <Link href="/staff/locations">Directions</Link>
+        <Link className="big" href="/staff/locations">Directions</Link>
       </div>
       <div className="scenes" role="group" aria-label="Picture">
         <select aria-label="Time of day in the picture" value={choice} onChange={(e) => pick(e.target.value)}>

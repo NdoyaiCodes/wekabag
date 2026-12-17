@@ -15,6 +15,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "jsqr": "1.4.0",
     "next": "16.5.2",
     "qrcode-generator": "2.0.4",
     "react": "19.3.1",

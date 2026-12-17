@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { normalisePhone } from "@/lib/booking";
 import { db } from "@/lib/server";
-import { dayKey, live, type Booking } from "@/lib/stats";
+import { dayKey, live, type Booking, type Opening } from "@/lib/stats";
 
 export const SELECT =
   "select=code,customer_name,status,drop_at,pick_at,total,hold_expires_at,booking_bags(id,tag,bag_size_id,hourly_price),payments(status,amount)";
@@ -12,11 +12,11 @@ export type Size = { id: number; name: string; space: number; hourly_price: numb
 
 export type Shop = {
   id: number; city: string; name: string; address: string; landmark: string; directions: string; lat: number; lng: number;
-  total_space: number; daily_goal: number | null;
-};
+  total_space: number; daily_goal: number | null; thanks_note: string;
+} & Opening;
 
 export const shops = cache(() =>
-  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal&order=id"),
+  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal,thanks_note,opens_at,closes_at,closed_weekdays&order=id"),
 );
 /** The shop this device is looking at; the first one until someone chooses. */
 export async function currentShop() {
@@ -26,6 +26,9 @@ export async function currentShop() {
 }
 export const sizes = (shop: number) =>
   db<Size[]>(`bag_sizes?select=id,name,space,hourly_price&location_id=eq.${shop}&order=id`);
+
+/** Every shop's bag sizes, for showing what still fits where. */
+export const allSizes = () => db<(Size & { location_id: number })[]>("bag_sizes?select=id,name,space,hourly_price,location_id&order=id");
 
 /** Spaces taken right now in every shop, by shop id. */
 export async function usedByShop() {

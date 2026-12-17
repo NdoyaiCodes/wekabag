@@ -4,8 +4,17 @@ import { cleanBags, messages, normalisePhone, shopTime } from "@/lib/booking";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { currentShop } from "../data";
+import type { Quote } from "../../book/actions";
 
 type Made = { error?: string; code?: string };
+
+/** What these bags would cost from now until pick-up, and whether they fit. Saves nothing. */
+export async function price(pick: string, bags: Record<string, number>): Promise<Quote> {
+  await requireStaff();
+  const to = shopTime(String(pick));
+  if (!to) return { error: "time" };
+  return db<Quote>("rpc/quote", { p_location: (await currentShop()).id, p_drop: new Date().toISOString(), p_pick: to, p_bags: cleanBags(bags ?? {}) });
+}
 
 export async function walkIn(_previous: Made, form: FormData): Promise<Made> {
   await requireStaff();

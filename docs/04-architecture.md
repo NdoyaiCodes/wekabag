@@ -64,7 +64,8 @@ erDiagram
 
 | Table | Holds |
 |---|---|
-| `locations` | Shop name, total space, hours, closed days, daily goal, thank-you line, brand (logo, colours). One row per shop |
+| `locations` | Shop name, total space, hours, closed days, daily goal, brand (logo, colours). One row per shop |
+| `message_templates` | The customer messages the owner wrote: step, name, text, and whether it is the one in use. Shared by all shops |
 | `bag_sizes` | Name, price per hour, space used (small 1, medium 1, large 2) |
 | `bookings` | Code, name, phone, email, language, times, status, **price at time of booking**, hold expiry, link version, consent |
 | `booking_bags` | One row per bag: size, tag number, slot, photo, condition note |
@@ -132,7 +133,8 @@ sequenceDiagram
 - Messages go only to people who agreed on the booking form or at the counter, or who wrote first.
 - **Chats:** customer messages arrive at `/api/whatsapp/webhook` and show on the Messages page. The address ignores anything without Meta's valid signature, and repeats are stored once.
 - Staff can reply freely for 24 hours after the customer's last message. After that WhatsApp allows only approved templates, so the page opens staff's own WhatsApp with the message filled in.
-- After check-in, "Message customer" opens the chat with a thank-you note ready: booking, bags, times, payment, ticket link, and the name and branch of the person who checked the bags in. Walk-ins are asked at the counter if they agree to messages.
+- "Message customer" opens the chat with the message for that customer's step ready: booked, drop-off, checked in, pick-up, late or collected. Staff can pick another one or change the words before sending. Walk-ins are asked at the counter if they agree to messages.
+- The owner writes these in Settings, Messages: up to 8 for each step, one in use. Words in {brackets} are filled in for each booking, and a line whose detail is missing is left out. The server refuses a word it does not know.
 - Phone numbers never appear in page addresses or logs.
 - In demo mode, only the one test number in `WHATSAPP_TEST_TO` is ever messaged. Replies to anyone else are saved and marked "Not sent (demo)".
 - Reminders: the timed job finds bookings due soon with no reminder yet, so each is sent once.

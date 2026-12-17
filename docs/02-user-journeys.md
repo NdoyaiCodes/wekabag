@@ -179,7 +179,7 @@ If cash does not match, she records the difference and a reason. Past payments a
 2. Sets opening hours, closed days, price per bag size and the daily goal for the shop on screen. (Total space is still changed in the database.)
 3. Saves.
 
-The other tabs hold name, password and sign-out (**You**), the thank-you line (**Messages**), colours and motion (**Look**), warnings (**Alerts**) and locking someone out (**Team**).
+The other tabs hold name, password and sign-out (**You**), the ready-made customer messages (**Messages**), colours and motion (**Look**), warnings (**Alerts**) and locking someone out (**Team**).
 
 Price changes apply to new bookings only. Lowering space below what is already booked cancels nothing. Staff can see the shop settings but not change them, and do not see **Team**.
 

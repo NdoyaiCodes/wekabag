@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { steps, unknownField } from "@/lib/chat";
 import { allow, db } from "@/lib/server";
 import { changePassword, endSessions, requireStaff, signOut } from "@/lib/staff";
 import { currentShop, sizes } from "../data";
@@ -60,14 +61,39 @@ export async function saveShop(_previous: Saved, form: FormData): Promise<Saved>
   return result.error ? { error: problems[result.error] ?? "Could not save that." } : saved();
 }
 
-export async function saveNote(_previous: Saved, form: FormData): Promise<Saved> {
+const refused: Record<string, string> = {
+  gone: "That message was deleted. Close Settings and open it again.",
+  full: "Each step can hold 8 messages. Delete one first.",
+  last: "Each step needs at least one message. Add another before deleting this one.",
+};
+/** Runs one change to the messages, for the owner only. */
+async function change(rpc: string, values: Record<string, unknown>, done: string): Promise<Saved> {
+  const result = await db<string>(`rpc/${rpc}`, values);
+  return result === "ok" ? saved(done) : { error: refused[result] ?? "Could not save that." };
+}
+const idOf = (form: FormData) => { const id = Number(form.get("id")); return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null; };
+
+export async function saveTemplate(_previous: Saved, form: FormData): Promise<Saved> {
   if ((await requireStaff()).role !== "owner") return { error: "Only the owner can change this." };
-  const shop = await currentShop();
-  if (Number(form.get("shop")) !== shop.id) return { error: "You are now viewing a different shop. Close Settings and open it again." };
-  const note = String(form.get("note") ?? "").trim();
-  if (!note || note.length > 300) return { error: "Write a note of up to 300 characters." };
-  await db("rpc/save_note", { p_location: shop.id, p_note: note });
-  return saved();
+  const step = String(form.get("step"));
+  const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim();
+  const body = String(form.get("body") ?? "").replace(/\r\n?/g, "\n").trim();
+  if (!steps.some(([key]) => key === step)) return { error: "Choose a step first." };
+  if (!name || name.length > 40) return { error: "Give it a name of up to 40 letters." };
+  if (!body || body.length > 1000) return { error: "Write a message of up to 1,000 characters." };
+  const odd = unknownField(body);
+  if (odd) return { error: `${odd} is not a detail I can fill in. Use the buttons under the message.` };
+  return change("save_template", { p_id: idOf(form), p_step: step, p_name: name, p_body: body }, "Message saved.");
+}
+
+export async function chooseTemplate(_previous: Saved, form: FormData): Promise<Saved> {
+  if ((await requireStaff()).role !== "owner") return { error: "Only the owner can change this." };
+  return change("choose_template", { p_id: idOf(form) }, "Customers now get this one.");
+}
+
+export async function deleteTemplate(_previous: Saved, form: FormData): Promise<Saved> {
+  if ((await requireStaff()).role !== "owner") return { error: "Only the owner can change this." };
+  return change("delete_template", { p_id: idOf(form) }, "Message deleted.");
 }
 
 export async function setActive(_previous: Saved, form: FormData): Promise<Saved> {

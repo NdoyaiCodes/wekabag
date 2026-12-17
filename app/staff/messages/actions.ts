@@ -3,6 +3,7 @@
 import type { Chat, Message } from "@/lib/chat";
 import { allow, db, env } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
+import { ready, type Ready } from "./ready";
 
 const isPhone = (phone: unknown): phone is string => typeof phone === "string" && /^\+[1-9]\d{7,14}$/.test(phone);
 
@@ -18,6 +19,12 @@ export async function look(phone: string | null): Promise<Desk> {
     db<Message[]>(`messages?phone=eq.${encodeURIComponent(phone)}&select=id,body,incoming,status,created_at&order=id.desc&limit=100`),
   ]);
   return { chats, thread: newest.reverse() };
+}
+
+/** The ready-made messages for the booking behind an open chat. */
+export async function drafts(code: string): Promise<Ready | null> {
+  const found = await ready(String(code), await requireStaff());
+  return found && { step: found.step, messages: found.messages };
 }
 
 const problems: Record<string, string> = {

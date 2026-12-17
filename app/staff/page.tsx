@@ -5,7 +5,7 @@ import { cityOf } from "@/lib/cities";
 import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, nextDays, nextUp, openHours, overdue, owes, reminderLink, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
+import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, nextDays, nextUp, openHours, overdue, owes, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
 import { weather, type Sky } from "@/lib/weather";
 import Decode from "./decode";
 import { Bars, Gauge } from "./charts";
@@ -68,7 +68,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     return who ? [{
       id: who.id, code: b.code, name: who.customer_name, consent: who.message_consent,
       text: `${countdown(b.pick_at, now)}${owed > 0 ? `, owes KSh ${owed.toLocaleString("en-GB")}` : ""}`,
-      href: who.message_consent ? reminderLink(who, shop) : `tel:${who.phone}`,
+      href: who.message_consent ? `/staff/messages?b=${b.code}` : `tel:${who.phone}`,
     }] : [];
   });
 

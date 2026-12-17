@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db, linkToken, siteUrl } from "@/lib/server";
-import { freeTags, reminderLink, type Opening } from "@/lib/stats";
+import { freeTags } from "@/lib/stats";
 import CountUp from "./count-up";
 import Decode from "./decode";
 import Copy from "./copy";
@@ -96,17 +96,8 @@ export default async function Details({ code }: { code: string }) {
         </p>
       )}
       {!booking.message_consent ? <p className="muted">This customer did not agree to messages. Call them instead.</p> : !fresh && <Link className="secondary" href={`/staff/messages?b=${code}`}>Message customer</Link>}
-      {booking.status === "stored" && Date.parse(booking.pick_at) < Date.now() && <Contact booking={booking} shop={shop} />}
+      {booking.status === "stored" && Date.parse(booking.pick_at) < Date.now() && !booking.message_consent && <a className="secondary" href={`tel:${booking.phone}`}>Call customer</a>}
       </div>
     </div>
-  );
-}
-
-/** Messages need the customer's permission; without it, staff can still call. */
-function Contact({ booking, shop }: { shop: Opening; booking: { customer_name: string; phone: string; pick_at: string; message_consent: boolean } }) {
-  return booking.message_consent ? (
-    <a className="secondary" href={reminderLink(booking, shop)} target="_blank" rel="noopener noreferrer">Remind on WhatsApp</a>
-  ) : (
-    <a className="secondary" href={`tel:${booking.phone}`}>Call customer</a>
   );
 }

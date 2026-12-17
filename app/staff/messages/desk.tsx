@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { canReply, type Chat, type Message } from "@/lib/chat";
+import { canReply, steps, type Chat, type Message } from "@/lib/chat";
 import { dayAndTime, dayKey, time } from "@/lib/stats";
 import Decode from "../decode";
 import Icon from "../../icons";
 import CountUp from "../count-up";
 import Swipe from "../swipe";
-import { look, reply } from "./actions";
+import { drafts, look, reply } from "./actions";
+import type { Ready } from "./ready";
 
 const states: Record<string, string> = {
   queued: "Sending…", sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not sent", preview: "Not sent (demo)",
@@ -17,12 +18,15 @@ const states: Record<string, string> = {
 const when = (at: string) => (dayKey(at) === dayKey(Date.now()) ? time(at) : dayAndTime(at));
 
 /** The chat list on one side, the open chat on the other. Phones show one at a time. */
-export default function Desk({ first, start, draft }: { first: Chat[]; start: Chat | null; draft: string }) {
+export default function Desk({ first, start, given }: { first: Chat[]; start: Chat | null; given: Ready | null }) {
   const router = useRouter();
   const [chats, setChats] = useState(first);
   const [open, setOpen] = useState<Chat | null>(start);
   const [thread, setThread] = useState<Message[] | null>(null);
-  const [text, setText] = useState(draft);
+  const [text, setText] = useState(given?.messages.find((t) => t.chosen && t.step === given.step)?.body ?? "");
+  const [ready, setReady] = useState(given);
+  const [step, setStep] = useState<string>(given?.step ?? "booked");
+  const own = useRef(""); // what was typed before a template took its place
   const [waiting, setWaiting] = useState("");
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -71,7 +75,19 @@ export default function Desk({ first, start, draft }: { first: Chat[]; start: Ch
     setThread(null);
     setText("");
     setError("");
+    own.current = "";
+    setReady(null);
     jumped.current = null;
+    if (chat?.code) drafts(chat.code).then((found) => {
+      if (current.current !== chat.phone) return;
+      setReady(found);
+      setStep(found?.step ?? "booked");
+    }, () => {}); // without them, a message can still be typed
+  }
+  function use(body: string) {
+    if (text === body) return setText(own.current); // pressed again: back to what was typed
+    if (!ready?.messages.some((t) => t.body === text)) own.current = text;
+    setText(body);
   }
   async function send() {
     const body = text.trim();
@@ -134,6 +150,16 @@ export default function Desk({ first, start, draft }: { first: Chat[]; start: Ch
             {thread && (
               <form className="compose" onSubmit={(e) => { e.preventDefault(); if (free) send(); }}>
                 {!free && <p className="muted">{live.last_in ? "It has been over 24 hours since they wrote" : "They have not written yet"}, so WhatsApp only allows this from your own phone or computer. The button opens it with your text filled in.</p>}
+                {ready && (
+                  <div className="ready" role="group" aria-label="Ready-made messages">
+                    <select aria-label="Step in the customer's journey" value={step} onChange={(e) => setStep(e.target.value)}>
+                      {steps.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                    </select>
+                    {ready.messages.filter((t) => t.step === step).map((t) => (
+                      <button key={t.id} type="button" aria-pressed={text === t.body} onClick={() => use(t.body)}>{t.name}</button>
+                    ))}
+                  </div>
+                )}
                 <textarea aria-label={`Message to ${live.name}`} placeholder="Write a message" rows={1} maxLength={4096} value={text} onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => { if (free && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
                 {free ? <button className="primary" disabled={!text.trim() || !!waiting}>Send</button>

@@ -56,8 +56,8 @@ export default function LateStack({ rows, closed }: { rows: Late[]; closed: stri
               <li key={r.id} data-id={r.id} inert={!open} style={{ "--i": i, zIndex: 20 - i } as React.CSSProperties}>
                 <div>
                   <p><strong><Link href={`/staff/b/${r.code}`} onClick={() => setOpen(false)}>{r.name}</Link></strong> <span><CountUp value={r.text} /></span></p>
-                  <a className="alarm" href={r.href} target={r.consent ? "_blank" : undefined} rel="noopener noreferrer"
-                    aria-label={r.consent ? `Remind ${r.name} on WhatsApp` : `Call ${r.name}`} title={r.consent ? "Remind on WhatsApp" : "Call customer"}><Icon name={r.consent ? "chat" : "phone"} /></a>
+                  {r.consent ? <Link className="alarm" href={r.href} aria-label={`Message ${r.name}`} title="Message customer"><Icon name="chat" /></Link>
+                    : <a className="alarm" href={r.href} aria-label={`Call ${r.name}`} title="Call customer"><Icon name="phone" /></a>}
                   <button type="button" className="away" aria-label={`Move ${r.name} to Alerts`} title="Move to Alerts" onClick={() => close(r.id)}><Icon name="cross" /></button>
                 </div>
               </li>

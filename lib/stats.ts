@@ -123,12 +123,6 @@ export function countdown(at: string, now: number) {
   return minutes >= 0 ? `in ${text}` : `${text} late`;
 }
 
-/** Opens WhatsApp on the staff member's own device with the words filled in; they press send. */
-export const reminderLink = (b: { customer_name: string; phone: string; pick_at: string }, shop: Opening) =>
-  `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
-    `Hello ${b.customer_name}, this is Wekabag (demo). Your bags were due for pick-up on ${dayAndTime(b.pick_at)}. We are open ${hoursText(shop)}. A late charge may apply.`,
-  )}`;
-
 /** What each recorded event means, in words. */
 export const words: Record<string, string> = {
   checked_in: "checked in",

@@ -264,6 +264,40 @@ dialog::backdrop { background: rgb(0 0 0 / 0.8); clip-path: var(--hole, none); }
 .mini { display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; }
 .mini .secondary { width: auto; min-height: 44px; padding: 0 16px; font-size: 14px; }
 .bubble { padding: 12px 16px; border-radius: 16px 16px 5px 16px; background: var(--lime); color: var(--on-lime); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* ready-made messages: each one is a pill that opens into its editor */
+.journey { grid-column: 1 / -1; }
+.tpls { display: grid; gap: 8px; }
+:root .app .card .tpl { display: block; padding: 0; border: 1px solid var(--edge); border-radius: 28px; background: var(--surface2); box-shadow: none; overflow: clip; transition: border-color 0.3s; }
+:root .app .card .tpl[hidden] { display: none; }
+:root .app .card .tpl:has(:checked) { border-color: var(--hi); }
+.tplhead { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 6px 4px 0; }
+.tplhead label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; padding-left: 16px; cursor: pointer; }
+.tplhead label > span { display: grid; min-width: 0; }
+.tplhead .muted { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tplhead input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--mark); }
+.more { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 0; background: var(--surface); }
+.more::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 0.4s cubic-bezier(0.32, 0.72, 0, 1), translate 0.4s; }
+.on .more::after { rotate: 225deg; translate: 0 4px; }
+.tplbody { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.45s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease, visibility 0.45s; }
+.on .tplbody { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.tplbody > div { min-height: 0; overflow: hidden; display: grid; gap: 10px; padding-inline: 16px; }
+.tplbody > div::after { content: ""; height: 6px; }
+.tplbody > div > :first-child { margin-top: 8px; }
+/* while one is open the others step aside, so the pop-up still fits the screen */
+.opened > p, :root .app .opened .tpl:not(.on) { display: none; }
+:root .app .opened .tpl .tplhead .muted { display: none; }
+.settings .editor { grid-template-columns: 1fr 1fr; gap: 10px; }
+.editor > * { grid-column: 1 / -1; min-width: 0; }
+.settings .editor > .bad { grid-column: 1; color: var(--danger); }
+.editor > .bad + .primary { grid-column: 2; }
+.settings .named { display: flex; align-items: center; gap: 12px; }
+.named input { flex: 1; min-width: 0; }
+.settings .editor textarea { field-sizing: content; min-height: 96px; max-height: max(96px, 94dvh - 530px); resize: none; border-radius: 16px; line-height: 1.45; }
+.wording { white-space: pre-wrap; font-size: 14px; }
+.fields { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+.fields .act { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--edge); background: none; }
+.addtpl { border-style: dashed; }
+.preview { align-content: start; }
 .steps { display: grid; gap: 10px; padding-left: 20px; }
 :root .app .card .steps li { display: list-item; padding: 0; border: 0; background: none; box-shadow: none; }
 code { font-size: 13px; overflow-wrap: anywhere; }
@@ -330,6 +364,10 @@ body:has(.desk) { height: 100dvh; display: flex; flex-direction: column; overflo
 .compose > .muted { flex: 1 0 100%; }
 .compose textarea { flex: 1 1 200px; min-width: 0; font: inherit; field-sizing: content; min-height: 48px; max-height: min(340px, 42dvh); padding: 11px 18px; resize: none; border: 1px solid var(--border); border-radius: 24px; background: var(--surface2); color: var(--ink); }
 .compose .primary { width: auto; padding: 0 24px; }
+.ready { flex: 1 0 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.ready > * { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 50px; background: var(--surface2); color: inherit; font: inherit; font-size: 14px; font-weight: 500; }
+.ready select { padding-right: 34px; appearance: none; background: conic-gradient(from -45deg at 50% 100%, currentColor 90deg, #0000 0) right 14px center / 10px 5px no-repeat, var(--surface2); }
+.ready [aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
 .empty { grid-row: 1 / -1; align-self: center; justify-self: center; display: grid; justify-items: center; gap: 6px; text-align: center; }
 .empty .i { width: 34px; height: 34px; color: var(--hi); }
 

@@ -6,31 +6,52 @@ export type Message = { id: number; body: string; incoming: boolean; status: str
 /** WhatsApp only allows free text for 24 hours after the customer's last message. */
 export const canReply = (lastIn: string | null, now: number) => !!lastIn && now - Date.parse(lastIn) < 864e5;
 
-type Thanks = {
-  customer_name: string; code: string; pick: string; bags: { name: string; tag: string | null }[]; paid: { amount: number; method: string }[];
-  ticket: string; hours: string; note: string; staff: string; shop: { name: string; city: string };
+export type Template = { id: number; step: string; name: string; body: string; chosen: boolean };
+/** The customer's journey, in order: the key, its short name and when that message fits. */
+export const steps = [
+  ["booked", "Booked", "Right after someone books."],
+  ["arriving", "Drop-off", "From three hours before the bags are due."],
+  ["stored", "Checked in", "When the bags are on the shelf."],
+  ["pickup", "Pick-up", "From two hours before pick-up."],
+  ["late", "Late", "When pick-up time has passed."],
+  ["collected", "Collected", "After the bags are handed back."],
+] as const;
+/** Details that can be dropped into a message, and the button that adds each one. */
+export const fields = {
+  name: "Name", code: "Booking code", dropoff: "Drop-off", pickup: "Pick-up", bags: "Bags", paid: "Paid", owed: "Still to pay",
+  hours: "Opening hours", address: "Address", branch: "Branch", ticket: "Ticket link", staff: "Your name",
 };
-const methods: Record<string, string> = { location: "cash", mpesa: "M-Pesa", airtel: "Airtel Money", card: "card", online: "online" };
+export type Facts = Record<keyof typeof fields, string>;
 
-/** The thank-you message for a customer whose bags were just checked in. */
-export function thanks(b: Thanks) {
-  const total = b.paid.reduce((n, p) => n + p.amount, 0);
-  const how = [...new Set(b.paid.map((p) => methods[p.method] ?? p.method))].join(" and ");
-  const branch = b.shop.name.startsWith(b.shop.city) ? b.shop.name : `${b.shop.city} ${b.shop.name}`;
-  return [
-    `Hello ${b.customer_name}, your bags are safely checked in at Wekabag (demo).`,
-    "",
-    `Booking code: ${b.code}`,
-    `Bags: ${b.bags.map((bag) => `${bag.name.toLowerCase()}${bag.tag ? ` (tag ${bag.tag})` : ""}`).join(", ")}`,
-    `Pick-up: ${b.pick}`,
-    ...(total ? [`Paid: KSh ${total.toLocaleString("en-GB")} (${how})`] : []),
-    `Open: ${b.hours}`,
-    `Your ticket: ${b.ticket}`,
-    "",
-    b.note,
-    `${b.staff}, ${branch} branch, Wekabag`,
-  ].join("\n");
+/** Puts a booking's details into a message. A line whose detail is missing is left out. One pass, so a detail can never add another one. */
+export const fill = (body: string, facts: Facts) =>
+  body.split("\n")
+    .filter((line) => ![...line.matchAll(/\{(\w+)\}/g)].some(([, key]) => facts[key as keyof Facts] === ""))
+    .map((line) => line.replace(/\{(\w+)\}/g, (all, key) => (Object.hasOwn(facts, key) ? facts[key as keyof Facts] : all)))
+    .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+/** The first {word} that is not a detail, such as a typing mistake. */
+export const unknownField = (body: string) => [...body.matchAll(/\{([^{}]*)\}/g)].find(([, key]) => !Object.hasOwn(fields, key))?.[0];
+
+/** Which message fits a booking now. Null when none does, such as after a cancellation. */
+export function stepOf(b: { status: string; drop_at: string; pick_at: string; events: { action: string; created_at: string }[] }, now: number) {
+  if (b.status === "confirmed") return Date.parse(b.drop_at) - now < 3 * 36e5 ? "arriving" : "booked";
+  if (b.status === "collected") return "collected";
+  if (b.status !== "stored") return null;
+  const left = Date.parse(b.pick_at) - now;
+  const arrived = b.events.find((e) => e.action === "checked_in");
+  const fresh = !!arrived && now - Date.parse(arrived.created_at) < 30 * 6e4; // a short stay still starts with the receipt
+  return left < 0 ? "late" : left < 2 * 36e5 && !fresh ? "pickup" : "stored";
 }
+
+const methods: Record<string, string> = { location: "cash", mpesa: "M-Pesa", airtel: "Airtel Money", card: "card", online: "online" };
+/** "KSh 1,200 (M-Pesa and cash)", or nothing when nothing was paid. */
+export function paidText(payments: { amount: number; method: string }[]) {
+  const total = payments.reduce((n, p) => n + p.amount, 0);
+  return total ? `KSh ${total.toLocaleString("en-GB")} (${[...new Set(payments.map((p) => methods[p.method] ?? p.method))].join(" and ")})` : "";
+}
+export const bagsText = (bags: { name: string; tag: string | null }[]) =>
+  bags.map((bag) => `${bag.name.toLowerCase()}${bag.tag ? ` (tag ${bag.tag})` : ""}`).join(", ");
+export const branchOf = (shop: { name: string; city: string }) => (shop.name.startsWith(shop.city) ? shop.name : `${shop.city} ${shop.name}`);
 
 /** A ticket's QR code holds a link. Only the booking code is taken from it, so a strange QR can never open another site. */
 export const codeFrom = (text: string) => text.match(/\/staff\/b\/([0-9A-F]{8})$/i)?.[1].toUpperCase() ?? null;

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Qr from "../../../qr";
 import { usePop } from "../../pop";
+import Tick from "../../tick";
+import { toast } from "../../toast";
 import { cardPage, check, prompt } from "./pay";
 import Step from "./step";
 
@@ -19,6 +21,7 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
   const [state, setState] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
   const name = ways.find(([key]) => key === way)![1];
 
   useEffect(() => {
@@ -29,17 +32,19 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
       while (!stopped && Date.now() < sent.until + 5000) {
         await new Promise((r) => setTimeout(r, 5000));
         if (stopped) return;
+        const popped = !!box.current?.closest("dialog");
         const result = await check(code, sent.ref).catch(() => "pending");
+        if (result === "paid" && !popped) toast(`KSh ${owed.toLocaleString("en-GB")} received (test)`); // the full page has already moved on
         if (stopped || result === "pending") continue;
         setState(result);
-        if (result === "paid") setTimeout(refresh, 1400); // long enough to see the tick
+        if (result === "paid") setTimeout(refresh, 1600); // long enough to see the tick
         else setSent(null);
         return;
       }
       if (!stopped) { setState("late"); setSent(null); }
     })();
     return () => { stopped = true; clearInterval(clock); };
-  }, [sent, code, refresh]);
+  }, [sent, code, refresh, owed]);
 
   function go() {
     setError("");
@@ -56,13 +61,13 @@ export default function PaySheet({ code, owed, phone, prompts }: { code: string;
 
   if (state === "paid") return (
     <div className="paid" role="status">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" /><path d="M14 25l7 7 13-15" /></svg>
-      <strong>KSh {owed} received (test)</strong>
+      <Tick />
+      <strong>KSh {owed.toLocaleString("en-GB")} received (test)</strong>
     </div>
   );
 
   return (
-    <div className="pay">
+    <div className="pay" ref={box}>
       <fieldset className="ways" disabled={pending}>
         <legend>How is the customer paying?</legend>
         {ways.map(([key, label]) => (

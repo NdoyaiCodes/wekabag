@@ -5,17 +5,19 @@ import { cityOf } from "@/lib/cities";
 import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, nextDays, nextUp, openHours, overdue, owes, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
+import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, nextDays, nextUp, openHours, overdue, owes, reminderLink, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
 import { weather, type Sky } from "@/lib/weather";
+import Decode from "./decode";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
 import { currentShop, load, moneySince, shops, sumOn } from "./data";
-import { Contact } from "./details";
+import LateStack, { type Late } from "./late";
 import Feed, { type Event } from "./feed";
 import Hero from "./hero";
 import List from "./list";
 import Shelf from "./shelf";
 import Shell from "./shell";
+import Sort from "./sort";
 import Tiles from "./tiles";
 import Timeline from "./timeline";
 
@@ -54,11 +56,21 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const openNow = isOpen(shop, now);
   const arrival = arrivals.find((b) => Date.parse(b.drop_at) > now);
   const next = nextUp(open, now);
-  const [lateContact] = late.length
-    ? await db<{ customer_name: string; phone: string; pick_at: string; message_consent: boolean }[]>(
-        `bookings?code=eq.${late[0].code}&select=customer_name,phone,pick_at,message_consent`,
+  // shortcut: the eight longest overdue, the Overdue list has them all
+  const contacts = late.length
+    ? await db<{ id: string; code: string; customer_name: string; phone: string; pick_at: string; message_consent: boolean }[]>(
+        `bookings?code=in.(${late.slice(0, 8).map((b) => b.code).join(",")})&select=id,code,customer_name,phone,pick_at,message_consent`,
       )
     : [];
+  const reminders: Late[] = late.flatMap((b) => {
+    const who = contacts.find((c) => c.code === b.code);
+    const owed = owes(b, now);
+    return who ? [{
+      id: who.id, code: b.code, name: who.customer_name, consent: who.message_consent,
+      text: `${countdown(b.pick_at, now)}${owed > 0 ? `, owes KSh ${owed.toLocaleString("en-GB")}` : ""}`,
+      href: who.message_consent ? reminderLink(who, shop) : `tel:${who.phone}`,
+    }] : [];
+  });
 
   const hours = openHours(shop);
   const byHour = hours.map((h) =>
@@ -102,25 +114,14 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <Shell staff={staff} active="today">
-      {lateContact && (
-        <section className="latebar" aria-label="Late pick-ups">
-          <p>
-            <strong>{late.length} late {late.length === 1 ? "pick-up" : "pick-ups"}</strong>
-            <span>{lateContact.customer_name}, {countdown(lateContact.pick_at, now)}{owes(late[0], now) > 0 && `, owes KSh ${owes(late[0], now).toLocaleString("en-GB")}`}</span>
-          </p>
-          <div>
-            <Contact booking={lateContact} shop={shop} />
-            <Link className="secondary" href={`/staff/b/${late[0].code}`}>Open</Link>
-            {late.length > 1 && <Link className="secondary" href="/staff/bookings?view=overdue">See all {late.length}</Link>}
-          </div>
-        </section>
-      )}
+      <div className="stage">
+      <LateStack rows={reminders} closed={(jar.get("hushed")?.value ?? "").split(".")} />
       <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={deviceHour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10} amount={shown === sky?.sky ? sky.amount : 2}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">
           <p className="chips"><span>{shop.total_space} bag spaces</span><span>Open {hoursText(shop)}</span><span>{shop.name}</span></p>
-          <h1>Welcome back, {staff.name}</h1>
-          <p>{bags} {bags === 1 ? "bag is" : "bags are"} in storage. <span>{arrivals.length} {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</span></p>
+          <h1><Decode>{`Welcome back, ${staff.name}`}</Decode></h1>
+          <p><CountUp value={bags} /> {bags === 1 ? "bag is" : "bags are"} in storage. <span><CountUp value={arrivals.length} /> {arrivals.length === 1 ? "booking" : "bookings"} still to arrive today.</span></p>
           <p className="quick">
             <Link className="primary" href="/staff/walk-in">New walk-in</Link>
             <Link className="act" href="/staff/ticket">Open a ticket</Link>
@@ -138,9 +139,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </Link>
         </div>
       </Hero>
+      </div>
 
       <div className="panellinks">
-        <div className="board">
+        <Sort name="today" className="board" items={[
+          { id: "nums", label: "today's numbers", node: (
           <div className="nums">
             {owner ? (
               <Link className="card target" href="/staff/day">
@@ -154,13 +157,15 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             ) : spaceDial}
             {tileCards}
           </div>
-          {photo}
+          ) },
+          { id: "photo", label: "the shop", node: photo },
+          { id: "next", label: "next customer", node: (
           <div className="card next">
             <div className="head"><h2>Next customer</h2><Link className="act" href="/staff/plan">Day plan ›</Link></div>
             {next ? (
               <>
                 <div>
-                  <p className="num">{next.booking.customer_name}</p>
+                  <p className="num"><Decode>{next.booking.customer_name}</Decode></p>
                   <p className="muted">
                     {next.booking.status === "stored" ? "Picking up" : "Dropping off"} {next.booking.booking_bags.length}{" "}
                     {next.booking.booking_bags.length === 1 ? "bag" : "bags"} at {time(next.at)},{" "}
@@ -173,16 +178,21 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
               </>
             ) : <p className="muted">Nobody else is due today.</p>}
           </div>
+          ) },
+          { id: "feed", label: "live activity", node: (
           <div className="card activity">
             <div className="head"><h2>Live activity <span className="pulse" aria-hidden="true" /></h2><Link className="act" href="/staff/activity">See all ›</Link></div>
             <Feed events={events} now={now} />
           </div>
+          ) },
+          { id: "day", label: "today, hour by hour", node: (
           <div className="card day">
             <div className="head"><h2>Today, hour by hour</h2><span className="muted">Faded means done</span></div>
             <Timeline rows={rows} now={now} shop={shop} />
           </div>
-          {moneyCard}
-        </div>
+          ) },
+          { id: "money", label: owner ? "takings" : "arrivals", node: moneyCard },
+        ]} />
 
         <div className="dash">
           <div className="col">{spaceDial}{tileCards}</div>

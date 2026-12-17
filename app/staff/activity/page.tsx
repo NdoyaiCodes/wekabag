@@ -1,6 +1,7 @@
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { dayAndTime, words } from "@/lib/stats";
+import Decode from "../decode";
 import { currentShop } from "../data";
 import type { Event } from "../feed";
 import Filters from "../filters";
@@ -32,7 +33,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   return (
     <Shell staff={staff}>
       <div className="page wide">
-        <div className="head"><h1>Live activity</h1><span className="muted">{shop.name}, {shop.city} <span className="pulse" aria-hidden="true" /></span></div>
+        <div className="head"><h1><Decode>Live activity</Decode></h1><span className="muted">{shop.name}, {shop.city} <span className="pulse" aria-hidden="true" /></span></div>
         <Filters label="Filter activity" base="/staff/activity" options={views} active={view} />
         {events.length ? (
           <Paged key={view} perPage={12} columns fill items={events.map((e) => ({

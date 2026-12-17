@@ -1,23 +1,33 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { usePop } from "../../pop";
+import Tick from "../../tick";
+import { toast } from "../../toast";
 import { counter } from "./actions";
+
+const said = { pay: "Payment received", in: "Bags checked in", out: "Bags handed over" };
 
 export default function Step({ code, step, label, confirm, quiet, children }: {
   code: string; step: "pay" | "in" | "out"; label: string; confirm?: string; quiet?: boolean; children?: React.ReactNode;
 }) {
   const { refresh } = usePop();
   const [sure, setSure] = useState(false);
+  const [done, setDone] = useState(false);
+  const box = useRef<HTMLFormElement>(null);
   const [error, action, pending] = useActionState(async (previous: string, form: FormData) => {
+    const popped = !!box.current?.closest("dialog"); // a full page moves on by itself, so there the message says it
     const problem = await counter(code, previous, form);
-    if (!problem) refresh();
-    return problem;
+    if (problem) return problem;
+    if (popped) { setDone(true); setTimeout(refresh, 1600); } // long enough to see the tick
+    else toast(said[step]);
+    return "";
   }, "");
+  if (done) return <div className="paid" role="status"><Tick /><strong>{said[step]}</strong></div>;
   // handing bags over cannot be undone, so it takes a second, different tap
   if (confirm && !sure) return <button type="button" className={quiet ? "secondary" : "primary"} onClick={() => setSure(true)}>{label}</button>;
   return (
-    <form action={action}>
+    <form action={action} ref={box}>
       <input type="hidden" name="step" value={step} />
       {confirm && <p className="notice">{confirm}</p>}
       {children}

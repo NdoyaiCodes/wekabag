@@ -1,30 +1,45 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { calm, rolls } from "@/lib/motion";
 
-/** Counts to the number on arrival, and from the old number to the new one when it changes. */
+/** A number whose digits roll like an odometer, from zero on arrival and from the old figure when it changes. */
 export default function CountUp({ value }: { value: number }) {
   const from = useRef(0);
-  const [shown, setShown] = useState(value);
+  const box = useRef<HTMLSpanElement>(null);
+  const text = value.toLocaleString("en-GB");
   useLayoutEffect(() => {
     const start = from.current;
     from.current = value;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still || start === value) return setShown(value);
-    const began = performance.now();
-    let frame = 0;
-    const step = (t: number) => {
-      const done = Math.min(Math.max((t - began) / 700, 0), 1);
-      setShown(Math.round(start + (value - start) * (1 - (1 - done) ** 3)));
-      if (done < 1) frame = requestAnimationFrame(step);
-    };
-    step(began);
-    frame = requestAnimationFrame(step);
-    const finish = setTimeout(() => setShown(value), 900); // hidden tabs get no frames
+    if (start === value || calm()) return;
+    const strips = rolls(start, value);
+    let running: { roll: Animation; digit: HTMLElement }[] = [];
+    // one frame later: a pop-up is not on screen yet, and a hidden number cannot roll
+    const soon = requestAnimationFrame(() => {
+      running = [...box.current!.querySelectorAll<HTMLElement>(".digit")].flatMap((digit, i) => {
+        if (!strips[i]) return [];
+        digit.dataset.roll = strips[i];
+        const lines = strips[i].split("\n").length;
+        const ends = [`translateY(${(-100 * (lines - 1)) / lines}%)`, "none"];
+        const roll = digit.animate(
+          { transform: value > start ? ends.reverse() : ends, filter: ["blur(0)", `blur(${lines > 6 ? 1.5 : 0.5}px)`, "blur(0)", "blur(0)"] },
+          { duration: 750 + i * 90, easing: "cubic-bezier(0.3, 0.1, 0.15, 1)", pseudoElement: "::after" },
+        );
+        roll.onfinish = () => { delete digit.dataset.roll; };
+        return [{ roll, digit }];
+      });
+    });
     return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(finish);
+      cancelAnimationFrame(soon);
+      running.forEach(({ roll, digit }) => { roll.cancel(); delete digit.dataset.roll; });
     };
   }, [value]);
-  return <>{shown.toLocaleString("en-GB")}</>;
+  return (
+    <span className="odo">
+      <span aria-hidden="true" ref={box}>
+        {[...text].map((c, i) => (/\d/.test(c) ? <span className="digit" key={text.length - i}>{c}</span> : c))}
+      </span>
+      <span className="sr">{text}</span>
+    </span>
+  );
 }

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { change, dayKey, lastDays, nextDays, spaceAhead, weekday } from "@/lib/stats";
+import CountUp from "../count-up";
+import Decode from "../decode";
 import { Bars } from "../charts";
 import { load, moneySince, sumOn } from "../data";
 import Shell from "../shell";
+import Sort from "../sort";
 
 export const metadata = { title: "Reports: Wekabag", robots: { index: false } };
 
@@ -35,31 +38,38 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     <Shell staff={staff} active="reports">
       <div className="page wide">
         <div className="head">
-          <h1>{shop.name}, last {count} days</h1>
+          <h1><Decode>{`${shop.name}, last ${count} days`}</Decode></h1>
           <nav className="filters" aria-label="Period">
             <Link href="/staff/reports" aria-current={count === 7 ? "page" : undefined}>7 days</Link>
             <Link href="/staff/reports?days=30" aria-current={count === 30 ? "page" : undefined}>30 days</Link>
           </nav>
         </div>
-        <div className="pair">
-          {owner && (
-            <>
-              <div className="card"><div className="head"><h2>Takings, KSh {total.toLocaleString("en-GB")}</h2>{moneyChange && <span className="muted">{moneyChange}</span>}</div><Bars values={takings} labels={labels} mark={last} goal={shop.daily_goal} label="Takings by day" /></div>
+        <Sort name="reports" className="pair" items={[
+          owner && { id: "takings", label: "takings", node: (
+            <div className="card"><div className="head"><h2>Takings, KSh <CountUp value={total} /></h2>{moneyChange && <span className="muted">{moneyChange}</span>}</div><Bars values={takings} labels={labels} mark={last} goal={shop.daily_goal} label="Takings by day" /></div>
+          ) },
+          owner && { id: "paid", label: "how people paid", node: (
               <div className="card">
                 <h2>How people paid</h2>
                 <ul>
-                  <li><span>M-Pesa, Airtel and card (test)</span><strong className="price">KSh {(total - counter).toLocaleString("en-GB")}</strong></li>
-                  <li><span>Cash</span><strong className="price">KSh {counter.toLocaleString("en-GB")}</strong></li>
+                  <li><span>M-Pesa, Airtel and card (test)</span><strong className="price">KSh <CountUp value={total - counter} /></strong></li>
+                  <li><span>Cash</span><strong className="price">KSh <CountUp value={counter} /></strong></li>
                 </ul>
               </div>
-            </>
-          )}
-          <div className="card"><div className="head"><h2>Arrivals, {came.length}</h2>{cameChange && <span className="muted">{cameChange}</span>}</div><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
-          <div className="card"><h2>Bags by size</h2><Bars values={sizeCounts} labels={bagSizes.map((s) => s.name)} label="Bags by size" /></div>
+          ) },
+          { id: "arrivals", label: "arrivals", node: (
+            <div className="card"><div className="head"><h2>Arrivals, <CountUp value={came.length} /></h2>{cameChange && <span className="muted">{cameChange}</span>}</div><Bars values={made} labels={labels} mark={last} label="Arrivals by day" /></div>
+          ) },
+          { id: "sizes", label: "bags by size", node: (
+            <div className="card"><h2>Bags by size</h2><Bars values={sizeCounts} labels={bagSizes.map((s) => s.name)} label="Bags by size" /></div>
+          ) },
+          { id: "ahead", label: "spaces booked", node: (
           <div className="card">
             <h2>Spaces booked, next 7 days</h2>
             <Bars values={ahead} labels={nextDays(now).map(weekday)} mark={(i) => ahead[i] >= shop.total_space * 0.8} label={`Spaces booked of ${shop.total_space}`} />
           </div>
+          ) },
+          { id: "more", label: "more", node: (
           <div className="card">
             <h2>More</h2>
             <Link className="secondary" href="/staff/day">End of day summary</Link>
@@ -69,7 +79,8 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
               <p className="muted">Money figures and downloads are for the owner.</p>
             )}
           </div>
-        </div>
+          ) },
+        ]} />
       </div>
     </Shell>
   );

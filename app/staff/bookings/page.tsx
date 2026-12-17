@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { dayKey, inOrder, overdue, pickingUp, unpaid, type Booking } from "@/lib/stats";
+import CountUp from "../count-up";
+import Decode from "../decode";
 import { load, search } from "../data";
 import Filters from "../filters";
 import List from "../list";
@@ -36,14 +38,14 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   return (
     <Shell staff={staff} active="bookings">
       <div className="page wide">
-        <h1>Bookings</h1>
+        <h1><Decode>Bookings</Decode></h1>
         <form className="card search inline" action="/staff/bookings">
           <label>Booking code, phone or name<input name="q" defaultValue={q} autoComplete="off" /></label>
           <button className="primary">Find booking</button>
         </form>
         <Filters label="Filter bookings" base="/staff/bookings" options={views} active={q ? null : view} />
-        <p className="muted">{found.length} {q ? "matching your search" : "shown"}</p>
-        <List rows={found} perPage={8} columns fill when={!q && view === "pickups" ? "pick_at" : undefined}
+        <p className="muted"><CountUp value={found.length} /> {q ? "matching your search" : "shown"}</p>
+        <List key={q || view} rows={found} perPage={8} columns fill when={!q && view === "pickups" ? "pick_at" : undefined}
           empty={q ? "No booking matches. Type at least 3 characters." : "Nothing here."} />
       </div>
     </Shell>

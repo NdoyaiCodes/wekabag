@@ -10,9 +10,9 @@ export default function Choice({ name, title, hint, options, initial, children }
 }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
-  function pick(next: string) {
+  function pick(next: string, from: Element) {
     setValue(next);
-    if (name === "theme") return setTheme(next as "dark" | "light");
+    if (name === "theme") return setTheme(next as "dark" | "light", from);
     document.cookie = `${name}=${next}; path=/; max-age=31536000; samesite=lax`;
     if (name === "glass") blend(() => options.forEach(([key]) => document.documentElement.classList.toggle(key, key === next)));
     else {
@@ -26,7 +26,7 @@ export default function Choice({ name, title, hint, options, initial, children }
       <p className="muted">{hint}</p>
       <div className="filters">
         {options.map(([key, label]) => (
-          <label key={key}><input type="radio" name={name} checked={value === key} onChange={() => pick(key)} />{label}</label>
+          <label key={key}><input type="radio" name={name} checked={value === key} onChange={(e) => pick(key, e.currentTarget.parentElement!)} />{label}</label>
         ))}
       </div>
       {children}

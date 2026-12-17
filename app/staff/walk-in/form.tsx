@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { messages } from "@/lib/booking";
 import type { Quote } from "../../book/actions";
+import CountUp from "../count-up";
 import { usePop } from "../pop";
 import { price, walkIn } from "./actions";
 
@@ -17,6 +18,7 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
   const [bags, setBags] = useState<Record<string, number>>({});
   const [typed, setTyped] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [asking, setAsking] = useState(false); // the old price stays, faded, until the new one rolls in
   const router = useRouter();
   const pop = usePop();
   useEffect(() => {
@@ -27,11 +29,11 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
   const left = free - sizes.reduce((n, s) => n + (bags[s.id] ?? 0) * s.space, 0);
   const ready = pick !== "" && count > 0;
   useEffect(() => {
-    setQuote(null);
-    if (!ready) return;
+    setAsking(ready);
+    if (!ready) return setQuote(null);
     let stale = false;
     const wait = setTimeout(() => {
-      price(pick, bags).then((q) => !stale && setQuote(q)).catch(() => !stale && setQuote({ error: "bad_request" }));
+      price(pick, bags).catch((): Quote => ({ error: "bad_request" })).then((q) => { if (!stale) { setQuote(q); setAsking(false); } });
     }, 250);
     return () => { stale = true; clearTimeout(wait); };
   }, [pick, bags, ready]);
@@ -55,10 +57,10 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
         {sizes.map((size) => (
           <li key={size.id}>
             <span><strong>{size.name}</strong><span className="muted">KSh {size.hourly_price} an hour</span>
-              <span className="muted">Room for {Math.max(0, Math.floor(left / size.space))} more</span></span>
+              <span className="muted">Room for <CountUp value={Math.max(0, Math.floor(left / size.space))} /> more</span></span>
             <span className="stepper">
               <button type="button" onClick={() => change(size.id, -1)} disabled={!bags[size.id]} aria-label={`Remove a ${size.name} bag`}>−</button>
-              <output aria-label={`${size.name} bags`}>{bags[size.id] ?? 0}</output>
+              <output aria-label={`${size.name} bags`}><CountUp value={bags[size.id] ?? 0} /></output>
               <button type="button" onClick={() => change(size.id, 1)} disabled={left < size.space || count >= 10} aria-label={`Add a ${size.name} bag`}>+</button>
             </span>
             <input type="hidden" name={`bag-${size.id}`} value={bags[size.id] ?? 0} />
@@ -71,7 +73,7 @@ export default function WalkInForm({ sizes, free, closes }: { sizes: Size[]; fre
       </label>
       <div className="full sum" aria-live="polite">
         {problem ? <p className="error">{problem}</p>
-          : quote?.total !== undefined ? <p><span className="muted">{count} {count === 1 ? "bag" : "bags"}, {quote.hours} {quote.hours === 1 ? "hour" : "hours"}</span><strong className="num">KSh {quote.total.toLocaleString("en-GB")}</strong></p>
+          : quote?.total !== undefined ? <p aria-busy={asking}><span className="muted">{asking ? "Working out the price…" : `${count} ${count === 1 ? "bag" : "bags"}, ${quote.hours} ${quote.hours === 1 ? "hour" : "hours"}`}</span><strong className="num">KSh <CountUp value={quote.total} /></strong></p>
           : <p className="muted">{ready ? "Working out the price…" : "Choose a pick-up time and bags to see the price."}</p>}
         <button className="primary" disabled={pending || !count}>{pending ? "Saving…" : "Continue to payment"}</button>
       </div>

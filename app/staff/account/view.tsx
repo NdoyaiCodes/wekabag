@@ -4,6 +4,7 @@ import { glassOf, skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { hoursText } from "@/lib/stats";
+import Decode from "../decode";
 import { logout } from "../actions";
 import { currentShop, sizes } from "../data";
 import Choice from "../looks";
@@ -146,7 +147,7 @@ export default async function SettingsView() {
 
   return (
     <div className="page wide settings">
-      <h1>Settings</h1>
+      <h1><Decode>Settings</Decode></h1>
       <Tabs groups={[
         ["You", you], ["Shop", shopTab], ["Messages", <Note key={shop.id} shop={shop.id} note={shop.thanks_note} example={example} editable={owner} />],
         ["Look", look], ["Alerts", alerts], ...(owner ? [["Team", teamTab] as [string, React.ReactNode]] : []),

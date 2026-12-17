@@ -5,6 +5,7 @@ import Icon from "../icons";
 import Finder from "./finder";
 import { openView } from "./open";
 import PopUps from "./pop";
+import Toasts from "./toast";
 import Unread from "./unread";
 import Warning from "./warning";
 import ThemeButton from "../theme-button";
@@ -37,6 +38,7 @@ export default function Shell({ staff, active, children }: { staff: Staff; activ
       </header>
       <ViewTransition enter="page" exit="page" default="none">{children}</ViewTransition>
       <Suspense><Warning /></Suspense>
+      <Toasts />
       <nav className="dock" aria-label="Quick actions">
         {quick.map(([key, href, label, icon]) => (
           <Link key={key} href={href} aria-current={active === key ? "page" : undefined}><Icon name={icon} />{label}{key === "messages" && <Suspense><Unread /></Suspense>}</Link>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { db, linkToken, siteUrl } from "@/lib/server";
 import { freeTags, reminderLink, type Opening } from "@/lib/stats";
+import CountUp from "./count-up";
+import Decode from "./decode";
 import Copy from "./copy";
 import { shops } from "./data";
 import PaySheet from "./b/[code]/pay-sheet";
@@ -47,7 +49,7 @@ export default async function Details({ code }: { code: string }) {
   return (
     <div className="details">
       <div>
-      <h1>{booking.customer_name}</h1>
+      <h1><Decode>{booking.customer_name}</Decode></h1>
       <p className="notice"><strong>{state}</strong></p>
 
       <ul>
@@ -66,7 +68,7 @@ export default async function Details({ code }: { code: string }) {
       <div>
       {owed > 0 && (held || booking.status === "confirmed" || booking.status === "stored") ? (
         <>
-          <p className="hold">Still to pay: <strong>KSh {owed.toLocaleString("en-GB")}</strong></p>
+          <p className="hold">Still to pay: <strong>KSh <CountUp value={owed} /></strong></p>
           <PaySheet code={code} owed={owed} phone={booking.phone} prompts={promptsReady()} />
         </>
       ) : booking.status === "confirmed" ? (
@@ -101,7 +103,7 @@ export default async function Details({ code }: { code: string }) {
 }
 
 /** Messages need the customer's permission; without it, staff can still call. */
-export function Contact({ booking, shop }: { shop: Opening; booking: { customer_name: string; phone: string; pick_at: string; message_consent: boolean } }) {
+function Contact({ booking, shop }: { shop: Opening; booking: { customer_name: string; phone: string; pick_at: string; message_consent: boolean } }) {
   return booking.message_consent ? (
     <a className="secondary" href={reminderLink(booking, shop)} target="_blank" rel="noopener noreferrer">Remind on WhatsApp</a>
   ) : (

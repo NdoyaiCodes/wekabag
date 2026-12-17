@@ -1,22 +1,34 @@
-import { dayAndTime, overdue, owes, paid, type Booking } from "@/lib/stats";
+import { dayAndTime, live, overdue, owes, paid, type Booking } from "@/lib/stats";
 import Paged from "./paged";
+import type { Action } from "./swipe";
 
 const states: Record<string, string> = {
   held: "waiting for payment", confirmed: "booked", stored: "in storage", collected: "collected", cancelled: "cancelled", no_show: "did not arrive",
 };
 
+/** The next job on a booking that is still going, one swipe away. */
+function quick(row: Booking, now: number): Action[] {
+  if (!live(row, now)) return [];
+  const label = owes(row, now) ? "Payment" : row.status === "confirmed" ? "Check in" : "Hand over";
+  return [
+    ...(row.message_consent ? [{ href: `/staff/messages?b=${row.code}`, label: "Message", icon: "chat" as const }] : []),
+    { href: `/staff/b/${row.code}`, label, icon: "bag" },
+  ];
+}
+
 export default function List({ rows, when, empty = "Nothing here.", perPage = 3, columns, fill }: {
   rows: Booking[]; when?: "drop_at" | "pick_at"; empty?: string; perPage?: number; columns?: boolean; fill?: boolean;
 }) {
   const now = Date.now();
-  if (rows.length === 0) return <p className="muted">{empty}</p>;
   return (
     <Paged
       perPage={perPage}
       columns={columns}
       fill={fill}
+      empty={empty}
       items={rows.map((row) => ({
         key: row.code,
+        actions: quick(row, now),
         href: `/staff/b/${row.code}`,
         title: row.customer_name,
         detail: `${row.locations ? `${row.locations.name} · ` : ""}${row.code} · ${row.booking_bags.length} ${row.booking_bags.length === 1 ? "bag" : "bags"} · ${states[row.status] ?? row.status}${!owes(row, now) && paid(row) ? " · Paid" : ""}`,

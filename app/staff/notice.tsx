@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "./toast";
 
 /** A system notification, where this browser allows one. Phones only allow them for installed apps. */
 export function tell(text: string) {
@@ -12,28 +13,15 @@ export function tell(text: string) {
   return false;
 }
 
-/** Slides in once per warning on this device, then eases away. The bell keeps its dot. */
+/** Shown once per warning on this device. The bell keeps its dot. */
 export default function Notice({ id, text }: { id: string; text: string }) {
-  const [state, setState] = useState<"" | "in" | "out">("");
   useEffect(() => {
     if (localStorage.getItem("told") === id) return;
     localStorage.setItem("told", id);
     tell(text);
-    setState("in");
-    const away = setTimeout(() => setState("out"), 12_000);
-    return () => clearTimeout(away);
+    toast(text, { id, icon: "bell", detail: "From the forecast, not an official warning.", stay: 12_000 });
   }, [id, text]);
-  return (
-    <>
-      <i className="warnflag" hidden />
-      {state && (
-        <div className={`toast ${state}`} role="alert" onAnimationEnd={() => state === "out" && setState("")}>
-          <span><strong>{text}</strong><small>From the forecast, not an official warning.</small></span>
-          <button type="button" className="act" onClick={() => setState("out")}>Close</button>
-        </div>
-      )}
-    </>
-  );
+  return <i className="warnflag" hidden />;
 }
 
 /** Asks this browser for permission, then shows what a warning looks like. */

@@ -1,7 +1,7 @@
 // Dashboard sums. Pure, so they can be tested without a database.
 export type Booking = {
   code: string; customer_name: string; status: string; drop_at: string; pick_at: string; total: number;
-  hold_expires_at: string; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
+  message_consent: boolean; hold_expires_at: string; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
   payments: { status: string; amount: number }[];
   locations?: { name: string }; // only in search results, which cover every shop
 };

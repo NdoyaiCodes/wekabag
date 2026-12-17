@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Scene } from "@/lib/cities";
+import { lowest, type Ledge } from "@/lib/motion";
 import type { Sky } from "@/lib/weather";
 
 type Live = { flash: number; at: number }; // lightning, shared by the clouds and the rain
@@ -171,6 +172,9 @@ function thunder(live: Live) {
     live.flash = age > 1.4 ? 0 : Math.exp(-age * 8) * 0.85 + (age > 0.42 ? Math.exp(-(age - 0.42) * 4.5) : 0);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     if (age > 1.4) { bolt = []; return; }
+    ctx.globalAlpha = live.flash * 0.07; // the whole room lights up a little
+    ctx.fillStyle = "#b4c3ff";
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
     const reach = age / 0.14; // it runs down the screen instead of appearing all at once
     for (const [color, grow, alpha] of [["#8ea2ff", 10, 0.09], ["#b4c3ff", 4, 0.22], ["#f7f9ff", 1, 0.95]] as const) {
       ctx.strokeStyle = color;
@@ -189,31 +193,48 @@ function thunder(live: Live) {
   return () => { cancelAnimationFrame(frame); canvas.remove(); live.flash = 0; };
 }
 
-/** Rain, storm or snow, kept quiet so the words in front stay easy to read. `z` is nearness: near bits are bigger and faster. The bottom edge of the box is the ground. */
-function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene: Scene, wind: number, amount: number, live: Live, frozen: boolean) {
+/** Rain, storm or snow in front of everything, kept quiet so the words behind stay easy to read. `z` is nearness: near bits are bigger and faster.
+    It lands on the bottom edge of the lowest cards, and falls on out of sight through the gaps between them. */
+function fall(kind: "rain" | "storm" | "snow", scene: Scene, wind: number, amount: number, live: Live, frozen: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "bolt falling";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.append(canvas);
   const ctx = canvas.getContext("2d")!;
   const snow = kind === "snow";
   const lean = -Math.min(0.5, (kind === "storm" ? 0.16 : 0.04) + wind * (snow ? 0.004 : 0.006));
   const dim = scene === "night" ? 0.62 : scene === "evening" ? 0.8 : 1;
-  const sprite = snow
-    ? stamp(32, 32, (c) => { const g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "#fff"); g.addColorStop(0.35, "#ffffffd0"); g.addColorStop(1, "#fff0"); return g; })
-    : stamp(4, 64, (c) => { const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, "#dce8f400"); g.addColorStop(0.75, "#dce8f4b0"); g.addColorStop(1, "#f4f9ff"); return g; });
+  // pale on dark pages, slate on light ones
+  const [pale, slate] = [["#fff", "220 232 244"], ["#b9c9d8", "72 96 124"]].map(([flake, rain]) => snow
+    ? stamp(32, 32, (c) => { const g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, flake); g.addColorStop(0.35, flake); g.addColorStop(1, `rgb(${rain} / 0)`); return g; })
+    : stamp(4, 64, (c) => { const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, `rgb(${rain} / 0)`); g.addColorStop(0.75, `rgb(${rain} / 0.7)`); g.addColorStop(1, `rgb(${rain})`); return g; }));
   let w = 0, h = 0, dpr = 1, frame = 0, last = 0;
   let bits: Bit[] = [];
-  let landed: { x: number; z: number; age: number }[] = [];
+  let landed: { x: number; y: number; z: number; age: number }[] = [];
+  let ledges: Ledge[] = [], looked = 0; // measured from the top of the page, so scrolling does not move them
+  const look = () => {
+    looked = performance.now();
+    ledges = lowest([...document.querySelectorAll(".panellinks .card")].filter((el) => !el.parentElement!.closest(".card")).map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0).map((r) => ({ left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY })));
+  };
 
   const drop = (y: number): Bit =>
     ({ x: Math.random() * (w - lean * h), y, z: Math.random() ** 1.6, sway: Math.random() * 7 }); // most are far away
   const draw = (dt: number) => {
+    if (performance.now() - looked > 500) look();
+    const sprite = document.documentElement.classList.contains("light") ? slate : pale;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, lean * dpr, dpr, 0, 0); // everything falls along the wind
     bits.forEach((b, i) => {
+      const before = b.y;
       b.y += (snow ? 24 + 66 * b.z : 430 + 430 * b.z) * dt;
       if (snow) b.sway += dt * (0.5 + b.z);
       const x = b.x + (snow ? Math.sin(b.sway) * (6 + 14 * b.z) : 0);
-      if (b.y > h) {
-        landed.push({ x: x + lean * h, z: b.z, age: 0 });
+      const seen = x + lean * b.y;
+      const ledge = ledges.find((l) => seen > l.left && seen < l.right && before <= l.bottom - scrollY && b.y > l.bottom - scrollY);
+      if (ledge) landed.push({ x: seen, y: ledge.bottom, z: b.z, age: 0 });
+      if (ledge || b.y > h + 40) {
         bits[i] = drop(-Math.random() * h * 0.25);
         return;
       }
@@ -230,24 +251,25 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const life = snow ? 9 : 0.42;
     landed = landed.filter((s) => (s.age += dt) < life);
-    ctx.strokeStyle = "#eaf2fb";
+    ctx.strokeStyle = sprite === slate ? "#48607c" : "#eaf2fb";
     for (const s of landed) {
       const t = s.age / life, near = 0.45 + s.z;
       if (snow) { // gathers along the edge, then melts
         const size = 3 + 8 * s.z * s.z;
         ctx.globalAlpha = (1 - t) * 0.85 * dim;
-        ctx.drawImage(sprite, s.x - size, h - size * 0.5, size * 2, size * 0.8);
+        ctx.drawImage(sprite, s.x - size, s.y - scrollY - size * 0.5, size * 2, size * 0.8);
         continue;
       }
       ctx.globalAlpha = (1 - t) * 0.3 * dim;
       ctx.lineWidth = 1;
       ctx.beginPath(); // the splash spreads along the edge
-      ctx.ellipse(s.x, h - 1, 1 + 10 * t * near, 0.5 + 3 * t * near, 0, Math.PI, 2 * Math.PI);
+      ctx.ellipse(s.x, s.y - scrollY, 1 + 10 * t * near, 0.5 + 3 * t * near, 0, Math.PI, 2 * Math.PI);
       ctx.stroke();
     }
   };
   const resize = new ResizeObserver(() => {
-    w = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 2);
+    w = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(devicePixelRatio, 1.5);
+    look();
     canvas.width = w * dpr; canvas.height = h * dpr;
     landed = [];
     bits = Array.from({ length: Math.min(220, (w * h) / (snow ? 3000 : [6500, 4200, 2800][amount - 1])) }, () => drop(Math.random() * h));
@@ -260,10 +282,14 @@ function fall(canvas: HTMLCanvasElement, kind: "rain" | "storm" | "snow", scene:
     frame = requestAnimationFrame(loop);
   };
   if (!frozen) frame = requestAnimationFrame(loop);
-  return () => { resize.disconnect(); cancelAnimationFrame(frame); };
+  return () => {
+    resize.disconnect();
+    const end = () => { cancelAnimationFrame(frame); canvas.remove(); };
+    canvas.animate({ opacity: [1, 0] }, { duration: 700, fill: "forwards" }).finished.then(end, end); // it eases off instead of stopping dead
+  };
 }
 
-/** The shop's weather, drawn over the photo. Purely decorative: the weather is also written in words beside it. */
+/** The shop's weather: the sky over the photo, and what falls from it over the whole screen. Purely decorative: the weather is also written in words beside it. */
 export default function SkyView({ sky, scene, ...rest }: { sky: Sky | null; wind: number; amount: number; scene: Scene; paused: boolean }) {
   // the old weather stays and fades away while the new one fades in
   const [layers, setLayers] = useState([{ n: 0, sky, scene }]);
@@ -279,19 +305,19 @@ export default function SkyView({ sky, scene, ...rest }: { sky: Sky | null; wind
 
 function Layer({ sky, wind, amount, scene, paused, gone }: { sky: Sky; wind: number; amount: number; scene: Scene; paused: boolean; gone: boolean }) {
   const clouds = useRef<HTMLCanvasElement>(null);
-  const drops = useRef<HTMLCanvasElement>(null);
+  const live = useRef<Live>({ flash: 0, at: 0.5 });
+  const frozen = () => paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => air(clouds.current!, sky, scene, wind, live.current, frozen()), [sky, scene, wind, paused]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const live: Live = { flash: 0, at: 0.5 };
-    const frozen = paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const stops = [air(clouds.current!, sky, scene, wind, live, frozen)];
-    if (sky === "rain" || sky === "storm" || sky === "snow") stops.push(fall(drops.current!, sky, scene, wind, amount, live, frozen));
-    if (sky === "storm" && !frozen) stops.push(thunder(live));
+    if (gone) return;
+    const stops: (() => void)[] = [];
+    if (sky === "rain" || sky === "storm" || sky === "snow") stops.push(fall(sky, scene, wind, amount, live.current, frozen()));
+    if (sky === "storm" && !frozen()) stops.push(thunder(live.current));
     return () => stops.forEach((stop) => stop());
-  }, [sky, scene, wind, amount, paused]);
+  }, [sky, scene, wind, amount, paused, gone]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={gone ? "weather gone" : "weather"} aria-hidden="true">
       <canvas ref={clouds} className="sky" />
-      <canvas ref={drops} className="drops" />
     </div>
   );
 }

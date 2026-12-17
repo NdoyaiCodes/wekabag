@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
+import CountUp from "../count-up";
+import Decode from "../decode";
 import { load } from "../data";
 import { roomFor } from "@/lib/stats";
 import Paged from "../paged";
@@ -24,10 +26,10 @@ export default async function Shop() {
   return (
     <Shell staff={staff}>
       <div className="page wide">
-        <div className="head"><h1>{shop.name}, {shop.city}</h1><Link className="act" href="/staff/locations">All locations and directions ›</Link></div>
+        <div className="head"><h1><Decode>{`${shop.name}, ${shop.city}`}</Decode></h1><Link className="act" href="/staff/locations">All locations and directions ›</Link></div>
         <div className="pair">
           <div className="card">
-            <h2>Shelf map: {used} of {shop.total_space} spaces used</h2>
+            <h2>Shelf map: <CountUp value={used} /> of {shop.total_space} spaces used</h2>
             <p className="muted">{roomFor(shop.total_space - used, bagSizes)}</p>
             <Shelf stored={stored} space={space} total={shop.total_space} />
           </div>

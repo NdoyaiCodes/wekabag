@@ -14,11 +14,13 @@
 > - Buttons, tabs and dropdowns are pills (50px radius); icon buttons are full circles. Cards keep their softer corners.
 > - Lists of filters are tabs on larger screens and one dropdown on phones.
 > - Two things scroll inside a screen on computers: the live activity card and the Messages page. Opening a location card may make that page longer.
-> - A dark red strip sits above the top panel only when a pick-up is late. It names the customer, the time and the money owed, with a WhatsApp reminder button.
+> - Late pick-ups show as a small stack under the top-right buttons: a grey row turning faintly red, with a red button that sends out waves (WhatsApp reminder, or a call if the customer did not agree to messages). Pointing at it, or tapping on a phone, drops the rows down and darkens the page by 80%. Closing one sends it to the bell, which then shows a red dot.
+> - Rain and snow fall in front of the whole Today screen, land on the bottom edge of the lowest cards, and pass out of sight through the gaps. Clouds and fog stay on the photo so the words stay readable.
 > - Text in labels is at least 13px, and 12px inside charts. In day mode, green marks on light cards use `--mark`, a darker green, because lime is too pale there.
 > - On phones one bar at the bottom holds Today, Bookings, Walk-in, Scan and Messages. Everything that can be tapped is at least 44px tall. Long lists show 20 rows, then "Show 20 more".
 > - A pop-up with a half-filled form asks before it closes. Handing over bags asks first, because it cannot be undone.
 > - Motion is soft and can be paused; it also respects the device's reduced-motion setting.
+> - Eight named transitions: ink wipe (changing theme), rolling digits (live numbers), decoding text (titles, names, codes), drag lift (cards moved by their grip), stacked messages (saves and news), swipe actions (booking and chat rows), drawn tick (money and bags done), fold away (a booking leaving a list).
 > - Spacing, tap sizes, wording and accessibility rules below still apply.
 
 The look and voice of Wekabag, so every screen matches. A **design system** is the shared set of colours, type and building blocks.
@@ -101,7 +103,7 @@ A **component** is a reusable building block.
 - Staff screens use bigger buttons and work one-handed.
 - No sideways scrolling; long names wrap.
 - The number keypad appears for phone numbers.
-- Motion is short (about 200 milliseconds) and switches off if the phone asks for reduced motion.
+- Small changes take about 200 milliseconds and the eight named transitions up to about a second. All of it switches off if the phone asks for reduced motion.
 
 ## 7. Tone of voice
 

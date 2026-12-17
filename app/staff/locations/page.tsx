@@ -3,11 +3,14 @@ import { directionsText, mapLink } from "@/lib/cities";
 import { requireStaff } from "@/lib/staff";
 import { hoursText, roomFor } from "@/lib/stats";
 import { weather, type Weather } from "@/lib/weather";
+import CountUp from "../count-up";
+import Decode from "../decode";
 import { allSizes, currentShop, shops, usedByShop, type Shop } from "../data";
 import { switchShop } from "../places";
 import Reveal from "../reveal";
 import Share from "../share";
 import Shell from "../shell";
+import Sort from "../sort";
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const metadata = { title: "Locations: Wekabag", robots: { index: false } };
@@ -19,14 +22,15 @@ export default async function Locations() {
   return (
     <Shell staff={staff}>
       <div className="page wide">
-        <h1>Locations and directions</h1>
+        <h1><Decode>Locations and directions</Decode></h1>
         <div className="cities">
           {[...new Set(all.map((s) => s.city))].map((city) => (
             <section key={city}>
               <h2>{city}</h2>
-              {all.filter((s) => s.city === city).map((s) => (
-                <Place key={s.id} shop={s} sky={skies.get(s.id)} free={Math.max(s.total_space - (used.get(s.id) ?? 0), 0)} room={sizes.filter((z) => z.location_id === s.id)} here={s.id === current.id} />
-              ))}
+              <Sort name={`shops-${city.toLowerCase().replace(/\W/g, "-")}`} className="shops" items={all.filter((s) => s.city === city).map((s) => ({
+                id: String(s.id), label: s.name,
+                node: <Place shop={s} sky={skies.get(s.id)} free={Math.max(s.total_space - (used.get(s.id) ?? 0), 0)} room={sizes.filter((z) => z.location_id === s.id)} here={s.id === current.id} />,
+              }))} />
             </section>
           ))}
         </div>
@@ -45,7 +49,7 @@ function Place({ shop, sky, free, room, here }: { room: { name: string; space: n
         {sky && <p className="sky" title={sky.measured ? "Measured at the nearest airport" : "Estimate"}><b>{sky.degrees}°</b><span className="muted">{sky.label}{sky.measured ? "" : ", estimate"}</span></p>}
       </div>
       <div className="room">
-        <p><strong>{free}</strong> <span>of {shop.total_space} spaces free</span></p>
+        <p><strong><CountUp value={free} /></strong> <span>of {shop.total_space} spaces free</span></p>
         {here ? <p className="youre">You are here</p> : (
           <form action={async () => { "use server"; await requireStaff(); await switchShop(shop.id); redirect("/staff"); }}>
             <button className="act" aria-label={`Open shop ${name}`}>Open shop ›</button>

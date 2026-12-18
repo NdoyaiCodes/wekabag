@@ -6,7 +6,9 @@ import { db, env } from "./server";
 import { makeSession, readSession, SESSION_SECONDS } from "./session";
 
 const COOKIE = "staff";
-export type Staff = { user_id: string; name: string; role: "staff" | "owner" };
+/** role is what this screen allows; owner is who the person really is (an owner can look as staff). */
+export type Staff = { user_id: string; name: string; role: "staff" | "owner"; owner: boolean };
+export const VIEW = "view";
 
 // the staff table is checked on every request, so removing a row locks that person out at once
 const findStaff = async (userId: string) =>
@@ -63,10 +65,21 @@ export async function signOut() {
 }
 
 export async function requireStaff(): Promise<Staff> {
-  const token = (await cookies()).get(COOKIE)?.value;
+  const staff = await currentStaff();
+  if (!staff) redirect("/staff/login");
+  return staff;
+}
+
+/** The signed-in person, or null. For pages anyone may open; staff pages use requireStaff. */
+export async function currentStaff(): Promise<Staff | null> {
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
   const session = token ? readSession(token, env("LINK_SIGNING_KEY")) : null;
   const staff = session ? await findStaff(session.userId) : undefined;
   // session times are whole seconds, so the one started right after signing out everywhere still counts
-  if (!staff || (staff.signed_out_at && session!.since < Math.floor(Date.parse(staff.signed_out_at) / 1000) * 1000)) redirect("/staff/login");
-  return { user_id: staff.user_id, name: staff.name, role: staff.role };
+  if (!staff || (staff.signed_out_at && session!.since < Math.floor(Date.parse(staff.signed_out_at) / 1000) * 1000)) return null;
+  const owner = staff.role === "owner";
+  // the view cookie can only take rights away: staff can never look as the owner
+  const asStaff = owner && jar.get(VIEW)?.value === "staff";
+  return { user_id: staff.user_id, name: staff.name, role: asStaff ? "staff" : staff.role, owner };
 }

@@ -858,3 +858,8 @@ a, button, .card, li, .choice label, .ways label { transition: background-color 
     .hero option::checkmark { color: var(--good, currentColor); }
   }
 }
+
+/* Client / Staff / Admin switcher */
+.seeas select { min-height: 40px; padding: 0 34px 0 16px; border: 1px solid var(--edge); border-radius: 50px; font: inherit; font-size: 14px; color: inherit; appearance: none; cursor: pointer; box-shadow: var(--depth); background: conic-gradient(from -45deg at 50% 100%, currentColor 90deg, #0000 0) right 14px center / 10px 5px no-repeat, var(--surface); }
+.card .seeas select { width: 100%; min-height: 48px; font-size: 16px; }
+@media (max-width: 699px) { .tools .seeas.inhead { display: none; } } /* phones: the switcher lives in Settings, so the phone header stays as it is */

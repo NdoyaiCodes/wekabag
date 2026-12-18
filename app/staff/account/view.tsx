@@ -12,6 +12,7 @@ import { NotifyButton } from "../notice";
 import { saveName, savePassword, saveShop, setActive, signOutEverywhere } from "./actions";
 import Save from "./save";
 import Tabs from "./tabs";
+import SeeAs from "../../see-as";
 import Templates from "./templates";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -41,6 +42,9 @@ export default async function SettingsView() {
         <Save action={saveName} label="Save name">
           <label>Name<input name="name" required maxLength={60} defaultValue={staff.name} autoComplete="off" /></label>
         </Save>
+        <h2>View as</h2>
+        <p className="muted">See the pages as a client{staff.owner ? ", a staff member or the admin" : " or as staff"}. Nothing changes for anyone else.</p>
+        <SeeAs current={owner ? "admin" : "staff"} admin={staff.owner} />
         <h2>Signed in</h2>
         <p className="muted">You are signed out by yourself after 8 hours.</p>
         <div className="two">

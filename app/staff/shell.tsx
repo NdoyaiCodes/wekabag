@@ -9,6 +9,7 @@ import Toasts from "./toast";
 import Unread from "./unread";
 import Warning from "./warning";
 import ThemeButton from "../theme-button";
+import SeeAs from "../see-as";
 
 const tabs = [["today", "/staff", "Today"], ["bookings", "/staff/bookings", "Bookings"], ["messages", "/staff/messages", "Messages"], ["reports", "/staff/reports", "Reports"]];
 const quick: [string, string, string, "home" | "ticket" | "plus" | "bag" | "chat"][] = [
@@ -29,6 +30,7 @@ export default function Shell({ staff, active, children }: { staff: Staff; activ
         </nav>
         <div className="tools">
           <Link className="demo" href="/credits" title="No real bookings or payments. Photo and weather credits.">Demo</Link>
+          <SeeAs className="inhead" current={staff.role === "owner" ? "admin" : "staff"} admin={staff.owner} />
           <Finder />
           <ThemeButton />
           <Link className="icon onphone" href="/staff/reports" aria-label="Reports"><Icon name="chart" /></Link>

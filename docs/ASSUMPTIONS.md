@@ -8,22 +8,23 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 
 | # | Question | My default | Status | Blocks |
 |---|---|---|---|---|
-| D1 | Is Wekabag a real business going live, or a showcase that must work like one? | Showcase that is built to go live. Test payments only | Needed | Paid backups, live payments, legal registration |
-| D2 | Cancellation: free until when, and what fee after? | Free until drop-off time; after that no refund | Needed | M5 |
-| D3 | Late collection: grace period, fee, maximum storage | 1 hour grace, then normal hourly price for extra time; 30 days maximum, then the unclaimed process | Needed | M3, M6 |
+| D1 | Is Wekabag a real business going live, or a showcase that must work like one? | Real business going live | Confirmed (2026-12-22) | Paid backups, live payments, legal registration |
+| D2 | Cancellation: free until when, and what fee after? | Proposed: full refund up to 1 hour before drop-off; within the last hour, refund minus 50 KSh; after drop-off time or no-show, no refund | Proposed | M5 |
+| D3 | Late collection: grace period, fee, maximum storage | Proposed: 15 minutes free after pick-up time, then the normal hourly price for each started hour (daily cap still applies). Longest stay 7 days. Reminders 1 hour before pick-up, at pick-up, and each morning after. After 7 days the bag is marked unclaimed and moved to back storage; the owner tries to reach the customer and handles it as the terms say | Proposed, maximum confirmed (2026-12-22) | M3, M6 |
 | D4 | No-show: when does a booking count as a no-show? | 2 hours after drop-off time with no check-in | Default | — |
 | D5 | Minimum duration and quick picks | Charge at least 1 hour. Quick picks: 2 h, 6 h, Full day (daily cap, 8 h charge), 24 h, Custom | Default | M3 |
-| D6 | Customer accounts with passwords? | No. Guest checkout plus "Find my booking" code by WhatsApp | Default | M5 |
+| D6 | Customer accounts? | Proposed: optional account with no password. Sign in with phone number and a WhatsApp code. Saves name, phone, booking history and which ID type was used | Proposed | M5 |
 | D7 | Partial collection (some bags now, rest later)? | Yes | Default | M6 |
-| D8 | Check-out identity check | Booking QR or code, plus the last 3 digits of the booking phone. Lost code: ID name matches booking and staff writes the reason | Needed | M6 |
+| D8 | Check-out identity check | Proposed: the booking QR code. Without the QR, the same ID or passport shown at drop-off (staff checks the name and the last 3 characters only). Account holders can sign in on their phone and show the ticket. Every fallback is logged with a reason | Proposed, method confirmed (2026-12-22) | M6 |
 | D9 | More bags arrive than booked | Staff adds them at the counter if shelves are free, extra price taken first | Default | M6 |
 | D10 | Payment providers for live use | Pesapal (M-Pesa and card online) and Paystack (counter prompts), both sandbox until the business is registered | Needed | Live payments |
-| D11 | Accent colour: spec says lime, the current design is Sky blue (chosen 2026-12) | Keep Sky blue | Needed | — |
+| D11 | Accent colour: spec says lime, the current design is Sky blue | Sky blue | Confirmed (2026-12-22) | — |
 | D12 | Refunds: through the provider, or sent back by M-Pesa by hand? | Provider refund if supported; otherwise a recorded manual refund with the M-Pesa reference | Needed | M4 |
 | D13 | Hold time before payment | 10 minutes | Default | — |
-| D14 | Booking window and lead time | Up to 90 days ahead; same-day allowed from 5 minutes ago | Default | — |
+| D14 | Booking window and lead time | Up to 90 days ahead; same-day allowed from 5 minutes ago; stays of at most 7 days | Default | — |
 | D15 | Holiday hours | None entered; the owner adds them | Default | — |
-| D16 | VAT or other taxes on the price | None; prices include everything | Needed | Live payments |
+| D16 | VAT or other taxes on the price | None until turnover reaches the KRA VAT registration threshold (to confirm with an accountant) | Needed | Live payments |
+| D18 | Live shelf alerts on the booking page | When a size drops to its last shelf, everyone looking at those hours sees "Only 1 left"; when it is taken they see "Just taken" and the size closes. Staff and owner also get an alert when a size is full | Confirmed idea (2026-12-22), wording proposed | M3 |
 | D17 | How long to keep personal data | Booking contact details 12 months after collection, money records 7 years, incident photos 12 months after closing | Needed | M7 |
 
 ## Facts I take from the spec

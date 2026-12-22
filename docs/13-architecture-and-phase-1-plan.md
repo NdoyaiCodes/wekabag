@@ -163,6 +163,7 @@ Money stays in whole shillings (`integer`), which is exact; KES prices have no c
 - Holds expire after the configured minutes and stop counting at once. A scheduled job marks them expired.
 - The idempotency key from the form makes a refresh or double tap return the same booking.
 - Changing times or bags re-runs the same check.
+- **Live shelf alerts (D18).** While the booking page is open it asks the server for free shelves for the chosen hours every 15 seconds, and again when the tab comes back into view. The answer holds counts only, never anyone's booking. When a size reaches its last shelf the card says "Only 1 left"; if someone holds it, "Someone is paying for the last one"; once it is taken, "Just taken" and the + button closes. A hold that expires frees the shelf, so the card reopens on the next check. The desk gets an alert when a size is full. I use short polling rather than a live database connection because the browser must never connect to the database, and Netlify functions can't keep connections open.
 
 **Payment verification**
 - A redirect proves nothing. The booking turns `confirmed` only when the server has asked the provider directly and the provider says paid, or a signed callback has been checked and then confirmed with the same status query.
@@ -184,7 +185,24 @@ Money stays in whole shillings (`integer`), which is exact; KES prices have no c
 | One secret key reaches everything | A server bug could expose data | Permission checks inside database functions; no key in the browser; audit log |
 | Spec asks for lime accent; current design is Sky blue | Inconsistent direction | Decision D11 |
 
-## 8. Phase 1 milestones
+## 8. Going live (D1: real business)
+
+Wekabag is going live, so some free-plan limits no longer fit. These run alongside the milestones; most need you, not code.
+
+| Step | Who | Why |
+|---|---|---|
+| Register the business and get a KRA PIN | You | Payment providers and Safaricom require it |
+| Supabase paid plan (about 25 USD a month; check the current price) | You sign up, I set up | Daily backups and no pausing |
+| Pesapal live merchant account and/or Paystack Kenya live account, M-Pesa Till or Paybill | You | Real payments |
+| WhatsApp Business verification and approved message templates | You | Messages to any customer, not 5 test numbers |
+| Own domain and email sending set up on it | You buy, I set up | Receipts and booking emails |
+| Register with the Office of the Data Protection Commissioner as a data controller | You | Kenya Data Protection Act |
+| Terms, privacy notice, cancellation and unclaimed-bag policy reviewed by a lawyer | You | I write drafts; I don't invent legal terms |
+| Trademark search for "Wekabag" | You | Before public launch |
+| Error tracking and uptime alerts | I set up | Know about failures before customers do |
+| Insurance for bags in custody | You | Damage and loss claims |
+
+## 9. Phase 1 milestones
 
 Each milestone ends with: type check, unit tests, database tests against a real Postgres, a production build, and a browser check on phone and desktop. I commit on the `merged` branch and push to `main` only with your yes.
 
@@ -193,7 +211,7 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 | **M0 Foundation** | This document, ASSUMPTIONS.md, one `npm run check` (type check, tests, build), a real test database (Supabase branch or local), nightly backup script and restore test, error logging without personal data | Migrations run cleanly on the test database; restore works; no secrets in the repo or client bundle |
 | **M1 Access and audit** | Roles, permissions, `public.can()`, staff-to-shop assignment, `audit_logs`, owner two-step sign-in | Staff can't open or act on an unassigned shop (tested in the database); every sensitive action leaves an audit row |
 | **M2 Locations and settings** | Location statuses and time zone, holiday hours, `business_settings` read by the database functions, closure with future bookings shows what to resolve | Changing hold minutes or minimum hours changes real behaviour; a closed day can't be booked |
-| **M3 Booking engine** | Idempotency key, price and policy snapshot, one `move_booking` transition guard, `exception` state, concurrency test, minimum duration and quick picks (2 h, 6 h, full day, 24 h, custom) | 20 parallel holds for 1 shelf give exactly 1; a double submit gives 1 booking; every status change goes through the guard |
+| **M3 Booking engine** | Idempotency key, price and policy snapshot, one `move_booking` transition guard, `exception` state, concurrency test, minimum duration and quick picks (2 h, 6 h, full day, 24 h, custom), 7-day longest stay, live shelf alerts | 20 parallel holds for 1 shelf give exactly 1; a double submit gives 1 booking; every status change goes through the guard |
 | **M4 Payments** | Split attempts, payments and refunds (data migrated), pending recheck job, late-payment exception, provider refund if the sandbox supports it (otherwise a recorded manual refund with reference) | Duplicate callbacks change nothing; refunds can't exceed what was paid; sandbox cases pass and are written down |
 | **M5 Customer self-service** | Find my booking by code, cancellation by policy, receipt, clear payment vs booking status | A customer can't see another's booking; codes can't be guessed or used twice |
 | **M6 Custody** | Permanent bag tags, per-bag status, custody events, partial collection, count mismatch at the counter, check-out verification, incidents with private photos | Every stored bag has a unique tag and a full history; a released bag can't be released again; two staff can't release the same bag |

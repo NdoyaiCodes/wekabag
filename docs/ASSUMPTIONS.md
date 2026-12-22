@@ -51,6 +51,11 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F19 | Refunds are their own records: how the money was sent (M-Pesa, Airtel Money, card, cash or the provider) and its reference, never more than the payment, never edited afterwards. Payment attempts (waiting, failed) still sit beside real payments | Default (M4) |
 | F20 | Money that arrives after a hold ended and the shelves were taken puts the booking in "exception" for the owner; once refunded it becomes cancelled | Default (M4) |
 | F21 | Refunds through the payment provider are not built yet: I can only test that with a paid sandbox payment, so for now the owner sends money back by hand and records the reference (D12's fallback) | Shortcut (M4) |
+| F22 | Customer sign-in codes: 6 digits on WhatsApp, valid 10 minutes, used once, 5 wrong tries end a code, at most 3 codes per phone in 15 minutes plus a limit per visitor. Only a keyed hash of the code is stored | Default (M5) |
+| F23 | Customer passwords are optional, at least 10 characters, stored as scrypt hashes; setting or removing one signs out other devices. Password tries are limited per visitor and per phone | Default (M5) |
+| F24 | Find my booking needs both the 8-character code and the phone it was booked with; tries are limited per visitor | Default (M5) |
+| F25 | While WhatsApp is in test mode, sign-in codes reach only the approved test number; on your Mac they are written to the local server log instead | Shortcut (M5) |
+| F26 | Passkeys (fingerprint or face) are not built yet: they need a library and a real phone to test. Password and WhatsApp code work now | Shortcut (M5) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

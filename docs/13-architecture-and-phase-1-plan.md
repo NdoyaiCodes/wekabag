@@ -235,4 +235,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M4 done (2026-12-22, not yet on the live site):** a `refunds` table (method, reference, staff; append-only; never more than the payment, enforced in the database), refunds marked before M4 moved into it, late payments with no room go to `exception`, provider reversals write a refund row, and the owner's refund step asks for how it was sent and the reference. The 15-minute recheck job already existed. Tested in `test/payments.test.mjs` (repeated notices change nothing; refunds can't exceed what was paid). Not done: provider refunds (needs a paid sandbox payment to test) and a separate attempts table.
 
-**Next:** M5, after your approval.
+**M5 done (2026-12-22, not yet on the live site):** optional customer accounts (`customers`, `login_codes`; WhatsApp code then optional password; signed session cookie with a version for "sign out everywhere"), the Account page with bookings for that phone only, details, password, sign out and delete, Find my booking by code and phone, the D2 cancellation fee, booking and payment status shown apart, and a receipt. Tested in `test/customers.test.mjs`. Not done: passkeys.
+
+**Next:** M6, after your approval.

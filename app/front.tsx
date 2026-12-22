@@ -14,6 +14,8 @@ export default async function Front({ className, children }: { className?: strin
         <Link className="logo" href="/"><span className="mark"><Icon name="bag" /></span><span>Wekabag<small>Luggage storage · Kenya</small></span></Link>
         <div className="tools">
           <Link className="link" href="/book">Book</Link>
+          <Link className="link" href="/find">Find my booking</Link>
+          <Link className="link" href="/account">Account</Link>
           <Link className="link" href="/credits" title="No real bookings or payments. Photo and weather credits.">Demo info</Link>
           {staff && <SeeAs current="client" admin={staff.owner} />}
           <ThemeButton />

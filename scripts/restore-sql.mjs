@@ -4,7 +4,7 @@
 import fs from "node:fs";
 
 /** Parents before children, so references always point at a row that is already there. */
-export const tables = ["business_settings", "locations", "location_hour_exceptions", "bag_sizes", "staff", "staff_locations", "message_templates", "bookings", "booking_bags", "payments", "refunds", "messages", "events", "cash_counts", "rate_hits", "audit_logs"];
+export const tables = ["business_settings", "locations", "location_hour_exceptions", "bag_sizes", "staff", "staff_locations", "message_templates", "bookings", "booking_bags", "customers", "payments", "refunds", "messages", "events", "cash_counts", "rate_hits", "audit_logs"];
 const withId = new Set(["locations", "bag_sizes", "message_templates", "booking_bags", "payments", "refunds", "messages", "events", "cash_counts", "audit_logs"]);
 
 export function restoreSql(backup) {

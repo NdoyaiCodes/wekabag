@@ -5,14 +5,14 @@ import { toast } from "../../staff/toast";
 import { cancel } from "./actions";
 
 /** Cancelling cannot be undone, so it takes two taps. */
-export default function Cancel({ token, paid }: { token: string; paid: string }) {
+export default function Cancel({ token, note }: { token: string; note: string }) {
   const [sure, setSure] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   if (!sure) return <button type="button" className="secondary" onClick={() => setSure(true)}>Cancel booking</button>;
   return (
     <div className="actions">
-      <p className="hold" role="status">Cancel this booking? This cannot be undone.{paid && ` Your ${paid} will be sent back.`}</p>
+      <p className="hold" role="status">Cancel this booking? This cannot be undone.{note}</p>
       <button type="button" className="secondary" disabled={pending} onClick={() => start(async () => {
         const result = await cancel(token).catch(() => ({ error: "No connection. Try again." }));
         if (result.error) setError(result.error);

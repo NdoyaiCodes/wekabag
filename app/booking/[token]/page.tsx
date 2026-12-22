@@ -17,8 +17,14 @@ export const metadata = { title: "Your booking: Wekabag" };
 type Booking = {
   code: string; status: string; total: number; drop_at: string; pick_at: string;
   hold_expires_at: string; link_version: number; locations: Opening & { name: string; city: string; landmark: string; directions: string }; booking_bags: { id: number }[];
-  payments: { status: string; amount: number; method: string; provider_ref: string | null }[];
+  payments: { status: string; amount: number; method: string; provider_ref: string | null; paid_at: string | null }[];
+  refunds: { amount: number; method: string; reference: string; created_at: string }[];
 };
+const bookingStates: Record<string, string> = {
+  held: "Waiting for payment", confirmed: "Confirmed", stored: "Bags with us", collected: "Collected",
+  cancelled: "Cancelled", expired: "Hold ended", no_show: "Did not arrive", exception: "We will contact you",
+};
+const ways: Record<string, string> = { mpesa: "M-Pesa", airtel: "Airtel Money", card: "Card", cash: "Cash", location: "At the shop", online: "Online", provider: "By the payment provider" };
 
 export default async function BookingPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -26,7 +32,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   if (!link) notFound();
   const load = async () =>
     (await db<Booking[]>(
-      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,locations(name,city,landmark,directions,opens_at,closes_at,closed_weekdays),booking_bags(id),payments(status,amount,method,provider_ref)`,
+      `bookings?id=eq.${link.id}&select=code,status,total,drop_at,pick_at,hold_expires_at,link_version,locations(name,city,landmark,directions,opens_at,closes_at,closed_weekdays),booking_bags(id),payments(status,amount,method,provider_ref,paid_at),refunds(amount,method,reference,created_at)`,
     ))[0];
   let booking = await load();
   if (!booking || booking.link_version !== link.version) notFound();
@@ -50,10 +56,18 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   const grace = Date.parse(booking.pick_at) + 9e5; // 15 free minutes before the late charge starts
   const checking = owed > 0 && booking.payments.some((p) => p.status === "pending" && p.provider_ref);
 
+  // D2: cancelling in the last hour before drop-off keeps 50 KSh of what was paid
+  const fee = now > Date.parse(booking.drop_at) - 36e5 ? Math.min(50, sum("paid")) : 0;
+  const back = sum("paid") - fee;
+  const cancelNote = back > 0 ? ` ${ksh(back)} will be sent back to you.${fee ? ` ${ksh(fee)} is kept, because it is less than an hour before drop-off.` : ""}` : fee ? ` ${ksh(fee)} is kept, because it is less than an hour before drop-off.` : "";
+  const paidIn = booking.payments.filter((p) => ["paid", "refund_due", "refunded"].includes(p.status));
+  const payment = owed > 0 ? `${ksh(owed)} still to pay` : sum("refund_due") ? `${ksh(sum("refund_due"))} to be sent back` : sum("paid") ? "Paid" : "Nothing paid";
+
   const photo = cityOf(booking.locations.city).photos[sceneFor(hourOf(now))];
   return (
     <Front className="split">
       <h1>Booking <span className="asis">{booking.code}</span></h1>
+      <p className="states"><span>Booking: <strong>{bookingStates[status] ?? status}</strong></span><span>Payment: <strong>{payment}</strong></span></p>
 
       {status === "confirmed" && <p className="notice">Booking confirmed. {sum("paid") ? `${ksh(sum("paid"))} received (test).` : "You can pay now or at the shop."}</p>}
       {status === "stored" && !overdue && <p className="notice">Your bags are safe with us until {dayAndTime(booking.pick_at)}.</p>}
@@ -94,7 +108,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
               <Reveal name="change" label={held ? "Changed your mind?" : "Change this booking"}>
                 <div className="changes">
                   {going && <MoreTime pick={booking.pick_at} change={extend.bind(null, token)} />}
-                  {(held || (status === "confirmed" && now < Date.parse(booking.drop_at))) && <Cancel token={token} paid={sum("paid") ? ksh(sum("paid")) : ""} />}
+                  {(held || (status === "confirmed" && now < Date.parse(booking.drop_at))) && <Cancel token={token} note={cancelNote} />}
                 </div>
               </Reveal>
             </section>
@@ -115,6 +129,16 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
               <li><span>Price</span><strong className="price">{ksh(booking.total)}</strong></li>
             </ul>
           </section>
+          {(paidIn.length > 0 || booking.refunds.length > 0) && (
+            <section className="card receipt">
+              <h2>Receipt</h2>
+              <ul>
+                {paidIn.map((p, i) => <li key={`p${i}`}><span>{p.paid_at ? dayAndTime(p.paid_at) : "Paid"} · {ways[p.method] ?? p.method}</span><strong>{ksh(p.amount)}</strong></li>)}
+                {booking.refunds.map((r, i) => <li key={`r${i}`}><span>Sent back {dayAndTime(r.created_at)} · {ways[r.method] ?? r.method} · ref {r.reference}</span><strong>−{ksh(r.amount)}</strong></li>)}
+              </ul>
+              <p className="muted">Wekabag test mode: no real money. Print this page to keep a copy.</p>
+            </section>
+          )}
           <section className="card">
             <h2>How to find us</h2>
             <p>{booking.locations.directions}</p>

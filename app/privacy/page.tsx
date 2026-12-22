@@ -21,6 +21,8 @@ export default function Privacy() {
       <p>Payment providers (Pesapal, Paystack), WhatsApp (Meta) for messages, Supabase for the database and Netlify for the website. Each handles only what its job needs.</p>
       <h2>How long</h2>
       <p>Contact details: 12 months after you collect. Payment records: 7 years. Incident photos: 12 months after the case is closed.</p>
+      <h2>Your account, if you make one</h2>
+      <p>Your phone number, name if you add it, which type of ID you show at the shop (never its number), and your password stored only as a scrambled hash. Sign-in codes are kept for one day. You can delete your account at any time from the Account page: your account details go at once, while your bookings and payment records stay for the times above.</p>
       <h2>Your rights</h2>
       <p>Under Kenya's Data Protection Act 2019 you can ask to see, correct or delete your data. [Contact details and the Data Protection Commissioner registration number: to be added.]</p>
     </Front>

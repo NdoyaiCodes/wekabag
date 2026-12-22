@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${font.variable} ${support.variable} ${script.variable}${look}`} suppressHydrationWarning>
       <body>
-        <p className="banner">Demo only. No real bookings or payments. <a href="/credits">Photo credits</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
+        <p className="banner">Demo only. No real bookings or payments. <a href="/find">Find my booking</a> · <a href="/account">Account</a> · <a href="/credits">Photo credits</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></p>
         {children}
       </body>
     </html>

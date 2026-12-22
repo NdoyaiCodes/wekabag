@@ -858,3 +858,11 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .picks button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: var(--pane2); color: var(--ink); font-size: 13px; }
 .picks button:disabled { opacity: .45; }
 .summary .live { padding: 10px 12px; border-radius: var(--r2); background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; }
+.account { display: grid; gap: 14px; max-width: 560px; margin: 0 auto; width: 100%; }
+.account .form { display: grid; gap: 10px; }
+.account .form label { display: grid; gap: 4px; }
+.account li { display: grid; gap: 2px; }
+.account li span { color: var(--muted); font-size: 13px; }
+.states { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); }
+.states strong { color: var(--ink); }
+.receipt li strong { font-variant-numeric: tabular-nums; }

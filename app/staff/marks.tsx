@@ -7,13 +7,6 @@ import { readLate } from "./b/[code]/actions";
 import { usePop } from "./pop";
 import { toast } from "./toast";
 
-/** Remembers on this device, for a week, which late pick-ups left the stack. What was marked as read is shared by everyone. */
-export function hush(code: string) {
-  const now = document.cookie.match(/(?:^|; )hushed=([^;]*)/)?.[1].split(".") ?? [];
-  const next = [...now.filter((c) => c && c !== code), code].slice(-60);
-  document.cookie = `hushed=${next.join(".")}; path=/staff; max-age=604800; samesite=lax`;
-}
-
 export function MarkRead({ code, name, read, small }: { code: string; name: string; read: boolean; small?: boolean }) {
   const { refresh } = usePop();
   const router = useRouter();
@@ -25,9 +18,8 @@ export function MarkRead({ code, name, read, small }: { code: string; name: stri
       setBusy(null);
       return toast("Could not save that. Try again.");
     }
-    hush(code); // dealt with from the list, so it must not show up in the stack
     refresh();
-    router.refresh(); // the stack and the bell on the page itself
+    router.refresh(); // the bell on the page itself
   }
   return (
     <button type="button" className={small ? "act markread" : "secondary"} disabled={busy === read} onClick={press} aria-label={small ? `${label}: ${name}` : undefined} title={small ? label : undefined}>

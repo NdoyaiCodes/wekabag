@@ -31,8 +31,6 @@ export async function refundsDue() {
   return db<Booking[]>(`bookings?location_id=eq.${shop.id}&payments.status=eq.refund_due&${SELECT.replace("payments(", "payments!inner(")}&order=drop_at&limit=200`);
 }
 
-/** The late pick-ups this device has taken off the stack. */
-export const hushed = async () => ((await cookies()).get("hushed")?.value ?? "").split(".");
 export const sizes = (shop: number) =>
   db<Size[]>(`bag_sizes?select=id,name,space,hourly_price&location_id=eq.${shop}&order=id`);
 

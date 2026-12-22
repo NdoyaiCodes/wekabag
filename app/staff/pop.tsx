@@ -194,17 +194,15 @@ export default function PopUps({ openView, children }: {
   }, [router, openView, box, inner, opened]);
   useLayoutEffect(() => shown.current(), [view]);
 
-  const open = useCallback((path: string, el: Element | null, pill?: HTMLElement | null) => {
+  const open = useCallback((path: string, el: Element | null) => {
     if (!pops.test(path) || !wide()) return false;
     const loading = load(path);
-    const start = pill ? boxOf(pill) : undefined;
     if (!box.current?.open) {
       setView({ path, content: null });
       // a short wait lets a quick answer arrive first, so the box usually grows already filled
       Promise.race([loading, new Promise((r) => setTimeout(r, 180))]).then(() => {
         if (wanted.current !== path) return;
-        show(el, start);
-        pill?.dispatchEvent(new Event("popped", { bubbles: true }));
+        show(el);
       });
     }
     return true;
@@ -217,9 +215,7 @@ export default function PopUps({ openView, children }: {
     const link = (e.target as Element).closest?.("a");
     if (!link || link.target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || link.origin !== location.origin) return;
     if (link.pathname === pathname) return hide(); // already on that page: just close
-    // a late pick-up opens once: it grows out of its pill and goes back to the bell, where it waits from now on
-    const pill = link.closest<HTMLElement>(".late li");
-    if (open(link.pathname, pill ? document.querySelector('.tools a[href="/staff/alerts"]') : link.closest(".rowlink") ?? link, pill)) {
+    if (open(link.pathname, link.closest(".rowlink") ?? link)) {
       e.preventDefault();
       e.stopPropagation();
     }

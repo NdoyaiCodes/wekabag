@@ -5,13 +5,12 @@ import { cityOf } from "@/lib/cities";
 import { skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { countdown, dayKey, hourOf, hoursText, isOpen, ksh, lastDays, missed, nextDays, nextUp, openHours, overdue, owes, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
+import { countdown, dayKey, hourOf, hoursText, isOpen, lastDays, missed, nextDays, nextUp, openHours, overdue, roomFor, spaceAhead, time, unpaid, weekday } from "@/lib/stats";
 import { weather, type Sky } from "@/lib/weather";
 import Decode from "./decode";
 import { Bars, Gauge } from "./charts";
 import CountUp from "./count-up";
-import { currentShop, hushed, load, moneySince, shops, sumOn } from "./data";
-import LateStack, { type Late } from "./late";
+import { currentShop, load, moneySince, shops, sumOn } from "./data";
 import Feed, { type Event } from "./feed";
 import Hero from "./hero";
 import List from "./list";
@@ -55,24 +54,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const openNow = isOpen(shop, now);
   const arrival = arrivals.filter((b) => !missed(b, now)).sort((a, b) => Date.parse(a.drop_at) - Date.parse(b.drop_at))[0];
   const next = nextUp(open, now);
-  // shortcut: the eight longest overdue, the Overdue list has them all
-  const seen = await hushed();
   const unread = late.filter((b) => !b.late_read_at);
-  const stack = unread.filter((b) => !seen.includes(b.code));
-  const contacts = stack.length
-    ? await db<{ code: string; customer_name: string; phone: string; pick_at: string; message_consent: boolean }[]>(
-        `bookings?code=in.(${stack.slice(0, 8).map((b) => b.code).join(",")})&select=code,customer_name,phone,pick_at,message_consent`,
-      )
-    : [];
-  const reminders: Late[] = stack.flatMap((b) => {
-    const who = contacts.find((c) => c.code === b.code);
-    const owed = owes(b, now);
-    return who ? [{
-      code: b.code, name: who.customer_name, consent: who.message_consent,
-      text: `${countdown(b.pick_at, now)}${owed > 0 ? `, owes ${ksh(owed)}` : ""}`,
-      href: who.message_consent ? `/staff/messages?b=${b.code}` : `tel:${who.phone}`,
-    }] : [];
-  });
 
   const hours = openHours(shop);
   const byHour = hours.map((h) =>
@@ -117,7 +99,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   return (
     <Shell staff={staff} active="today">
       <div className="stage">
-      <LateStack rows={reminders} waiting={unread.length > stack.length} />
+      {unread.length > 0 && <i className="lateflag" hidden />}
       <Hero initial={jar.get("scene")?.value ?? "auto"} still={jar.get("motion")?.value === "off"} hour={deviceHour} sky={jar.get("fx")?.value === "off" ? null : shown} wind={sky?.wind ?? 10} amount={shown === sky?.sky ? sky.amount : 2}
         places={all.map(({ id, city, name }) => ({ id, city, name }))} current={shop.id}>
         <div className="welcome">

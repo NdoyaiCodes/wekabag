@@ -39,12 +39,15 @@ async function checkLogin(email: string, password: string): Promise<string | nul
   return res.ok ? ((await res.json()).user?.id ?? null) : null;
 }
 
+// shortcut: two-step sign-in can be switched off on your Mac only (SKIP_TWO_STEP=1 in .env.local), never on the live site; turn it back on before going live
+const twoStepOff = process.env.NODE_ENV === "development" && process.env.SKIP_TWO_STEP === "1";
+
 /** "in" when signed in, "code" when a two-step code is needed next, null when the email and password don't match staff. */
 export async function signIn(email: string, password: string): Promise<"in" | "code" | null> {
   const userId = await checkLogin(email, password);
   const staff = userId ? await findStaff(userId) : undefined;
   if (!staff) return null; // an account alone is not enough
-  if (staff.totp_secret) {
+  if (staff.totp_secret && !twoStepOff) {
     (await cookies()).set(HALF, makeSession(staff.user_id, halfKey()), { httpOnly: true, secure: true, sameSite: "strict", path: "/staff", maxAge: HALF_MS / 1000 });
     return "code";
   }
@@ -119,5 +122,5 @@ export const currentStaff = cache(async (): Promise<Staff | null> => {
   // the view cookie can only take rights away: staff can never look as the owner
   const asStaff = owner && jar.get(VIEW)?.value === "staff";
   return { user_id: staff.user_id, name: staff.name, role: asStaff ? "staff" : staff.role, owner,
-    shops: owner ? null : staff.staff_locations.map((l) => l.location_id), needsTwoStep: owner && !staff.totp_secret };
+    shops: owner ? null : staff.staff_locations.map((l) => l.location_id), needsTwoStep: owner && !staff.totp_secret && !twoStepOff };
 });

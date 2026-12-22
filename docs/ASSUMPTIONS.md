@@ -58,6 +58,7 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F26 | Passkeys (fingerprint or face) are not built yet: they need a library and a real phone to test. Password and WhatsApp code work now | Shortcut (M5) |
 | F27 | Customers can also continue with Google or Apple; the phone number stays the default and first on the page. A Google or Apple account confirms a phone by WhatsApp code before it shows bookings; if that phone already has an account, the two become one | Decided (2026-12-22) |
 | F28 | Apple sign-in needs the Apple Developer Program (99 USD a year), the one paid service in the project, accepted by you. The buttons stay hidden until the keys are in the settings | Decided (2026-12-22) |
+| F29 | **To do before going live:** two-step sign-in for the owner is switched off on my Mac while you try the app (`SKIP_TWO_STEP=1`, ignored on the live site). Before launch: turn it back on, and ask less often by remembering a trusted device for 30 days or using a passkey | Shortcut (2026-12-22) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

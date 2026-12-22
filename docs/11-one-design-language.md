@@ -54,7 +54,7 @@ The rule behind every choice: **v2 decides what is shown and where; v1 decides h
 |---|---|---|---|
 | Rolling digits | Every number, on load and on change | Kept from v1 | **Change:** roll only when a number changes, so movement means "this just changed" |
 | Pop-ups growing from the pressed button | Yes, contents arrive one by one | Not used on the new screens | **Keep the grow and shrink**, contents appear together (no one-by-one wait) |
-| Ink wipe when changing theme | Yes | Yes (still there) | **Drop:** a short cross-fade |
+| Ink wipe when changing theme | Yes | Yes (still there) | **Keep:** the new colours spill out from the theme button; a plain fade for reduced motion |
 | Decoding text (letters scrambling) | Titles, names, codes | No | **Drop:** slows reading of the most important words |
 | Drawn tick | When money or bags are done | No | **Keep:** clear "done" feedback at the moments that matter |
 | Stacked toasts | Saves and news | Kept for new bookings | **Keep** |
@@ -79,7 +79,8 @@ The rule behind every choice: **v2 decides what is shown and where; v1 decides h
 | Phone bottom bar | Today, Bookings, Walk-in, Scan, Messages | Same | **Keep** |
 | Filters | Tabs on computers, one dropdown on phones | Tabs that scroll sideways | **Keep v1** |
 | Search | Icon that opens with ⌘K | A full search box | **Keep v2**, ⌘K still works |
-| Header | Logo, tabs, icons | Shop picker, search, tabs, switch, clock and weather | **Keep v2** |
+| Header | Logo, tabs, icons | Shop picker, search, tabs, switch, clock and weather | **Change:** the tabs move into a side menu; the top bar keeps a greeting, search, weather, theme and bell |
+| Main menu | Tabs across the top | Tabs across the top | **New: side menu** on staff and owner pages (see section 9) |
 
 ## 7. Behaviour (both agree; all kept)
 
@@ -93,6 +94,19 @@ The rule behind every choice: **v2 decides what is shown and where; v1 decides h
 
 The glass choice and the weather effects switch go, since glass and weather effects go. The motion switch, theme and sky/time-of-day choice (customer photo) stay.
 
+## 9. Side menu (staff and owner pages)
+
+A fixed menu down the left side replaces the tabs across the top, so every page is one click away and the current page is always visible.
+
+- **Top:** the Wekabag logo, then the shop picker (which shop this device works for).
+- **Work** (everyone): Today, Bookings, Walk-in, Scan ticket, Messages (unread count), Alerts (count), Shelf map.
+- **Business** (owner only): All shops, Reports, Team, Settings. Staff see Reports only if allowed, and never takings.
+- **Bottom:** the Client / Staff / Admin switch, then the signed-in person (photo or initials, name, role) with Log out.
+- **Look:** icon plus word on every item; the current page is a filled pill in the accent colour; counts are small round badges; group names are small capital labels.
+- **Collapse:** a button folds the menu to icons only (with names shown on hover), remembered per device. Laptops under 1280px wide start folded.
+- **Keyboard:** ⌘K search still works from anywhere.
+- **Phones:** no side menu; the bottom bar keeps Today, Bookings, Walk-in, Scan and Messages, and a Menu button opens the full list as a sheet from the left.
+
 ## Building order
 
 1. Tokens: colours, corners, fonts and shadows in one place.
@@ -100,4 +114,4 @@ The glass choice and the weather effects switch go, since glass and weather effe
 3. Bring back the kept movements (pop-up grow, digits on change, tick, swipe, fold away).
 4. Customer photo with time of day, and the weather chip.
 5. Rebuild the remaining pages one at a time: ticket page, bookings, booking details, messages, alerts, reports, settings, walk-in, end of day.
-6. Remove the dropped code (glass, sky effects, decoding text, ink wipe, gauge, timeline, script font).
+6. Remove the dropped code (glass, sky effects, decoding text, gauge, timeline, script font).

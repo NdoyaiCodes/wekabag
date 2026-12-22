@@ -41,6 +41,29 @@ export async function signIn(_previous: Step, form: FormData): Promise<Step> {
   redirect("/account");
 }
 
+/** A Google or Apple account confirms a phone with a WhatsApp code, so its bookings can be shown. */
+export async function linkPhone(_previous: Step, form: FormData): Promise<Step> {
+  const me = await currentCustomer();
+  if (!me) redirect("/account");
+  const typed = String(form.get("phone") ?? "");
+  const phone = normalisePhone(typed);
+  if (!phone) return { error: "Enter your phone number, for example 0712 345 678." };
+  const code = String(form.get("code") ?? "").replace(/\D/g, "");
+  if (!code) {
+    if (!(await allow("customer_code", 6, "15 minutes"))) return { error: "Too many codes asked for. Wait 15 minutes." };
+    const fresh = newCode();
+    const started = await db<{ ok?: boolean }>("rpc/start_code", { p_phone: phone, p_hash: codeHash(phone, fresh) });
+    if (!started.ok) return { error: "Too many codes for this number. Wait 15 minutes." };
+    if (!(await sendCode(phone, fresh))) return { error: "We couldn't send a code to that number yet. Sign-in by code is still being set up." };
+    return { phone: typed, sent: true };
+  }
+  if (!(await allow("customer_try", 20, "15 minutes"))) return { error: "Too many tries. Wait 15 minutes.", phone: typed, sent: true };
+  const result = await db<{ id?: string; version?: number; error?: string }>("rpc/link_phone", { p_customer: me.id, p_phone: phone, p_hash: codeHash(phone, code) });
+  if (!result.id) return { phone: typed, sent: result.error === "wrong", error: result.error === "wrong" ? "That code is not right. Check the WhatsApp message." : "That code has ended. Ask for a new one." };
+  await startSession(result.id, result.version!);
+  redirect("/account");
+}
+
 export async function saveDetails(_previous: Step, form: FormData): Promise<Step> {
   const me = await currentCustomer();
   if (!me) redirect("/account");

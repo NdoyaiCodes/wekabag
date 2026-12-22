@@ -9,7 +9,7 @@ const DAYS = 30;
 const mac = (text: string) => createHmac("sha256", env("LINK_SIGNING_KEY")).update(text).digest("base64url");
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export type Customer = { id: string; phone: string; name: string | null; id_type: string | null; has_password: boolean };
+export type Customer = { id: string; phone: string | null; email: string | null; name: string | null; id_type: string | null; has_password: boolean };
 
 /** A 6-digit code; only its signature, tied to the phone, is stored. */
 export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
@@ -40,9 +40,9 @@ export async function currentCustomer(): Promise<Customer | null> {
   if (extra !== undefined || !/^[0-9a-f-]{36}$/.test(id ?? "") || !signature) return null;
   if (!same(mac(`customer-session:${id}.${version}.${expires}`), signature) || Number(expires) * 1000 < Date.now()) return null;
   const [row] = await db<(Omit<Customer, "has_password"> & { password_hash: string | null; session_version: number })[]>(
-    `customers?id=eq.${id}&select=id,phone,name,id_type,password_hash,session_version`);
+    `customers?id=eq.${id}&select=id,phone,email,name,id_type,password_hash,session_version`);
   if (!row || row.session_version !== Number(version)) return null;
-  return { id: row.id, phone: row.phone, name: row.name, id_type: row.id_type, has_password: row.password_hash !== null };
+  return { id: row.id, phone: row.phone, email: row.email, name: row.name, id_type: row.id_type, has_password: row.password_hash !== null };
 }
 
 /** Sends a sign-in code on WhatsApp. Demo rule, as for staff replies: only the approved test number gets a real message. */

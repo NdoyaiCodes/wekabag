@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { deleteAccount, findBooking, saveDetails, savePassword, signIn, type Step } from "./actions";
+import { deleteAccount, findBooking, linkPhone, saveDetails, savePassword, signIn, type Step } from "./actions";
 
-export function SignInForm() {
-  const [state, action, pending] = useActionState(signIn, {} as Step);
+/** Phone first, as the default; Google and Apple below it when they are set up. */
+export function SignInForm({ google, apple, link }: { google?: boolean; apple?: boolean; link?: boolean }) {
+  const [state, action, pending] = useActionState(link ? linkPhone : signIn, {} as Step);
   const [withPassword, setWithPassword] = useState(false);
   if (state.sent) return (
     <form action={action} className="card form" key="code">
@@ -22,7 +23,10 @@ export function SignInForm() {
       {withPassword && <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>}
       {state.error && <p className="error" role="alert">{state.error}</p>}
       <button className="primary" disabled={pending}>{pending ? "Working…" : withPassword ? "Sign in" : "Send me a code on WhatsApp"}</button>
-      <button type="button" className="secondary" onClick={() => setWithPassword(!withPassword)}>{withPassword ? "Use a WhatsApp code instead" : "I have a password"}</button>
+      {!link && <button type="button" className="secondary" onClick={() => setWithPassword(!withPassword)}>{withPassword ? "Use a WhatsApp code instead" : "I have a password"}</button>}
+      {!link && (google || apple) && <p className="muted or">or</p>}
+      {!link && google && <a className="secondary" href="/auth/google/start">Continue with Google</a>}
+      {!link && apple && <a className="secondary" href="/auth/apple/start">Continue with Apple</a>}
     </form>
   );
 }

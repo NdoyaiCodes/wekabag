@@ -60,3 +60,25 @@ test("deleting an account removes the customer and their codes, not their bookin
   assert.equal((await db.query("select count(*)::int n from public.customers where phone = $1", [phone])).rows[0].n, 0);
   assert.ok((await db.query("select count(*)::int n from public.bookings where phone = $1", [phone])).rows[0].n > 0);
 });
+
+test("Google or Apple: same person, same account; confirming a phone joins the account that phone already has", async () => {
+  const oauth = async (p, sub, email) => (await db.query("select public.oauth_customer($1, $2, $3) r", [p, sub, email])).rows[0].r;
+  const first = await oauth("google", "g-1", "a@example.com");
+  assert.equal((await oauth("google", "g-1", "a@example.com")).id, first.id);
+  assert.notEqual((await oauth("apple", "g-1", "")).id, first.id); // Apple's ids are separate
+  // a phone that already has an account: the Google sign-in moves there
+  const p = "+254700000777";
+  await start(p, "h-a"); const byPhone = await use(p, "h-a");
+  await start(p, "h-b");
+  const link = async (id, hash) => (await db.query("select public.link_phone($1, $2, $3) r", [id, p, hash])).rows[0].r;
+  assert.equal((await link(first.id, "h-wrong")).error, "wrong");
+  assert.equal((await link(first.id, "h-b")).id, byPhone.id);
+  assert.equal((await oauth("google", "g-1", "a@example.com")).id, byPhone.id);
+  assert.equal((await db.query("select count(*)::int n from public.customers where id = $1", [first.id])).rows[0].n, 0);
+  // a new phone simply becomes this account's phone
+  const fresh = await oauth("apple", "a-9", "");
+  await start("+254700000888", "h-c");
+  const joined = (await db.query("select public.link_phone($1, '+254700000888', 'h-c') r", [fresh.id])).rows[0].r;
+  assert.equal(joined.id, fresh.id);
+  assert.equal((await db.query("select public.link_phone($1, '+254700000888', 'h-c') r", [fresh.id])).rows[0].r.error, "has_phone");
+});

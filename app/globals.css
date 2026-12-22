@@ -868,3 +868,7 @@ a, button, .card, li, .choice label, .ways label { transition: background-color 
 .showcase { display: grid; gap: 16px; align-content: start; }
 .showcase .sides { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .showcase ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+/* a new online booking somewhere: a lime dot on the bell until Alerts is opened */
+.app:has(.newflag):not(:has(.lateflag)) .icon[href="/staff/alerts"] { position: relative; }
+.app:has(.newflag):not(:has(.lateflag)) .icon[href="/staff/alerts"]::after { content: ""; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 9px; background: var(--lime); box-shadow: 0 0 0 1px var(--hi); }

@@ -7,6 +7,8 @@ import { openView } from "./open";
 import PopUps from "./pop";
 import Toasts from "./toast";
 import Unread from "./unread";
+import NewAlert from "./new-alert";
+import { newBookings } from "./new-bookings";
 import Warning from "./warning";
 import ThemeButton from "../theme-button";
 import SeeAs from "../see-as";
@@ -16,6 +18,11 @@ const quick: [string, string, string, "home" | "ticket" | "plus" | "bag" | "chat
   ["today", "/staff", "Today", "home"], ["bookings", "/staff/bookings", "Bookings", "bag"],
   ["walkin", "/staff/walk-in", "Walk-in", "plus"], ["ticket", "/staff/ticket", "Scan", "ticket"], ["messages", "/staff/messages", "Messages", "chat"],
 ];
+
+/** Never holds up or breaks the page around it. */
+async function Fresh({ onAlerts }: { onAlerts: boolean }) {
+  return <NewAlert first={await newBookings().catch(() => [])} onAlerts={onAlerts} />;
+}
 
 export default function Shell({ staff, active, children }: { staff: Staff; active?: string; children: React.ReactNode }) {
   return (
@@ -40,6 +47,7 @@ export default function Shell({ staff, active, children }: { staff: Staff; activ
       </header>
       <ViewTransition enter="page" exit="page" default="none">{children}</ViewTransition>
       <Suspense><Warning /></Suspense>
+      <Suspense><Fresh onAlerts={active === "alerts"} /></Suspense>
       <Toasts />
       <nav className="dock" aria-label="Quick actions">
         {quick.map(([key, href, label, icon]) => (

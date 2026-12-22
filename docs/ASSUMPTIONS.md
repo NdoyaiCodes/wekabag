@@ -41,6 +41,9 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F9 | Staff may: take payment, check in, check out, cancel, mark no-show (and undo), give more time, take walk-ins, count cash, at their own shops only. Everything else (refunds, shop settings, prices, shelves, adding shops, the team, message wording) is owners only. The list lives in `public.can()` | Default (M1) |
 | F10 | The WhatsApp desk is shared by the whole team, so staff can read any conversation, even about another shop's booking | Default (M1): one small business, one phone number |
 | F11 | Owners must use two-step sign-in (authenticator app). A lost phone is reset by clearing `totp_secret` on their row in the Supabase table editor; their next sign-in sets it up again | Default (M1) |
+| F12 | Booking rules for the whole business, changed by the owner on Settings → Shop: hold 10 minutes, shortest stay 1 hour, longest stay 7 days (D3), bookings up to 90 days ahead | Default (M2) |
+| F13 | Shop statuses: draft, open, temporarily unavailable (takes no new bookings, keeps the ones it has) and closed for good (every booking still to come is listed to sort out). Closing for good is only offered once a shop is paused | Default (M2) |
+| F14 | A holiday or special-hours day replaces the weekly hours for that date. Bookings it no longer fits are listed for the owner to call; nothing is cancelled automatically | Default (M2) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

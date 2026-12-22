@@ -229,4 +229,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M1 done (2026-12-22, not yet on the live site):** staff work only at the shops the owner ticks for them on the Team tab; every list, search and booking page follows that, and the database refuses any staff action at another shop. What staff may do is one list in `public.can()` (ASSUMPTIONS F9). Refunds, cancellations, no-shows, counter payments, cash counts, shop settings, team changes and message wording each leave a row in `audit_logs` with the state before and after, and no names or phone numbers. That table can't be changed or emptied, even by the server. Owners turn on two-step sign-in (an authenticator app) before they can use the dashboard. Tested on the throwaway database in `test/access.test.mjs`.
 
-**Next:** M2, after your approval.
+**M2 done (2026-12-22, not yet on the live site):** the booking rules read `business_settings` (hold minutes, shortest and longest stay, how far ahead), which the owner changes on Settings → Shop. Holidays and special hours per shop replace the weekly hours for that day, through one `open_at()` check used by new bookings and by more time. Shops can be paused or closed for good, and Settings → Shop lists every booking still to come that the hours or status no longer fit. Each shop has a time zone the booking rules use (screens still show Nairobi time). Tested in `test/settings.test.mjs`.
+
+**Next:** M3, after your approval.

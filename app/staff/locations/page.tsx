@@ -13,7 +13,7 @@ import Shell from "../shell";
 import { setShopStatus } from "./actions";
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const states = { draft: ["Draft", "warn"], open: ["Open for bookings", "ok"], closed: ["Closed to bookings", "done"] } as const;
+const states = { draft: ["Draft", "warn"], open: ["Open for bookings", "ok"], closed: ["Temporarily unavailable", "done"], inactive: ["Closed for good", "done"] } as const;
 export const metadata = { title: "Shops: Wekabag", robots: { index: false } };
 type Use = ReturnType<typeof shelfUse>;
 
@@ -81,7 +81,9 @@ function Place({ shop, sky, use, here, owner }: { use: Use; shop: Shop; sky?: We
             </form>
           ))}
           {owner && shop.status !== "open" && <form action={setShopStatus.bind(null, shop.id, "open")}><button className="btn main sm">Open for bookings</button></form>}
-          {owner && shop.status === "open" && <form action={setShopStatus.bind(null, shop.id, "closed")}><button className="btn ghost sm">Close to bookings</button></form>}
+          {owner && shop.status === "open" && <form action={setShopStatus.bind(null, shop.id, "closed")}><button className="btn ghost sm">Pause bookings</button></form>}
+          {/* only from paused, so one slip can't close a shop for good */}
+          {owner && shop.status === "closed" && <form action={setShopStatus.bind(null, shop.id, "inactive")}><button className="btn ghost sm">Close for good</button></form>}
         </div>
       </div>
       <Reveal name="place" label="How to find it">

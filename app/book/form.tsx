@@ -22,8 +22,8 @@ const clock = (local: string) => local.slice(11, 16);
 export type Photo = { file: string; grade: string; scene: string };
 export type Sky = { degrees: number; label: string; estimate: boolean };
 
-export default function BookingForm({ sizes: all, shops, first, photos, skies }: {
-  sizes: BagSize[]; shops: Shop[]; first: number; photos: Record<string, Photo>; skies: Record<number, Sky>;
+export default function BookingForm({ sizes: all, shops, first, photos, skies, longest }: {
+  sizes: BagSize[]; shops: Shop[]; first: number; photos: Record<string, Photo>; skies: Record<number, Sky>; longest: number;
 }) {
   const [shared, setShared] = useState(false);
   const [at, setAt] = useState(first);
@@ -120,7 +120,7 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies }:
         </fieldset>
 
         <fieldset>
-          <legend><i>02</i>When<span className="r">Kept for up to 30 days</span></legend>
+          <legend><i>02</i>When<span className="r">Kept for up to {longest === 1 ? "1 day" : `${longest} days`}</span></legend>
           <div className="cells">
             <label>Drop-off<input type="datetime-local" required value={drop} onChange={(e) => setDrop(e.target.value)} /></label>
             <label>Pick-up<input type="datetime-local" required value={pick} min={drop} onChange={(e) => setPick(e.target.value)} /></label>

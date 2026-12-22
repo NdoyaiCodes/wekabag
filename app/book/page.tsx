@@ -9,12 +9,13 @@ export const metadata = { title: "Book: Wekabag" };
 
 export default async function Book({ searchParams }: { searchParams: Promise<{ city?: string; shop?: string }> }) {
   const { city, shop } = await searchParams;
-  const [sizes, shops, stored] = await Promise.all([
+  const [sizes, shops, stored, [rules]] = await Promise.all([
     db<BagSize[]>("bag_sizes?select=id,name,hourly_price,shelves,location_id&shelves=gt.0&order=id"),
     db<Omit<Shop, "free">[]>("locations?select=id,name,city,address,landmark,directions,lat,lng,total_space,day_hours,opens_at,closes_at,closed_weekdays&status=eq.open&order=id"),
     // only how much room is taken in each shop: nothing about who
     // shortcut: at most 1000 stored bookings across all shops, count in the database past that
     db<{ location_id: number; booking_bags: { id: number }[] }[]>("bookings?status=eq.stored&select=location_id,booking_bags(id)&limit=1000"),
+    db<{ max_stay_days: number }[]>("business_settings?select=max_stay_days"),
   ]);
   if (!shops.length) return <Front className="bookpage"><p className="empty">Booking opens soon. No shop is taking bags yet.</p></Front>;
   const used = (id: number) => stored.filter((b) => b.location_id === id).reduce((n, b) => n + b.booking_bags.length, 0); // one bag, one shelf
@@ -26,7 +27,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ c
   const skies: Record<number, Sky> = Object.fromEntries([...(await weather(shops).catch(() => new Map()))].map(([id, w]) => [id, { degrees: w.degrees, label: w.label, estimate: !w.measured }]));
   return (
     <Front className="bookpage">
-      <BookingForm sizes={sizes} shops={withRoom} first={first.id} photos={photos} skies={skies} />
+      <BookingForm sizes={sizes} shops={withRoom} first={first.id} photos={photos} skies={skies} longest={rules.max_stay_days} />
     </Front>
   );
 }

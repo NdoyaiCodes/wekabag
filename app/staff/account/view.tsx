@@ -1,31 +1,39 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { branchOf, type Facts } from "@/lib/chat";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { hoursText, ksh } from "@/lib/stats";
+import { dayKey, hoursText, ksh } from "@/lib/stats";
 import { logout } from "../actions";
 import { currentShop, everyShop, sizes, templates } from "../data";
 import Choice from "../looks";
 import { NotifyButton } from "../notice";
-import { saveName, savePassword, saveShop, setActive, setShops, signOutEverywhere } from "./actions";
+import { removeDay, saveDay, saveName, savePassword, saveRules, saveShop, setActive, setShops, signOutEverywhere } from "./actions";
 import Save from "./save";
 import Tabs from "./tabs";
 import SeeAs from "../../see-as";
 import Templates from "./templates";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+type Rules = { hold_minutes: number; min_hours: number; max_stay_days: number; max_advance_days: number };
+type Day = { day: string; closed: boolean; opens_at: string | null; closes_at: string | null; note: string };
+type Conflict = { code: string; customer_name: string; phone: string; drop_at: string; pick_at: string; status: string };
+const dateOf = (at: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Nairobi" }).format(new Date(at));
 const onOff: [string, string][] = [["on", "On"], ["off", "Off"]];
 
 export default async function SettingsView() {
   const staff = await requireStaff();
   const owner = staff.role === "owner";
   const [jar, shop] = await Promise.all([cookies(), currentShop()]);
-  const [bags, messages, team, places] = await Promise.all([
+  const [bags, messages, team, places, [rules], days, conflicts] = await Promise.all([
     sizes(shop.id),
     templates(),
     owner ? db<{ user_id: string; name: string; role: string; active: boolean; staff_locations: { location_id: number }[] }[]>(
       "staff?select=user_id,name,role,active,staff_locations(location_id)&order=role,name") : [],
     owner ? everyShop() : [],
+    db<Rules[]>("business_settings?select=hold_minutes,min_hours,max_stay_days,max_advance_days"),
+    db<Day[]>(`location_hour_exceptions?location_id=eq.${shop.id}&day=gte.${dayKey(Date.now())}&select=day,closed,opens_at,closes_at,note&order=day`),
+    owner ? db<Conflict[]>("rpc/closure_conflicts", { p_location: shop.id }) : [],
   ]);
   const onOrOff = (name: string) => (jar.get(name)?.value === "off" ? "off" : "on");
   const example: Facts = {
@@ -62,7 +70,68 @@ export default async function SettingsView() {
     </>
   );
 
+  const dayText = (d: Day) => `${dateOf(d.day)}: ${d.closed ? "closed" : `open ${d.opens_at!.slice(0, 5)} to ${d.closes_at!.slice(0, 5)}`}${d.note ? ` (${d.note})` : ""}`;
+  const special = (
+    <div className="card">
+      <h2>Holidays and special hours, {shop.name}</h2>
+      {days.length ? (
+        <ul>
+          {days.map((d) => (
+            <li key={d.day}>
+              <span>{dayText(d)}</span>
+              {owner && (
+                <Save action={removeDay} label="Remove" quiet className="mini"><input type="hidden" name="day" value={d.day} /></Save>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted">None coming up. The weekly hours apply every day.</p>}
+      {owner && (
+        <Save action={saveDay} label="Add day" quiet clear>
+          <input type="hidden" name="shop" value={shop.id} />
+          <div className="two">
+            <label>Date<input name="day" type="date" required min={dayKey(Date.now())} /></label>
+            <label>That day<select name="kind" defaultValue="closed"><option value="closed">Closed all day</option><option value="hours">Open at other hours</option></select></label>
+          </div>
+          <div className="two">
+            <label>Opens<input name="opens" type="time" /></label>
+            <label>Closes<input name="closes" type="time" /></label>
+          </div>
+          <label>Note, for staff<input name="note" maxLength={80} placeholder="Jamhuri Day" /></label>
+          <p className="muted">Customers can&apos;t book drop-offs or pick-ups outside these hours. Times are only needed for other hours.</p>
+        </Save>
+      )}
+    </div>
+  );
+  const sortOut = conflicts.length > 0 && (
+    <div className="card sortout">
+      <h2>Bookings to sort out ({conflicts.length})</h2>
+      <p className="muted">These come or go when {shop.name} is now closed. Call each customer, then give more time, move or cancel the booking.</p>
+      <ul>
+        {conflicts.map((c) => (
+          <li key={c.code}><span><Link href={`/staff/b/${c.code}`}><strong>{c.customer_name}</strong></Link><span className="muted">{c.code} · {c.status === "stored" ? "bags here" : "coming"} · pick-up {dateOf(c.pick_at)}</span></span><a href={`tel:${c.phone}`}>{c.phone}</a></li>
+        ))}
+      </ul>
+    </div>
+  );
+  const rulesCard = owner && (
+    <Save action={saveRules} label="Save booking rules" className="wideform">
+      <div className="card">
+        <h2>Booking rules, every shop</h2>
+        <div className="two">
+          <label>Hold shelves while paying, minutes<input name="hold" type="number" inputMode="numeric" min={5} max={60} required defaultValue={rules.hold_minutes} /></label>
+          <label>Shortest stay, hours<input name="min" type="number" inputMode="numeric" min={1} max={24} required defaultValue={rules.min_hours} /></label>
+          <label>Longest stay, days<input name="stay" type="number" inputMode="numeric" min={1} max={30} required defaultValue={rules.max_stay_days} /></label>
+          <label>Book up to, days ahead<input name="ahead" type="number" inputMode="numeric" min={1} max={365} required defaultValue={rules.max_advance_days} /></label>
+        </div>
+        <p className="muted">New bookings follow these at once. Bookings already made keep their times.</p>
+      </div>
+    </Save>
+  );
+
   const shopTab = owner ? (
+    <>
+    {sortOut}
     <Save action={saveShop} label={`Save ${shop.name}`} className="wideform" key={shop.id}>
       <input type="hidden" name="shop" value={shop.id} />
       <div className="card">
@@ -92,7 +161,11 @@ export default async function SettingsView() {
         <label>Daily takings goal, KSh<input name="goal" type="number" inputMode="numeric" min={1} max={10000000} required defaultValue={shop.daily_goal ?? ""} /></label>
       </div>
     </Save>
+    {special}
+    {rulesCard}
+    </>
   ) : (
+    <>
     <div className="card">
       <h2>{shop.name}</h2>
       <ul>
@@ -102,6 +175,8 @@ export default async function SettingsView() {
       </ul>
       <p className="muted">Only the owner can change these.</p>
     </div>
+    {special}
+    </>
   );
 
   const look = (

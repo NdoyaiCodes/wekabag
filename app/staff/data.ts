@@ -15,7 +15,7 @@ export type Size = { id: number; name: string; space: number; shelves: number; h
 
 export type Shop = {
   id: number; city: string; name: string; address: string; landmark: string; directions: string; lat: number; lng: number;
-  total_space: number; daily_goal: number | null; day_hours: number; status: "draft" | "open" | "closed";
+  total_space: number; daily_goal: number | null; day_hours: number; status: "draft" | "open" | "closed" | "inactive";
 } & Opening;
 
 /** Every shop, for names and addresses only. Lists and counters use shops(). */

@@ -122,3 +122,43 @@ export async function setShops(_previous: Saved, form: FormData): Promise<Saved>
   const done = await db<boolean>("rpc/set_staff_shops", { p_by: staff.user_id, p_staff: id, p_locations: shops });
   return done ? saved("Shops saved.") : { error: "Only staff can be given shops. Owners work at every shop." };
 }
+
+const whole = (form: FormData, name: string) => { const n = Number(form.get(name)); return Number.isInteger(n) ? n : NaN; };
+
+/** Booking rules for the whole business: hold, shortest and longest stay, how far ahead. */
+export async function saveRules(_previous: Saved, form: FormData): Promise<Saved> {
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
+  const result = await db<{ error?: string }>("rpc/save_settings", {
+    p_staff: staff.user_id, p_hold: whole(form, "hold"), p_min_hours: whole(form, "min"), p_max_stay: whole(form, "stay"), p_advance: whole(form, "ahead"),
+  });
+  return result.error ? { error: "Use whole numbers: hold 5 to 60 minutes, shortest stay 1 to 24 hours, longest stay 1 to 30 days, 1 to 365 days ahead." } : saved("Booking rules saved.");
+}
+
+/** A holiday or a day with other hours, for the shop on screen. */
+export async function saveDay(_previous: Saved, form: FormData): Promise<Saved> {
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
+  const shop = await currentShop();
+  if (Number(form.get("shop")) !== shop.id) return { error: "You are now viewing a different shop. Close Settings and open it again." };
+  const day = String(form.get("day") ?? "");
+  const closed = form.get("kind") !== "hours";
+  const time = (name: string) => { const t = String(form.get(name) ?? ""); return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null; };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Choose a date." };
+  const result = await db<{ error?: string }>("rpc/save_day", {
+    p_staff: staff.user_id, p_location: shop.id, p_day: day, p_closed: closed,
+    p_opens: closed ? null : time("opens"), p_closes: closed ? null : time("closes"), p_note: String(form.get("note") ?? "").trim().slice(0, 80),
+  });
+  if (result.error === "day") return { error: "Choose today or a later date." };
+  if (result.error) return { error: "Choose an opening time before the closing time." };
+  return saved("Day saved.");
+}
+
+export async function removeDay(_previous: Saved, form: FormData): Promise<Saved> {
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
+  const day = String(form.get("day") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "That day was not found." };
+  await db("rpc/remove_day", { p_staff: staff.user_id, p_location: (await currentShop()).id, p_day: day });
+  return saved("Back to normal hours.");
+}

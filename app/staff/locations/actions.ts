@@ -40,10 +40,10 @@ export async function addShop(_previous: Added, form: FormData): Promise<Added> 
 }
 
 /** Opens a draft for bookings, or closes a shop to new bookings. Past bookings always stay. */
-export async function setShopStatus(id: number, status: "open" | "closed") {
+export async function setShopStatus(id: number, status: "open" | "closed" | "inactive") {
   const staff = await requireStaff();
   if (staff.role !== "owner") return;
-  if (!Number.isInteger(id) || (status !== "open" && status !== "closed")) return;
+  if (!Number.isInteger(id) || !["open", "closed", "inactive"].includes(status)) return;
   await db("rpc/set_shop_status", { p_staff: staff.user_id, p_location: id, p_status: status });
   revalidatePath("/staff", "layout");
   revalidatePath("/book");

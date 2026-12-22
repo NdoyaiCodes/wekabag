@@ -142,10 +142,13 @@ Money stays in whole shillings (`integer`), which is exact; KES prices have no c
 - Add: TOTP two-step sign-in for owners (Supabase Auth MFA), and permission keys instead of role checks: `await need(staff, "booking.check_in", locationId)` in server code, and `public.can()` inside the database function.
 - Staff cannot change their own role, and an owner cannot remove the last owner.
 
-**Customers (Phase 1: no passwords)**
+**Customers (D6)**
 - Guest checkout stays. The booking link is signed and versioned, so it can't be guessed and can be revoked.
-- New "Find my booking": the customer enters their phone number, gets a 6-digit code by WhatsApp (SMS or email as fallback), and sees their bookings. Codes expire in 10 minutes, are rate-limited and are stored only as a hash.
-- Full customer accounts with saved profiles wait until there is a reason for them. That is decision D6 in ASSUMPTIONS.md.
+- Optional account. First sign-in: phone number plus a 6-digit code by WhatsApp (SMS or email as fallback). Codes expire in 10 minutes, are rate-limited and stored only as a hash.
+- After that the customer can add a password, a passkey (fingerprint or face on their phone, using the WebAuthn standard), or both. A passkey never leaves their phone; Wekabag stores only its public key.
+- The account keeps name, phone, booking history and which ID type they used, never the ID number. The customer can update it or delete it.
+- Customers and staff use separate session cookies, so a customer account can never open staff pages.
+- Which library handles passkeys is checked in M5; I won't write my own cryptography.
 
 ## 6. How the important rules are enforced
 
@@ -187,7 +190,9 @@ Money stays in whole shillings (`integer`), which is exact; KES prices have no c
 
 ## 8. Going live (D1: real business)
 
-Wekabag is going live, so some free-plan limits no longer fit. These run alongside the milestones; most need you, not code.
+Wekabag is built as a real business, but runs on test accounts until the client approves. Every outside service gets a place in the settings and environment variables (`.env.example` lists them all with placeholder values), so going live means swapping test keys for live ones, not changing code. Legal pages are written as drafts and clearly marked until a lawyer approves them.
+
+These steps wait for the client's approval; most need the client, not code.
 
 | Step | Who | Why |
 |---|---|---|
@@ -208,12 +213,12 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 | Milestone | Builds | Done when |
 |---|---|---|
-| **M0 Foundation** | This document, ASSUMPTIONS.md, one `npm run check` (type check, tests, build), a real test database (Supabase branch or local), nightly backup script and restore test, error logging without personal data | Migrations run cleanly on the test database; restore works; no secrets in the repo or client bundle |
+| **M0 Foundation** | This document, ASSUMPTIONS.md, `.env.example` with a placeholder for every live and test service, draft legal pages marked DRAFT, one `npm run check` (type check, tests, build), a real test database (Supabase branch or local), nightly backup script and restore test, error logging without personal data | Migrations run cleanly on the test database; restore works; no secrets in the repo or client bundle |
 | **M1 Access and audit** | Roles, permissions, `public.can()`, staff-to-shop assignment, `audit_logs`, owner two-step sign-in | Staff can't open or act on an unassigned shop (tested in the database); every sensitive action leaves an audit row |
 | **M2 Locations and settings** | Location statuses and time zone, holiday hours, `business_settings` read by the database functions, closure with future bookings shows what to resolve | Changing hold minutes or minimum hours changes real behaviour; a closed day can't be booked |
-| **M3 Booking engine** | Idempotency key, price and policy snapshot, one `move_booking` transition guard, `exception` state, concurrency test, minimum duration and quick picks (2 h, 6 h, full day, 24 h, custom), 7-day longest stay, live shelf alerts | 20 parallel holds for 1 shelf give exactly 1; a double submit gives 1 booking; every status change goes through the guard |
+| **M3 Booking engine** | Idempotency key, price and policy snapshot, one `move_booking` transition guard, `exception` state, concurrency test, minimum duration and quick picks (2 h, 6 h, until closing, 24 h, custom), 7-day longest stay, every started hour charged with no daily cap (D5), live shelf alerts | 20 parallel holds for 1 shelf give exactly 1; a double submit gives 1 booking; every status change goes through the guard |
 | **M4 Payments** | Split attempts, payments and refunds (data migrated), pending recheck job, late-payment exception, provider refund if the sandbox supports it (otherwise a recorded manual refund with reference) | Duplicate callbacks change nothing; refunds can't exceed what was paid; sandbox cases pass and are written down |
-| **M5 Customer self-service** | Find my booking by code, cancellation by policy, receipt, clear payment vs booking status | A customer can't see another's booking; codes can't be guessed or used twice |
+| **M5 Customer self-service** | Optional account (phone code, then password and/or passkey), find my booking by code, cancellation by policy, receipt, clear payment vs booking status | A customer can't see another's booking; codes can't be guessed or used twice |
 | **M6 Custody** | Permanent bag tags, per-bag status, custody events, partial collection, count mismatch at the counter, check-out verification, incidents with private photos | Every stored bag has a unique tag and a full history; a released bag can't be released again; two staff can't release the same bag |
 | **M7 Admin and finance** | Refund workflow with confirmation, metric definitions page, notification log with retries, customer records and privacy deletion, exception queue | The owner can run the shop with no database edits; each metric has a written formula |
 | **M8 QA and pilot** | End-to-end tests of the main journeys, accessibility pass, phone layouts, backup restore drill, pilot checklist | The spec's section 14 checks pass |

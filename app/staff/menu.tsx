@@ -48,6 +48,7 @@ export default function SideMenu({ staff, active }: { staff: Staff; active?: str
     ["messages", "/staff/messages", "Messages", "chat"],
     ["alerts", "/staff/alerts", "Alerts", "bell"],
     ["shelf", "/staff/shop", "Shelf map", "map"],
+    ["incidents", "/staff/incidents", "Incidents", "flag"],
   ];
   const business: Item[] = owner
     ? [["overview", "/staff", "All shops", "grid"], ["shops", "/staff/locations", "Shops", "pin"], ["reports", "/staff/reports", "Reports", "chart"], ["team", "/staff/account#Team", "Team", "team"], ["settings", "/staff/account", "Settings", "gear"]]

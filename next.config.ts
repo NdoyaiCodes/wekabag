@@ -10,6 +10,8 @@ const headers = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // up to 3 incident photos, each shrunk on the phone first; the server still refuses anything over 1 MB each
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   headers: async () => [{ source: "/:path*", headers }],
 };
 

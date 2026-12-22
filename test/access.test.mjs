@@ -32,7 +32,7 @@ const refused = (sql, params) => assert.rejects(db.query(sql, params), /not allo
 test("staff can act at their own shop and not at another", async () => {
   await db.query("select public.take_payment($1, $2, 0)", [atA, joy]);
   await refused("select public.take_payment($1, $2, 0)", [atB, joy]);
-  await refused("select public.check_out($1, $2)", [atB, joy]);
+  await refused("select public.release_bags($1, $2, array[1]::bigint[], 'ticket_qr', null)", [atB, joy]);
   await refused("select public.count_cash($1, $2, 0)", [b, joy]);
   await refused(`select public.hold_from('walk_in', $1, now(), now() + interval '2 hours', '{}', 'W', '+254000000001', null, false, $2)`, [b, joy]);
 });

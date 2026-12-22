@@ -20,6 +20,12 @@ const problems: Record<string, string> = {
   cannot_change: "This booking can't be changed any more.",
   too_soon: "Give them 30 minutes after their drop-off time first.",
   not_stored: "These bags are not in storage.",
+  count_more: "More bags arrived than were booked. Make a walk-in booking for the extra bags first, then check both in.",
+  count_fewer: "Fewer bags arrived than were booked. Check in only when every bag is here, or ask the owner to change the booking.",
+  count: "Count the bags the customer handed over and enter the number.",
+  verify: "Say how you checked the customer: their ticket QR code, or their ID.",
+  no_bags: "Tick at least one bag to hand over.",
+  already_released: "One of those bags was already handed over. Refresh and check again.",
 };
 
 export async function counter(code: string, _previous: string, form: FormData): Promise<string> {
@@ -42,9 +48,14 @@ export async function counter(code: string, _previous: string, form: FormData): 
     const shelves = Object.fromEntries(
       [...form.entries()].filter(([name, value]) => /^shelf-\d+$/.test(name) && /^\d{1,5}$/.test(String(value))).map(([name, value]) => [name.slice(6), Number(value)]),
     );
-    result = await db("rpc/check_in", { ...who, p_tags: tags, p_shelves: shelves });
+    const count = String(form.get("count") ?? "");
+    if (!/^\d{1,2}$/.test(count)) return problems.count;
+    result = await db("rpc/check_in", { ...who, p_tags: tags, p_shelves: shelves, p_count: Number(count) });
   } else if (step === "out") {
-    result = await db("rpc/check_out", who);
+    // only whole numbers reach the database; it checks each bag is this booking's and still with us
+    const bags = [...form.entries()].filter(([name, value]) => name === "bag" && /^\d{1,12}$/.test(String(value))).map(([, value]) => Number(value));
+    const verified = String(form.get("verified") ?? "");
+    result = await db("rpc/release_bags", { ...who, p_bags: bags, p_verified: verified, p_note: String(form.get("note") ?? "").slice(0, 300) });
   } else if (step === "cancel") {
     result = await db("rpc/cancel_booking", who);
   } else if (step === "away") {

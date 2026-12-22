@@ -59,6 +59,11 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F27 | Customers can also continue with Google or Apple; the phone number stays the default and first on the page. A Google or Apple account confirms a phone by WhatsApp code before it shows bookings; if that phone already has an account, the two become one | Decided (2026-12-22) |
 | F28 | Apple sign-in needs the Apple Developer Program (99 USD a year), the one paid service in the project, accepted by you. The buttons stay hidden until the keys are in the settings | Decided (2026-12-22) |
 | F29 | **To do before going live:** two-step sign-in for the owner is switched off on my Mac while you try the app (`SKIP_TWO_STEP=1`, ignored on the live site). Before launch: turn it back on, and ask less often by remembering a trusted device for 30 days or using a passkey | Shortcut (2026-12-22) |
+| F30 | Each bag has its own status (expected, in our care, handed back) and an unchangeable custody history. A tag is unique among bags in a shop's care and never changes once the bag is in; a bag that was ever in our care is never deleted | Default (M6) |
+| F31 | At check-in staff type how many bags they counted; it must match the booking. More bags: make a walk-in booking for the extras. Fewer: wait, or the owner changes the booking. Every mismatch is recorded | Default (M6) |
+| F32 | Bags can be handed back some at a time. Each hand-over records how the customer was checked (ticket QR or ID) and an optional note; the booking ends with the last bag | Default (M6) |
+| F33 | Staff report incidents at their own shops (9 categories, 4 severities); only the owner assigns, resolves or closes, and resolving needs a note. Up to 5 private photos each, shrunk on the phone, checked by their real file type, at most 1 MB, shown only to signed-in staff of that shop | Default (M6) |
+| F34 | Not built yet: an instant alert to the owner for critical incidents (they show first, in red, on the Incidents page), and freeing a shelf as soon as some bags of a booking leave (it frees when the last bag goes) | Shortcut (M6) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

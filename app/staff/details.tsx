@@ -18,7 +18,7 @@ type Booking = {
   id: string; code: string; status: string; customer_name: string; phone: string; message_consent: boolean;
   drop_at: string; pick_at: string; total: number; hold_expires_at: string; link_version: number; late_read_at: string | null;
   payments: { status: string; amount: number }[];
-  booking_bags: { id: number; tag: string | null; bag_size_id: number; condition_note: string | null; bag_sizes: { name: string } }[];
+  booking_bags: { id: number; tag: string | null; status: string; bag_size_id: number; condition_note: string | null; bag_sizes: { name: string } }[];
   location_id: number; locations: { name: string; city: string };
   events: { action: string; created_at: string }[];
 };
@@ -31,7 +31,7 @@ export default async function Details({ code }: { code: string }) {
   const staff = await requireStaff();
   if (!/^[0-9A-F]{8}$/.test(code)) return null;
   const [booking] = await db<Booking[]>(
-    `bookings?code=eq.${code}&select=id,location_id,code,status,customer_name,phone,message_consent,drop_at,pick_at,total,hold_expires_at,link_version,late_read_at,payments(status,amount),locations(name,city),booking_bags(id,tag,bag_size_id,condition_note,bag_sizes(name)),events(action,created_at)`,
+    `bookings?code=eq.${code}&select=id,location_id,code,status,customer_name,phone,message_consent,drop_at,pick_at,total,hold_expires_at,link_version,late_read_at,payments(status,amount),locations(name,city),booking_bags(id,tag,status,bag_size_id,condition_note,bag_sizes(name)),events(action,created_at)`,
   );
   if (!booking || !worksAt(staff, booking.location_id)) return null; // another shop's booking is as good as missing
   const { owed, late } = await db<{ owed: number; late: number }>("rpc/booking_owed", { p_booking: booking.id });
@@ -83,7 +83,7 @@ export default async function Details({ code }: { code: string }) {
         <li><span>Pick-up</span><strong><CountUp value={when(booking.pick_at)} /></strong></li>
         {late > 0 && <li><span>Late charge</span><strong className="error">KSh <CountUp value={late} /></strong></li>}
         {booking.booking_bags.map((bag, i) => (
-          <li key={bag.id}><span><CountUp value={`Bag ${i + 1}: ${bag.bag_sizes.name}`} /></span><strong>{bag.tag && <CountUp value={`Tag ${bag.tag}`} />}</strong></li>
+          <li key={bag.id}><span><CountUp value={`Bag ${i + 1}: ${bag.bag_sizes.name}`} /></span><strong>{bag.tag && <CountUp value={`Tag ${bag.tag}${bag.status === "released" && booking.status === "stored" ? ", handed back" : ""}`} />}</strong></li>
         ))}
       </ul>
       </div>
@@ -110,6 +110,10 @@ export default async function Details({ code }: { code: string }) {
         </>
       ) : booking.status === "confirmed" ? (
         <Step code={code} step="in" label="Check bags in">
+          <label>How many bags did the customer hand over?
+            <input name="count" type="number" inputMode="numeric" min={0} max={99} required autoComplete="off" aria-describedby="count-help" />
+          </label>
+          <p className="muted" id="count-help">Count them yourself. It must match the booking.</p>
           <p className="muted">These are the next free tags. Change them if you use others.</p>
           {booking.booking_bags.map((bag, i) => (
             <label key={bag.id}>
@@ -127,8 +131,21 @@ export default async function Details({ code }: { code: string }) {
       ) : booking.status === "stored" ? (
         <>
           {fresh && booking.message_consent && <Link className="primary" href={`/staff/messages?b=${code}`}>Message customer</Link>}
-          <Step code={code} step="out" label="Hand bags over" yes="Yes, hand over" quiet={fresh}
-            confirm={`Give ${booking.customer_name} the bags with tags ${booking.booking_bags.map((bag) => bag.tag ?? "none").join(", ")}? This cannot be undone.`} />
+          <Step code={code} step="out" label="Hand bags over" yes="Hand over the ticked bags" quiet={fresh}
+            confirm="Match each tag to the bag in your hand. Untick any bag the customer is leaving for later.">
+            <fieldset>
+              <legend>Bags to hand over</legend>
+              {booking.booking_bags.filter((bag) => bag.status === "stored").map((bag) => (
+                <label key={bag.id} className="check"><input type="checkbox" name="bag" value={bag.id} defaultChecked /> Tag {bag.tag} ({bag.bag_sizes.name})</label>
+              ))}
+            </fieldset>
+            <fieldset>
+              <legend>How did you check it is them?</legend>
+              <label className="check"><input type="radio" name="verified" value="ticket_qr" required /> Scanned their ticket QR code</label>
+              <label className="check"><input type="radio" name="verified" value="id_document" /> Checked their ID or passport</label>
+            </fieldset>
+            <label>Note, if anything was unusual (optional)<input name="note" maxLength={300} autoComplete="off" /></label>
+          </Step>
         </>
       ) : booking.status === "no_show" && Date.parse(booking.pick_at) > now ? (
         <Step code={code} step="back" label="They came after all" />
@@ -157,6 +174,7 @@ export default async function Details({ code }: { code: string }) {
           </Reveal>
         </div>
       )}
+      {!elsewhere && <Link className="secondary" href={`/staff/incidents?b=${code}`}>Report a problem</Link>}
       {!booking.message_consent ? <p className="muted">This customer did not agree to messages. Call them instead.</p> : !fresh && <Link className="secondary" href={`/staff/messages?b=${code}`}>Message customer</Link>}
       {overdue && <MarkRead code={code} name={booking.customer_name} read={!!booking.late_read_at} />}
       {overdue && !booking.message_consent && <a className="secondary" href={`tel:${booking.phone}`}>Call customer</a>}

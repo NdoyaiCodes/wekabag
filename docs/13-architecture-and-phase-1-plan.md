@@ -237,4 +237,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M5 done (2026-12-22, not yet on the live site):** optional customer accounts (`customers`, `login_codes`; WhatsApp code then optional password; signed session cookie with a version for "sign out everywhere"), the Account page with bookings for that phone only, details, password, sign out and delete, Find my booking by code and phone, the D2 cancellation fee, booking and payment status shown apart, and a receipt. Tested in `test/customers.test.mjs`. Not done: passkeys.
 
-**Next:** M6, after your approval.
+**M6 done (2026-12-22, not yet on the live site):** each bag has its own status and custody history (`custody_events`, append-only), tags unique among bags in care and fixed once in, bag count checked at check-in, bags handed back one by one with the customer check recorded (`release_bags`, which locks the booking so two staff can't release the same bag), and incidents with private photos (`incidents`, `incident_photos`, a private storage bucket). Tested in `test/custody.test.mjs`. Not done: instant alert for critical incidents.
+
+**Next:** M7, after your approval.

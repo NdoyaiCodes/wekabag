@@ -873,3 +873,8 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .receipt li strong { font-variant-numeric: tabular-nums; }
 .account .or { text-align: center; }
 .account .form label.check { display: flex; align-items: center; gap: 8px; }
+.incident { display: grid; gap: 8px; margin-bottom: 12px; }
+.incident.critical { border-color: var(--bad); }
+.incident h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.incident .photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.incident .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; display: block; }

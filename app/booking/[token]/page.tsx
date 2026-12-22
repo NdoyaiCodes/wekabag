@@ -62,6 +62,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
         : <p className="hold">Your pick-up time has passed. Collect by {time(new Date(grace).toISOString())} and there is no extra charge.</p>)}
       {status === "collected" && <p className="notice">Collected. Thank you for using Wekabag. This ticket no longer works.</p>}
       {status === "no_show" && <p className="hold">You did not arrive, so your space was released. Still on your way? Show this page at the shop and they will help you.</p>}
+      {status === "exception" && <p className="hold">Your payment arrived after your hold ended and the space had been taken. We will contact you, and your money will be sent back if we can't find you a space.</p>}
       {status === "cancelled" && <p className="notice">Booking cancelled. <a href="/book">Book again</a></p>}
       {sum("refund_due") > 0 && <p className="hold">{ksh(sum("refund_due"))} is waiting to be sent back to you.</p>}
       {sum("refunded") > 0 && <p className="notice">{ksh(sum("refunded"))} has been sent back to you.</p>}

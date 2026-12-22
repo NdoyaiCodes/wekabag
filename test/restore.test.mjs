@@ -14,6 +14,7 @@ test("a backup restores into an empty database with the same rows and ids", asyn
     insert into public.booking_bags (booking_id, bag_size_id, hourly_price) select b.id, (select min(id) from public.bag_sizes), 50 from public.bookings b;
     insert into public.payments (booking_id, amount, method, status, provider_ref) select id, 100, 'online', 'paid', 'ref-1' from public.bookings;
     insert into public.events (booking_id, action) select id, 'payment_paid' from public.bookings;
+    insert into public.refunds (payment_id, booking_id, amount, method, reference) select id, booking_id, 40, 'mpesa', 'QX12AB34' from public.payments;
     update public.locations set directions = 'It''s on the right.';
     select public.set_staff_shops('${staff}', '${staff}', array[1]); -- an owner can't be given shops: returns false, no row
     insert into public.staff_locations select '${staff}', min(id) from public.locations;

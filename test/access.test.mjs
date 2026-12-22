@@ -44,7 +44,7 @@ test("a walk-in needs a staff member; owners work everywhere; switched-off staff
 });
 
 test("refunds, settings and the team are for owners only", async () => {
-  await refused("select public.mark_refunded($1, $2, 10)", [atA, joy]);
+  await refused("select public.mark_refunded($1, $2, 10, 'mpesa', 'QX12AB')", [atA, joy]);
   await refused("select public.set_shop_status($1, $2, 'closed')", [joy, a]);
   await refused("select public.set_staff_shops($1, $2, $3)", [joy, joy, [a, b]]);
   assert.equal((await db.query("select public.set_staff_shops($1, $2, $3) ok", [owner, joy, [b]])).rows[0].ok, true);

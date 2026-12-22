@@ -48,6 +48,9 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F16 | A booking can only change status along fixed paths (for example collected can never go back to stored); the database refuses anything else. A new "exception" status is for a person to sort out | Default (M3) |
 | F17 | Each booking saves which terms the customer accepted and when. The same booking form sent twice makes one booking | Default (M3) |
 | F18 | People on the booking page re-check free shelves every 30 seconds and are told when 1 shelf is left for their times, and when it is taken | Decided (M3) |
+| F19 | Refunds are their own records: how the money was sent (M-Pesa, Airtel Money, card, cash or the provider) and its reference, never more than the payment, never edited afterwards. Payment attempts (waiting, failed) still sit beside real payments | Default (M4) |
+| F20 | Money that arrives after a hold ended and the shelves were taken puts the booking in "exception" for the owner; once refunded it becomes cancelled | Default (M4) |
+| F21 | Refunds through the payment provider are not built yet: I can only test that with a paid sandbox payment, so for now the owner sends money back by hand and records the reference (D12's fallback) | Shortcut (M4) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

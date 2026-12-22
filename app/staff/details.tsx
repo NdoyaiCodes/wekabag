@@ -63,6 +63,7 @@ export default async function Details({ code }: { code: string }) {
     : booking.status === "stored" ? "Bags in storage"
     : booking.status === "collected" ? `Already collected${collected ? ` on ${when(collected.created_at)}` : ""}`
     : booking.status === "no_show" ? "Did not arrive"
+    : booking.status === "exception" ? "Paid after the hold ended, with no room left: call them, then refund"
     : `Not a valid ticket: booking ${booking.status}`;
 
   return (
@@ -92,6 +93,8 @@ export default async function Details({ code }: { code: string }) {
       {refund > 0 && (staff.role === "owner" ? (
         <Step code={code} step="refund" label="Mark as refunded" yes="Yes, it is sent" confirm={`Have you already sent ${ksh(refund)} back to ${booking.customer_name}? This only records it. No money moves from here.`}>
           <input type="hidden" name="amount" value={refund} />
+          <label>Sent by<select name="method" defaultValue="mpesa"><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="card">Card</option><option value="cash">Cash</option></select></label>
+          <label>Reference, from the M-Pesa message or receipt<input name="reference" required minLength={3} maxLength={60} autoComplete="off" placeholder="QX12AB34CD" /></label>
         </Step>
       ) : <p className="muted">The owner sends refunds.</p>)}
       {elsewhere && (held || going) ? (

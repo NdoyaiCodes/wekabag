@@ -233,4 +233,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M3 done (2026-12-22, not yet on the live site):** one database guard for every booking status change, a new exception status, double-submit protection, the accepted terms saved per booking, no daily cap, 15 minutes' late grace, quick time picks and live "1 shelf left" / "just taken" notices on the booking page. Tested in `test/engine.test.mjs`, including 20 tries for the last shelf.
 
-**Next:** M4, after your approval.
+**M4 done (2026-12-22, not yet on the live site):** a `refunds` table (method, reference, staff; append-only; never more than the payment, enforced in the database), refunds marked before M4 moved into it, late payments with no room go to `exception`, provider reversals write a refund row, and the owner's refund step asks for how it was sent and the reference. The 15-minute recheck job already existed. Tested in `test/payments.test.mjs` (repeated notices change nothing; refunds can't exceed what was paid). Not done: provider refunds (needs a paid sandbox payment to test) and a separate attempts table.
+
+**Next:** M5, after your approval.

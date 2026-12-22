@@ -10,6 +10,7 @@ import type { Changed } from "../../../more-time";
 const problems: Record<string, string> = {
   not_payable: "This booking can't take a payment.",
   changed: "The amount has changed. Check the new figure.",
+  reference: "Enter how the money was sent and its reference, 3 to 60 characters.",
   not_confirmed: "This booking can't be checked in.",
   unpaid: "Take the payment first.",
   tags: "Enter a tag number for every bag.",
@@ -52,7 +53,10 @@ export async function counter(code: string, _previous: string, form: FormData): 
     result = await db("rpc/undo_no_show", who);
   } else if (step === "refund") {
     if (staff.role !== "owner") return "Only the owner can mark a refund.";
-    result = await db("rpc/mark_refunded", { ...who, p_amount: Math.trunc(Number(form.get("amount"))) || 0 });
+    result = await db("rpc/mark_refunded", {
+      ...who, p_amount: Math.trunc(Number(form.get("amount"))) || 0,
+      p_method: String(form.get("method") ?? ""), p_reference: String(form.get("reference") ?? "").trim().slice(0, 60),
+    });
   } else {
     return "Unknown action.";
   }

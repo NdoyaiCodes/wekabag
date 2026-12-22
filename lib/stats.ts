@@ -158,4 +158,5 @@ export const words: Record<string, string> = {
   extended: "got more time",
   refunded: "got their money back",
   payment_reversed: "had a payment reversed",
+  paid_too_late: "paid after their shelves were taken",
 };

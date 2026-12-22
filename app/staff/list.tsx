@@ -4,7 +4,7 @@ import Paged from "./paged";
 import type { Action } from "./swipe";
 
 const states: Record<string, string> = {
-  held: "waiting for payment", confirmed: "booked", stored: "in storage", collected: "collected", cancelled: "cancelled", no_show: "did not arrive",
+  held: "waiting for payment", confirmed: "booked", stored: "in storage", collected: "collected", cancelled: "cancelled", no_show: "did not arrive", exception: "needs the owner",
 };
 
 /** The next job on a booking that is still going, one swipe away. */

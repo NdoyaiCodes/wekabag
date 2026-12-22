@@ -46,7 +46,8 @@ const problems: Record<string, string> = {
 };
 
 export async function saveShop(_previous: Saved, form: FormData): Promise<Saved> {
-  if ((await requireStaff()).role !== "owner") return { error: "Only the owner can change this." };
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
   const shop = await currentShop();
   // another tab may have moved to a different shop since this form was opened
   if (Number(form.get("shop")) !== shop.id) return { error: "You are now viewing a different shop. Close Settings and open it again." };
@@ -56,12 +57,12 @@ export async function saveShop(_previous: Saved, form: FormData): Promise<Saved>
   const day = whole("day");
   if (day < 1 || day > 24) return { error: "Charge between 1 and 24 hours a day." };
   const result = await db<{ error?: string }>("rpc/save_shop", {
-    p_location: shop.id, p_opens: opens, p_closes: closes, p_goal: whole("goal"),
+    p_staff: staff.user_id, p_location: shop.id, p_opens: opens, p_closes: closes, p_goal: whole("goal"),
     p_closed: [1, 2, 3, 4, 5, 6, 7].filter((day) => form.has(`closed-${day}`)),
     p_prices: Object.fromEntries((await sizes(shop.id)).map((s) => [s.id, whole(`price-${s.id}`)])),
   });
   if (result.error) return { error: problems[result.error] ?? "Could not save that." };
-  await db("rpc/set_day_hours", { p_location: shop.id, p_hours: day });
+  await db("rpc/set_day_hours", { p_staff: staff.user_id, p_location: shop.id, p_hours: day });
   return saved();
 }
 
@@ -72,7 +73,9 @@ const refused: Record<string, string> = {
 };
 /** Runs one change to the messages, for the owner only. */
 async function change(rpc: string, values: Record<string, unknown>, done: string): Promise<Saved> {
-  const result = await db<string>(`rpc/${rpc}`, values);
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
+  const result = await db<string>(`rpc/${rpc}`, { p_staff: staff.user_id, ...values });
   return result === "ok" ? saved(done) : { error: refused[result] ?? "Could not save that." };
 }
 const idOf = (form: FormData) => { const id = Number(form.get("id")); return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null; };
@@ -101,9 +104,21 @@ export async function deleteTemplate(_previous: Saved, form: FormData): Promise<
 }
 
 export async function setActive(_previous: Saved, form: FormData): Promise<Saved> {
-  if ((await requireStaff()).role !== "owner") return { error: "Only the owner can change this." };
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
   const id = String(form.get("staff"));
   if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "That person was not found." };
-  const done = await db<boolean | null>("rpc/set_staff_active", { p_staff: id, p_active: form.get("active") === "yes" });
+  const done = await db<boolean | null>("rpc/set_staff_active", { p_by: staff.user_id, p_staff: id, p_active: form.get("active") === "yes" });
   return done ? saved("Done.") : { error: "An owner cannot be locked out here." };
+}
+
+/** Sets which shops a staff member works at. The database records the change. */
+export async function setShops(_previous: Saved, form: FormData): Promise<Saved> {
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can change this." };
+  const id = String(form.get("staff"));
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: "That person was not found." };
+  const shops = form.getAll("shop").map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 32768);
+  const done = await db<boolean>("rpc/set_staff_shops", { p_by: staff.user_id, p_staff: id, p_locations: shops });
+  return done ? saved("Shops saved.") : { error: "Only staff can be given shops. Owners work at every shop." };
 }

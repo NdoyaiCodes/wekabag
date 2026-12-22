@@ -2,17 +2,30 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db, env } from "./server";
 import { makeSession, readSession, SESSION_SECONDS } from "./session";
+import { matchStep, unseal } from "./totp";
 
 const COOKIE = "staff";
-/** role is what this screen allows; owner is who the person really is (an owner can look as staff). */
-export type Staff = { user_id: string; name: string; role: "staff" | "owner"; owner: boolean };
+/** role is what this screen allows; owner is who the person really is (an owner can look as staff).
+ * shops: the shops this person works at, or null for an owner, who works at every shop. */
+export type Staff = { user_id: string; name: string; role: "staff" | "owner"; owner: boolean; shops: number[] | null; needsTwoStep: boolean };
 export const VIEW = "view";
+const HALF = "staff_half"; // password checked, code not yet
+const HALF_MS = 5 * 60_000;
+const halfKey = () => `${env("LINK_SIGNING_KEY")}:half`; // a half sign-in can never pass as a session
 
 // the staff table is checked on every request, so removing a row locks that person out at once
 const findStaff = async (userId: string) =>
-  (await db<(Staff & { signed_out_at: string | null })[]>(`staff?user_id=eq.${userId}&active=is.true&select=user_id,name,role,signed_out_at`))[0];
+  (await db<(Staff & { signed_out_at: string | null; totp_secret: string | null; staff_locations: { location_id: number }[] })[]>(
+    `staff?user_id=eq.${userId}&active=is.true&select=user_id,name,role,signed_out_at,totp_secret,staff_locations(location_id)`,
+  ))[0];
+
+/** Whether this person works at that shop. The database checks again on every action. */
+export const worksAt = (staff: Staff, location: number) => staff.shops === null || staff.shops.includes(location);
+/** A database filter that keeps only this person's shops, for lists that look across shops. */
+export const ownShops = (staff: Staff) => (staff.shops === null ? "" : `&location_id=in.(${staff.shops.join(",") || "-1"})`);
 
 /** The login behind this email and password, or null. */
 async function checkLogin(email: string, password: string): Promise<string | null> {
@@ -26,10 +39,33 @@ async function checkLogin(email: string, password: string): Promise<string | nul
   return res.ok ? ((await res.json()).user?.id ?? null) : null;
 }
 
-export async function signIn(email: string, password: string): Promise<boolean> {
+/** "in" when signed in, "code" when a two-step code is needed next, null when the email and password don't match staff. */
+export async function signIn(email: string, password: string): Promise<"in" | "code" | null> {
   const userId = await checkLogin(email, password);
-  if (!userId || !(await findStaff(userId))) return false; // an account alone is not enough
-  await startSession(userId);
+  const staff = userId ? await findStaff(userId) : undefined;
+  if (!staff) return null; // an account alone is not enough
+  if (staff.totp_secret) {
+    (await cookies()).set(HALF, makeSession(staff.user_id, halfKey()), { httpOnly: true, secure: true, sameSite: "strict", path: "/staff", maxAge: HALF_MS / 1000 });
+    return "code";
+  }
+  await startSession(staff.user_id);
+  return "in";
+}
+
+/** The second step: a code from the owner's authenticator app, within 5 minutes of the password. */
+export async function confirmCode(code: string): Promise<boolean> {
+  const jar = await cookies();
+  const token = jar.get(HALF)?.value;
+  const half = token ? readSession(token, halfKey()) : null;
+  if (!half || Date.now() - half.since > HALF_MS) return false;
+  // per person as well as per address, so guessing from many addresses still stops
+  if (!(await db<boolean>("rpc/allow_hit", { p_key: `two_step:${half.userId}`, p_max: 10, p_window: "1 hour" }))) return false;
+  const staff = await findStaff(half.userId);
+  const secret = staff?.totp_secret ? unseal(staff.totp_secret, env("LINK_SIGNING_KEY")) : null;
+  const step = secret ? matchStep(secret, code) : null;
+  if (step === null || !(await db<boolean>("rpc/use_totp_step", { p_staff: half.userId, p_step: step }))) return false;
+  jar.delete(HALF);
+  await startSession(half.userId);
   return true;
 }
 
@@ -67,11 +103,12 @@ export async function signOut() {
 export async function requireStaff(): Promise<Staff> {
   const staff = await currentStaff();
   if (!staff) redirect("/staff/login");
+  if (staff.needsTwoStep) redirect("/staff/two-step"); // owners turn on two-step sign-in before anything else
   return staff;
 }
 
-/** The signed-in person, or null. For pages anyone may open; staff pages use requireStaff. */
-export async function currentStaff(): Promise<Staff | null> {
+/** The signed-in person, or null. For pages anyone may open; staff pages use requireStaff. Looked up once per request. */
+export const currentStaff = cache(async (): Promise<Staff | null> => {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   const session = token ? readSession(token, env("LINK_SIGNING_KEY")) : null;
@@ -81,5 +118,6 @@ export async function currentStaff(): Promise<Staff | null> {
   const owner = staff.role === "owner";
   // the view cookie can only take rights away: staff can never look as the owner
   const asStaff = owner && jar.get(VIEW)?.value === "staff";
-  return { user_id: staff.user_id, name: staff.name, role: asStaff ? "staff" : staff.role, owner };
-}
+  return { user_id: staff.user_id, name: staff.name, role: asStaff ? "staff" : staff.role, owner,
+    shops: owner ? null : staff.staff_locations.map((l) => l.location_id), needsTwoStep: owner && !staff.totp_secret };
+});

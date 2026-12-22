@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db, linkToken, siteUrl } from "@/lib/server";
-import { requireStaff } from "@/lib/staff";
+import { requireStaff, worksAt } from "@/lib/staff";
 import { freeTags, ksh, shelfUse, type Booking as Row } from "@/lib/stats";
 import MoreTime from "../more-time";
 import CountUp from "./count-up";
@@ -33,7 +33,7 @@ export default async function Details({ code }: { code: string }) {
   const [booking] = await db<Booking[]>(
     `bookings?code=eq.${code}&select=id,location_id,code,status,customer_name,phone,message_consent,drop_at,pick_at,total,hold_expires_at,link_version,late_read_at,payments(status,amount),locations(name,city),booking_bags(id,tag,bag_size_id,condition_note,bag_sizes(name)),events(action,created_at)`,
   );
-  if (!booking) return null;
+  if (!booking || !worksAt(staff, booking.location_id)) return null; // another shop's booking is as good as missing
   const { owed, late } = await db<{ owed: number; late: number }>("rpc/booking_owed", { p_booking: booking.id });
 
   const now = Date.now();

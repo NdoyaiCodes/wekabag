@@ -227,4 +227,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M0 done (2026-12-22):** `npm run check` runs type check, tests (including every migration and a restore drill on a throwaway Postgres), the production build and a secrets scan. `npm run backup` saves the live data; `scripts/restore-sql.mjs` turns a backup into SQL that puts it back. Today's live backup was restored in full in a drill. `.env.example` lists every service with placeholders. Draft terms and privacy pages are at `/terms` and `/privacy`. Still open from M0: a separate test Supabase project for `npm run check:db` (needs you to create it), and error alerts (a go-live step).
 
-**Next:** M1.
+**M1 done (2026-12-22, not yet on the live site):** staff work only at the shops the owner ticks for them on the Team tab; every list, search and booking page follows that, and the database refuses any staff action at another shop. What staff may do is one list in `public.can()` (ASSUMPTIONS F9). Refunds, cancellations, no-shows, counter payments, cash counts, shop settings, team changes and message wording each leave a row in `audit_logs` with the state before and after, and no names or phone numbers. That table can't be changed or emptied, even by the server. Owners turn on two-step sign-in (an authenticator app) before they can use the dashboard. Tested on the throwaway database in `test/access.test.mjs`.
+
+**Next:** M2, after your approval.

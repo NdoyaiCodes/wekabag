@@ -38,6 +38,9 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F5 | Prices: Small 50, Medium 80, Large 120 KSh an hour, every started hour charged | Default (demo prices; the client sets real ones) |
 | F6 | Staff use the web app on phone or tablet, no native app | Default |
 | F7 | Only owners approve refunds and overrides | Default |
+| F9 | Staff may: take payment, check in, check out, cancel, mark no-show (and undo), give more time, take walk-ins, count cash, at their own shops only. Everything else (refunds, shop settings, prices, shelves, adding shops, the team, message wording) is owners only. The list lives in `public.can()` | Default (M1) |
+| F10 | The WhatsApp desk is shared by the whole team, so staff can read any conversation, even about another shop's booking | Default (M1): one small business, one phone number |
+| F11 | Owners must use two-step sign-in (authenticator app). A lost phone is reset by clearing `totp_secret` on their row in the Supabase table editor; their next sign-in sets it up again | Default (M1) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices
@@ -52,3 +55,5 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | T6 | Netlify instead of Vercel | Netlify's free plan allows commercial use |
 | T7 | PGlite (Postgres in memory, Apache-2.0) as the test database for `npm test` | No Docker or extra account; every migration and the restore drill run on each check |
 | T8 | `npm run check:db` uses `.env.test` (a separate test Supabase project), never `.env.local` | Database tests write rows; they must never touch live data |
+| T9 | Two-step codes made in the app (RFC 6238, tested against its published examples), secret sealed with AES-256-GCM using the app's key | Supabase Auth's own MFA would need the browser to hold Supabase tokens; this keeps the server-only design |
+| T10 | Every staff database function sits behind a guard; the originals are renamed `*_core` and the server can't call them | One place checks permissions and writes the history, and nothing can skip it |

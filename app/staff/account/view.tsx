@@ -4,10 +4,10 @@ import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { hoursText, ksh } from "@/lib/stats";
 import { logout } from "../actions";
-import { currentShop, sizes, templates } from "../data";
+import { currentShop, everyShop, sizes, templates } from "../data";
 import Choice from "../looks";
 import { NotifyButton } from "../notice";
-import { saveName, savePassword, saveShop, setActive, signOutEverywhere } from "./actions";
+import { saveName, savePassword, saveShop, setActive, setShops, signOutEverywhere } from "./actions";
 import Save from "./save";
 import Tabs from "./tabs";
 import SeeAs from "../../see-as";
@@ -20,10 +20,12 @@ export default async function SettingsView() {
   const staff = await requireStaff();
   const owner = staff.role === "owner";
   const [jar, shop] = await Promise.all([cookies(), currentShop()]);
-  const [bags, messages, team] = await Promise.all([
+  const [bags, messages, team, places] = await Promise.all([
     sizes(shop.id),
     templates(),
-    owner ? db<{ user_id: string; name: string; role: string; active: boolean }[]>("staff?select=user_id,name,role,active&order=role,name") : [],
+    owner ? db<{ user_id: string; name: string; role: string; active: boolean; staff_locations: { location_id: number }[] }[]>(
+      "staff?select=user_id,name,role,active,staff_locations(location_id)&order=role,name") : [],
+    owner ? everyShop() : [],
   ]);
   const onOrOff = (name: string) => (jar.get(name)?.value === "off" ? "off" : "on");
   const example: Facts = {
@@ -131,16 +133,27 @@ export default async function SettingsView() {
                   <input type="hidden" name="staff" value={p.user_id} /><input type="hidden" name="active" value={p.active ? "no" : "yes"} />
                 </Save>
               )}
+              {p.role === "staff" && (
+                <Save action={setShops} label="Save shops" quiet className="mini">
+                  <input type="hidden" name="staff" value={p.user_id} />
+                  <fieldset className="checks"><legend>Works at</legend>
+                    {places.map((s) => (
+                      <label key={s.id}><input type="checkbox" name="shop" value={s.id} defaultChecked={p.staff_locations.some((l) => l.location_id === s.id)} /> {s.name}</label>
+                    ))}
+                  </fieldset>
+                </Save>
+              )}
             </li>
           ))}
         </ul>
-        <p className="muted">Locking someone out works at once, on every device. Their past work stays in the records.</p>
+        <p className="muted">Staff see and work only at the shops ticked for them. Locking someone out works at once, on every device. Their past work stays in the records.</p>
       </div>
       <div className="card">
         <h2>Add someone</h2>
         <ol className="steps">
           <li>Create their login in Supabase, under Authentication, Users.</li>
           <li>In the project&apos;s Terminal, run: <code>npm run add-staff -- staff &quot;Their name&quot; their@email</code></li>
+          <li>Refresh this page and tick the shops they work at.</li>
         </ol>
         <p className="muted">This stays outside the dashboard on purpose, so a stolen dashboard login can never create another one.</p>
       </div>

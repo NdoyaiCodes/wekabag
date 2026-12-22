@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { messages, shopTime } from "@/lib/booking";
 import { db } from "@/lib/server";
-import { requireStaff } from "@/lib/staff";
+import { requireStaff, worksAt } from "@/lib/staff";
 import { currentShop } from "../../data";
 import type { Changed } from "../../../more-time";
 
@@ -66,8 +66,8 @@ export async function moreTime(code: string, pick: string, save: boolean): Promi
   const staff = await requireStaff();
   const to = shopTime(String(pick));
   if (!/^[0-9A-F]{8}$/.test(code) || !to) return { error: messages.time };
-  const [booking] = await db<{ id: string }[]>(`bookings?code=eq.${code}&select=id`);
-  if (!booking) return { error: "Unknown booking." };
+  const [booking] = await db<{ id: string; location_id: number }[]>(`bookings?code=eq.${code}&select=id,location_id`);
+  if (!booking || !worksAt(staff, booking.location_id)) return { error: "Unknown booking." };
   const result = await db<Changed>("rpc/extend_booking", { p_booking: booking.id, p_pick: to, p_save: save === true, p_staff: staff.user_id });
   if (save && !result.error) revalidatePath("/staff", "layout");
   return result.error ? { error: messages[result.error] ?? messages.bad_request } : result;

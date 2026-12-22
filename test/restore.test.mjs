@@ -15,6 +15,9 @@ test("a backup restores into an empty database with the same rows and ids", asyn
     insert into public.payments (booking_id, amount, method, status, provider_ref) select id, 100, 'online', 'paid', 'ref-1' from public.bookings;
     insert into public.events (booking_id, action) select id, 'payment_paid' from public.bookings;
     update public.locations set directions = 'It''s on the right.';
+    select public.set_staff_shops('${staff}', '${staff}', array[1]); -- an owner can't be given shops: returns false, no row
+    insert into public.staff_locations select '${staff}', min(id) from public.locations;
+    select public.audit('${staff}', 'shop.settings', null, null, null, '{"a":1}');
   `);
   const backup = { tables: {} };
   for (const t of tables) backup.tables[t] = (await source.query(`select * from public.${t}`)).rows.map((r) => JSON.parse(JSON.stringify(r)));

@@ -4,7 +4,7 @@ import { bagsText, branchOf, fill, paidText, stepOf, type Facts, type Template }
 import { db, linkToken, siteUrl } from "@/lib/server";
 import type { Staff } from "@/lib/staff";
 import { dayAndTime, hoursText } from "@/lib/stats";
-import { shops, templates } from "../data";
+import { everyShop, templates } from "../data";
 
 type Asked = {
   id: string; code: string; link_version: number; location_id: number; phone: string; customer_name: string; status: string; drop_at: string; pick_at: string;
@@ -20,7 +20,7 @@ export async function ready(code: string, staff: Staff) {
     db<Asked[]>(
       `bookings?code=eq.${code}&select=id,code,link_version,location_id,phone,customer_name,status,drop_at,pick_at,message_consent,booking_bags(tag,bag_sizes(name)),payments(amount,method,status),events(action,created_at,staff(name))`,
     ),
-    shops(),
+    everyShop(),
     templates(),
   ]);
   if (!asked) return null;

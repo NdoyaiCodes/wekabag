@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { normalisePhone } from "@/lib/booking";
 import type { Template } from "@/lib/chat";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/server";
+import { ownShops, requireStaff, worksAt } from "@/lib/staff";
 import { dayKey, live, type Booking, type Opening } from "@/lib/stats";
 
 export const SELECT =
@@ -16,12 +18,19 @@ export type Shop = {
   total_space: number; daily_goal: number | null; day_hours: number; status: "draft" | "open" | "closed";
 } & Opening;
 
-export const shops = cache(() =>
+/** Every shop, for names and addresses only. Lists and counters use shops(). */
+export const everyShop = cache(() =>
   db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal,day_hours,status,opens_at,closes_at,closed_weekdays&order=id"),
 );
+/** The shops the signed-in person works at: every shop for an owner. */
+export const shops = cache(async () => {
+  const [staff, all] = await Promise.all([requireStaff(), everyShop()]);
+  return all.filter((s) => worksAt(staff, s.id));
+});
 /** The shop this device is looking at; the first one until someone chooses. */
 export async function currentShop() {
   const all = await shops();
+  if (!all.length) redirect("/staff/no-shop");
   const chosen = Number((await cookies()).get("shop")?.value);
   return all.find((s) => s.id === chosen) ?? all.find((s) => s.status === "open") ?? all[0];
 }
@@ -64,7 +73,7 @@ export async function load(days = 8) {
   return { now, rows, open, stored, used, space, bagSizes, shop };
 }
 
-/** Looks in every shop: a customer may turn up at the wrong one. */
+/** Looks in every shop this person works at: a customer may turn up at the wrong one. */
 export async function search(query: string, limit = 30): Promise<Booking[]> {
   // only letters, numbers, spaces and + reach the database filter
   const q = query.replace(/[^\p{L}\p{N} +]/gu, "").trim().slice(0, 50);
@@ -73,7 +82,7 @@ export async function search(query: string, limit = 30): Promise<Booking[]> {
   const filter = /^[0-9a-f]{8}$/i.test(q) ? `code=eq.${q.toUpperCase()}`
     : phone ? `phone=eq.${encodeURIComponent(phone)}`
     : `customer_name=ilike.${encodeURIComponent(`*${q}*`)}`;
-  return db<Booking[]>(`bookings?${filter}&${SELECT},locations(name)&order=drop_at.desc&limit=${limit}`);
+  return db<Booking[]>(`bookings?${filter}${ownShops(await requireStaff())}&${SELECT},locations(name)&order=drop_at.desc&limit=${limit}`);
 }
 
 /** Money received since the start of a Nairobi day. Show it to the owner only. */

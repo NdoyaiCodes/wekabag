@@ -17,7 +17,7 @@ export async function price(pick: string, bags: Record<string, number>): Promise
 }
 
 export async function walkIn(_previous: Made, form: FormData): Promise<Made> {
-  await requireStaff();
+  const staff = await requireStaff();
   const name = String(form.get("name") ?? "").trim().slice(0, 100);
   const phone = normalisePhone(String(form.get("phone") ?? ""));
   const pick = shopTime(String(form.get("pick") ?? ""));
@@ -31,7 +31,7 @@ export async function walkIn(_previous: Made, form: FormData): Promise<Made> {
   const made = await db<{ id?: string; error?: string }>("rpc/hold_from", {
     p_source: "walk_in",
     p_location: (await currentShop()).id, p_drop: new Date().toISOString(), p_pick: pick, p_bags: bags,
-    p_name: name, p_phone: phone, p_email: "", p_consent: form.get("consent") === "on",
+    p_name: name, p_phone: phone, p_email: "", p_consent: form.get("consent") === "on", p_staff: staff.user_id,
   });
   if (!made.id) return { error: messages[made.error ?? ""] ?? messages.bad_request };
   const [booking] = await db<{ code: string }[]>(`bookings?id=eq.${made.id}&select=code`);

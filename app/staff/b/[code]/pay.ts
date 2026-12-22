@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { normalisePhone } from "@/lib/booking";
 import { sendPrompt, promptsReady, settle, startPayment } from "@/lib/payments";
 import { allow, db, linkToken } from "@/lib/server";
-import { requireStaff } from "@/lib/staff";
+import { requireStaff, worksAt } from "@/lib/staff";
 
 const problems: Record<string, string> = {
   not_payable: "This booking can't take a payment.",
@@ -16,10 +16,10 @@ type Started = { error: string } | { ref: string; page?: string };
 
 async function payable(code: string) {
   if (!/^[0-9A-F]{8}$/.test(code)) return null;
-  const [booking] = await db<{ id: string; code: string; phone: string; customer_name: string; status: string; hold_expires_at: string; link_version: number }[]>(
-    `bookings?code=eq.${code}&select=id,code,phone,customer_name,status,hold_expires_at,link_version`,
+  const [booking] = await db<{ id: string; code: string; phone: string; customer_name: string; status: string; hold_expires_at: string; link_version: number; location_id: number }[]>(
+    `bookings?code=eq.${code}&select=id,code,phone,customer_name,status,hold_expires_at,link_version,location_id`,
   );
-  if (!booking) return null;
+  if (!booking || !worksAt(await requireStaff(), booking.location_id)) return null;
   const { owed } = await db<{ owed: number }>("rpc/booking_owed", { p_booking: booking.id }); // never the browser's figure
   const lapsed = booking.status === "held" && Date.parse(booking.hold_expires_at) <= Date.now();
   return owed > 0 && !lapsed ? { booking, owed } : null;

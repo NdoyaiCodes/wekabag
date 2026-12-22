@@ -18,12 +18,14 @@ const time = (value: FormDataEntryValue | null) => (/^([01]\d|2[0-3]):[0-5]\d$/.
 
 /** A new shop as a draft: nobody can book it until the owner opens it. */
 export async function addShop(_previous: Added, form: FormData): Promise<Added> {
-  if ((await requireStaff()).role !== "owner") return { error: "Only the owner can add a shop." };
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return { error: "Only the owner can add a shop." };
   if (!(await allow("add_shop", 10, "1 hour"))) return { error: "Too many new shops at once. Try again later." };
   const opens = time(form.get("opens")), closes = time(form.get("closes"));
   if (!opens || !closes) return { error: problems.hours };
   const number = (key: string) => Math.trunc(Number(form.get(key)));
   const result = await db<{ id?: number; error?: string }>("rpc/add_shop", {
+    p_staff: staff.user_id,
     p_city: text(form, "city", 40), p_name: text(form, "name", 60), p_address: text(form, "address", 120),
     p_landmark: text(form, "landmark", 80), p_directions: text(form, "directions", 400),
     p_lat: Number(form.get("lat")), p_lng: Number(form.get("lng")),
@@ -39,9 +41,10 @@ export async function addShop(_previous: Added, form: FormData): Promise<Added> 
 
 /** Opens a draft for bookings, or closes a shop to new bookings. Past bookings always stay. */
 export async function setShopStatus(id: number, status: "open" | "closed") {
-  if ((await requireStaff()).role !== "owner") return;
+  const staff = await requireStaff();
+  if (staff.role !== "owner") return;
   if (!Number.isInteger(id) || (status !== "open" && status !== "closed")) return;
-  await db("rpc/set_shop_status", { p_location: id, p_status: status });
+  await db("rpc/set_shop_status", { p_staff: staff.user_id, p_location: id, p_status: status });
   revalidatePath("/staff", "layout");
   revalidatePath("/book");
 }

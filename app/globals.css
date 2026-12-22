@@ -773,6 +773,8 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
   .finder.wide { width: auto; flex: 1; max-width: 360px; }
   .top .now { display: none; }
   .desk { grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr); }
+  /* the top bar stays put while the page scrolls under it */
+  .top { position: sticky; top: 0; z-index: 4; margin: -18px -24px 0; padding: 18px 24px 10px; background: var(--bg); }
 }
 
 /* phones: no side menu; a bottom bar and a Menu sheet */
@@ -784,7 +786,7 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
   .app.sheet .scrim { display: block; position: fixed; inset: 0; z-index: 5; background: var(--scrim); animation: fade 0.3s ease both; }
   .fold { display: none; }
   .work { padding: 12px 12px 100px; gap: 12px; }
-  .top { gap: 8px; }
+  .top { gap: 8px; margin: -12px -12px 0; padding: 12px 12px 8px; }
   .top .onphone { display: grid; }
   .top .hello { display: none; }
   .finder.wide { flex: 1; width: auto; min-width: 0; }

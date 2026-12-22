@@ -1,0 +1,24 @@
+// Turns a backup file into SQL that puts every row back, ids included.
+// It REPLACES everything in those tables. Restore only into a database with the same table structure as when the backup was taken.
+// Run: node scripts/restore-sql.mjs backups/<file>.json > restore.sql, read it, then run it in the Supabase SQL editor.
+import fs from "node:fs";
+
+/** Parents before children, so references always point at a row that is already there. */
+export const tables = ["locations", "bag_sizes", "staff", "message_templates", "bookings", "booking_bags", "payments", "messages", "events", "cash_counts", "rate_hits"];
+const withId = new Set(["locations", "bag_sizes", "message_templates", "booking_bags", "payments", "messages", "events", "cash_counts"]);
+
+export function restoreSql(backup) {
+  const present = tables.filter((t) => t in backup.tables); // a table the backed-up database didn't have is left alone
+  const lines = ["begin;", `truncate ${present.map((t) => `public.${t}`).join(", ")} restart identity cascade;`];
+  for (const t of present) {
+    const rows = backup.tables[t];
+    if (!rows?.length) continue;
+    const json = JSON.stringify(rows).replaceAll("'", "''");
+    lines.push(`insert into public.${t} overriding system value select * from jsonb_populate_recordset(null::public.${t}, '${json}'::jsonb);`);
+    if (withId.has(t)) lines.push(`select setval(pg_get_serial_sequence('public.${t}', 'id'), (select max(id) from public.${t}));`);
+  }
+  lines.push("commit;");
+  return lines.join("\n");
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) process.stdout.write(restoreSql(JSON.parse(fs.readFileSync(process.argv[2], "utf8"))) + "\n");

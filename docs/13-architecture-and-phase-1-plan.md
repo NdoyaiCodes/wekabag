@@ -225,4 +225,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **Order:** M0 and M1 first, because every later milestone needs permissions and the audit log. M3 and M4 come before M5 and M6 because custody and self-service depend on reliable booking and payment state.
 
-**What I'd build first after your approval:** M0, then M1.
+**M0 done (2026-12-22):** `npm run check` runs type check, tests (including every migration and a restore drill on a throwaway Postgres), the production build and a secrets scan. `npm run backup` saves the live data; `scripts/restore-sql.mjs` turns a backup into SQL that puts it back. Today's live backup was restored in full in a drill. `.env.example` lists every service with placeholders. Draft terms and privacy pages are at `/terms` and `/privacy`. Still open from M0: a separate test Supabase project for `npm run check:db` (needs you to create it), and error alerts (a go-live step).
+
+**Next:** M1.

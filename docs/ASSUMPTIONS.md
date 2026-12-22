@@ -50,3 +50,5 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | T4 | Own signed session cookie over Supabase Auth identity | Instant lockout by re-reading the staff row on each request |
 | T5 | Money as whole-shilling integers | Exact; KES prices have no cents |
 | T6 | Netlify instead of Vercel | Netlify's free plan allows commercial use |
+| T7 | PGlite (Postgres in memory, Apache-2.0) as the test database for `npm test` | No Docker or extra account; every migration and the restore drill run on each check |
+| T8 | `npm run check:db` uses `.env.test` (a separate test Supabase project), never `.env.local` | Database tests write rows; they must never touch live data |

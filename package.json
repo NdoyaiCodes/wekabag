@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test lib/*.test.mjs",
+    "test": "node --test lib/*.test.mjs test/*.test.mjs",
     "add-staff": "node --env-file=.env.local scripts/add-staff.mjs",
-    "check:db": "node --env-file=.env.local --test --test-concurrency=1 scripts/*.test.mjs"
+    "check:db": "node --env-file=.env.test --test --test-concurrency=1 scripts/*.test.mjs",
+    "check": "npm run typecheck && npm test && npm run build && node scripts/check-secrets.mjs",
+    "backup": "node --env-file=.env.local scripts/backup.mjs"
   },
   "engines": {
     "node": ">=24"
@@ -22,6 +24,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

@@ -1,4 +1,4 @@
-// Booking rules against the development database. Run: npm run check:db
+// Booking rules against the test Supabase project in .env.test (never the live one). Run: npm run check:db
 // shortcut: uses the real dev database and leaves expired rows behind; move to a throwaway database if that gets noisy
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

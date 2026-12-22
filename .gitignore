@@ -9,3 +9,4 @@ next-env.d.ts
 
 # Database backups stay on this Mac only
 backups/
+!.env.example

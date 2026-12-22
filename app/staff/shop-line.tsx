@@ -1,7 +1,7 @@
 import { weather } from "@/lib/weather";
 import { currentStaff } from "@/lib/staff";
 import { hourOf } from "@/lib/stats";
-import Icon from "../icons";
+import SkyIcon from "../sky-icon";
 import Clock from "./clock";
 import { currentShop, shops } from "./data";
 
@@ -26,7 +26,7 @@ export async function Now() {
   const sky = await weather(all).then((w) => w.get(shop.id)).catch(() => undefined);
   return (
     <p className="now" title={sky ? `${sky.label}${sky.measured ? "" : " (estimate)"}` : undefined}>
-      <Icon name="cloud" />{shop.city}{sky ? ` ${sky.degrees}°C` : ""} · <Clock start={Date.now()} />{sky && !sky.measured && <em>estimate</em>}
+      {sky && <SkyIcon sky={sky.sky} />}{shop.city}{sky ? ` ${sky.degrees}°C` : ""}{sky?.humidity != null && <span className="hum"> · {sky.humidity}% humidity</span>} · <Clock start={Date.now()} />
     </p>
   );
 }

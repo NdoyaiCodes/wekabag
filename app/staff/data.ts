@@ -8,22 +8,22 @@ import { db } from "@/lib/server";
 import { dayKey, live, type Booking, type Opening } from "@/lib/stats";
 
 export const SELECT =
-  "select=code,customer_name,phone,source,created_at,location_id,status,drop_at,pick_at,total,message_consent,hold_expires_at,day_hours,late_read_at,booking_bags(id,tag,bag_size_id,hourly_price),payments(status,amount)";
-export type Size = { id: number; name: string; space: number; hourly_price: number };
+  "select=code,customer_name,phone,source,created_at,location_id,status,drop_at,pick_at,total,message_consent,hold_expires_at,day_hours,late_read_at,booking_bags(id,tag,bag_size_id,hourly_price,shelf_size_id),payments(status,amount)";
+export type Size = { id: number; name: string; space: number; shelves: number; hourly_price: number };
 
 export type Shop = {
   id: number; city: string; name: string; address: string; landmark: string; directions: string; lat: number; lng: number;
-  total_space: number; daily_goal: number | null; day_hours: number;
+  total_space: number; daily_goal: number | null; day_hours: number; status: "draft" | "open" | "closed";
 } & Opening;
 
 export const shops = cache(() =>
-  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal,day_hours,opens_at,closes_at,closed_weekdays&order=id"),
+  db<Shop[]>("locations?select=id,city,name,address,landmark,directions,lat,lng,total_space,daily_goal,day_hours,status,opens_at,closes_at,closed_weekdays&order=id"),
 );
 /** The shop this device is looking at; the first one until someone chooses. */
 export async function currentShop() {
   const all = await shops();
   const chosen = Number((await cookies()).get("shop")?.value);
-  return all.find((s) => s.id === chosen) ?? all[0];
+  return all.find((s) => s.id === chosen) ?? all.find((s) => s.status === "open") ?? all[0];
 }
 /** Everyone this shop still has to send money back to, however long ago it was. */
 export async function refundsDue() {
@@ -32,24 +32,18 @@ export async function refundsDue() {
 }
 
 export const sizes = (shop: number) =>
-  db<Size[]>(`bag_sizes?select=id,name,space,hourly_price&location_id=eq.${shop}&order=id`);
+  db<Size[]>(`bag_sizes?select=id,name,space,shelves,hourly_price&location_id=eq.${shop}&order=id`);
 
 /** The messages the owner wrote, the same for every shop. */
 export const templates = () => db<Template[]>("message_templates?select=id,step,name,body,chosen&order=id");
 
 /** Every shop's bag sizes, for showing what still fits where. */
-export const allSizes = () => db<(Size & { location_id: number })[]>("bag_sizes?select=id,name,space,hourly_price,location_id&order=id");
+export const allSizes = () => db<(Size & { location_id: number })[]>("bag_sizes?select=id,name,space,shelves,hourly_price,location_id&order=id");
 
-/** Spaces taken right now in every shop, by shop id. */
-export async function usedByShop() {
+/** Every stored bag right now, in every shop, for counting shelves by size. */
+export const storedEverywhere = () =>
   // shortcut: at most 1000 stored bookings across all shops, count in the database past that
-  const rows = await db<{ location_id: number; booking_bags: { bag_sizes: { space: number } }[] }[]>(
-    "bookings?status=eq.stored&select=location_id,booking_bags(bag_sizes(space))&limit=1000",
-  );
-  const used = new Map<number, number>();
-  for (const b of rows) used.set(b.location_id, (used.get(b.location_id) ?? 0) + b.booking_bags.reduce((n, bag) => n + bag.bag_sizes.space, 0));
-  return used;
-}
+  db<Booking[]>(`bookings?status=eq.stored&${SELECT}&limit=1000`);
 
 /** Everything still open, plus recent days. */
 export async function load(days = 8) {

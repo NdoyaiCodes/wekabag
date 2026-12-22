@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { db, linkToken, siteUrl } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
-import { freeTags, ksh } from "@/lib/stats";
+import { freeTags, ksh, shelfUse, type Booking as Row } from "@/lib/stats";
 import MoreTime from "../more-time";
 import CountUp from "./count-up";
 import Copy from "./copy";
-import { currentShop } from "./data";
+import { currentShop, SELECT, sizes } from "./data";
 import GoShop from "./go-shop";
 import { MarkRead } from "./marks";
 import { moreTime } from "./b/[code]/actions";
@@ -18,7 +18,7 @@ type Booking = {
   id: string; code: string; status: string; customer_name: string; phone: string; message_consent: boolean;
   drop_at: string; pick_at: string; total: number; hold_expires_at: string; link_version: number; late_read_at: string | null;
   payments: { status: string; amount: number }[];
-  booking_bags: { id: number; tag: string | null; bag_sizes: { name: string } }[];
+  booking_bags: { id: number; tag: string | null; bag_size_id: number; condition_note: string | null; bag_sizes: { name: string } }[];
   location_id: number; locations: { name: string; city: string };
   events: { action: string; created_at: string }[];
 };
@@ -31,16 +31,23 @@ export default async function Details({ code }: { code: string }) {
   const staff = await requireStaff();
   if (!/^[0-9A-F]{8}$/.test(code)) return null;
   const [booking] = await db<Booking[]>(
-    `bookings?code=eq.${code}&select=id,location_id,code,status,customer_name,phone,message_consent,drop_at,pick_at,total,hold_expires_at,link_version,late_read_at,payments(status,amount),locations(name,city),booking_bags(id,tag,bag_sizes(name)),events(action,created_at)`,
+    `bookings?code=eq.${code}&select=id,location_id,code,status,customer_name,phone,message_consent,drop_at,pick_at,total,hold_expires_at,link_version,late_read_at,payments(status,amount),locations(name,city),booking_bags(id,tag,bag_size_id,condition_note,bag_sizes(name)),events(action,created_at)`,
   );
   if (!booking) return null;
   const { owed, late } = await db<{ owed: number; late: number }>("rpc/booking_owed", { p_booking: booking.id });
 
   const now = Date.now();
   const elsewhere = (await currentShop()).id !== booking.location_id;
-  const tags = booking.status === "confirmed" ? freeTags(
-    (await db<{ booking_bags: { tag: string | null }[] }[]>(`bookings?location_id=eq.${booking.location_id}&status=eq.stored&select=booking_bags(tag)`))
-      .flatMap((b) => b.booking_bags.map((bag) => bag.tag)), booking.booking_bags.length) : [];
+  const here = booking.status === "confirmed"
+    ? await Promise.all([db<Row[]>(`bookings?location_id=eq.${booking.location_id}&status=eq.stored&${SELECT}`), sizes(booking.location_id)])
+    : null;
+  const tags = here ? freeTags(here[0].flatMap((b) => b.booking_bags.map((bag) => bag.tag)), booking.booking_bags.length) : [];
+  // when a bag's own shelves are full, staff may put it on a bigger size's shelf instead (never a smaller one)
+  const shelves = here ? shelfUse(here[0], here[1]) : [];
+  const left = new Map(shelves.map((s) => [s.id, s.left]));
+  const own = booking.booking_bags.reduce((m, bag) => m.set(bag.bag_size_id, (m.get(bag.bag_size_id) ?? 0) + 1), new Map<number, number>());
+  const bigger = (size: number) => shelves.slice(shelves.findIndex((s) => s.id === size) + 1).filter((s) => s.left > 0);
+  const short = (size: number) => (own.get(size) ?? 0) > (left.get(size) ?? 0);
   // just after check-in the next job is the thank-you message, not handing the bags back
   const arrived = booking.events.find((e) => e.action === "checked_in");
   const fresh = booking.status === "stored" && !!arrived && Date.now() - Date.parse(arrived.created_at) < 15 * 6e4;
@@ -63,6 +70,9 @@ export default async function Details({ code }: { code: string }) {
       <div>
       <h1>{booking.customer_name}</h1>
       <p className="notice"><strong>{state}</strong></p>
+      {booking.booking_bags.filter((bag) => bag.condition_note).map((bag) => (
+        <p key={bag.id} className="hold"><strong>Note on the {bag.bag_sizes.name.toLowerCase()} bag{bag.tag ? `, tag ${bag.tag}` : ""}:</strong> {bag.condition_note}</p>
+      ))}
 
       <ul>
         <li><span>Code</span><Copy text={booking.code} label="booking code" /></li>
@@ -102,6 +112,12 @@ export default async function Details({ code }: { code: string }) {
             <label key={bag.id}>
               <CountUp value={`Tag for bag ${i + 1} (${bag.bag_sizes.name})`} />
               <input name={`tag-${bag.id}`} required maxLength={20} autoComplete="off" defaultValue={tags[i]} />
+              {short(bag.bag_size_id) && bigger(bag.bag_size_id).length > 0 && (
+                <select name={`shelf-${bag.id}`} defaultValue="" aria-label={`Shelf for bag ${i + 1}`}>
+                  <option value="">{bag.bag_sizes.name} shelf (full right now)</option>
+                  {bigger(bag.bag_size_id).map((s) => <option key={s.id} value={s.id}>Put on a {s.name.toLowerCase()} shelf ({s.left} free), same price</option>)}
+                </select>
+              )}
             </label>
           ))}
         </Step>

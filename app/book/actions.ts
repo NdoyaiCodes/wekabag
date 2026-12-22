@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cleanBags, normalisePhone, shopTime } from "@/lib/booking";
 import { allow, db, linkToken } from "@/lib/server";
 
-export type Quote = { error: string | null; hours?: number; charged?: number; total?: number; left?: number };
+export type Quote = { error: string | null; hours?: number; charged?: number; total?: number; left?: Record<string, number> }; // left: shelves free for each size id over those hours
 export type Request = { shop: number; drop: string; pick: string; bags: Record<string, number> };
 
 const shopOf = (id: unknown) => (Number.isInteger(id) && (id as number) > 0 && (id as number) < 1000 ? id : 0); // 0 is no shop, so the database refuses it

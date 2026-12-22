@@ -14,7 +14,6 @@ import PopUps from "./pop";
 import { Hello, Now } from "./shop-line";
 import Toasts from "./toast";
 import Unread from "./unread";
-import Warning from "./warning";
 
 /** Never holds up or breaks the page around it. */
 async function Fresh({ onAlerts }: { onAlerts: boolean }) {
@@ -45,7 +44,6 @@ export default async function Shell({ staff, active, children }: { staff: Staff;
         </header>
         <ViewTransition enter="page" exit="page" default="none">{children}</ViewTransition>
       </div>
-      <Suspense><Warning /></Suspense>
       <Suspense><Fresh onAlerts={active === "alerts"} /></Suspense>
       <Toasts />
       <nav className="dock" aria-label="Quick actions">

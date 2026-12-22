@@ -7,7 +7,7 @@ import { ksh, type Opening } from "@/lib/stats";
 import Icon from "../icons";
 import { createHold, getQuote, type Quote } from "./actions";
 
-export type BagSize = { id: number; name: string; hourly_price: number; space: number; location_id: number };
+export type BagSize = { id: number; name: string; hourly_price: number; shelves: number; location_id: number };
 export type Shop = Opening & {
   id: number; name: string; city: string; address: string; landmark: string; directions: string;
   lat: number; lng: number; total_space: number; day_hours: number; free: number;
@@ -98,12 +98,12 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies }:
     <form className="bk" onSubmit={submit}>
       <div className="bkmain">
         <fieldset>
-          <legend><i>01</i>Choose a shop<span className="r">{here.length} {here.length === 1 ? "shop" : "shops"} in {shop.city}</span></legend>
-          <div className="cities-pick" role="group" aria-label="City">
+          <legend><i>01</i>{shops.length > 1 ? "Choose a shop" : "Your shop"}<span className="r">{shops.length > 1 ? `${here.length} ${here.length === 1 ? "shop" : "shops"} in ${shop.city}` : shop.city}</span></legend>
+          {new Set(shops.map((s) => s.city)).size > 1 && <div className="cities-pick" role="group" aria-label="City">
             {[...new Set(shops.map((s) => s.city))].map((city) => (
               <button key={city} type="button" aria-pressed={city === shop.city} onClick={() => { if (city !== shop.city) { setAt(shops.find((s) => s.city === city)!.id); setLook(""); } }}>{city}</button>
             ))}
-          </div>
+          </div>}
           {shops.filter((s) => s.city === shop.city).length > 3 && <input type="search" placeholder="Search shop, street or landmark" aria-label="Search shops" value={look} onChange={(e) => setLook(e.target.value)} />}
           <div className="shoplist" role="radiogroup" aria-label="Shop">
             {here.map((s) => (
@@ -131,18 +131,22 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies }:
         <fieldset>
           <legend><i>03</i>Your bags<span className="r">Priced per hour, never more than {shop.day_hours} hours a day</span></legend>
           <div className="sizes">
-            {sizes.map((size) => (
-              <div key={size.id} className={chosen[size.id] ? "size on" : "size"}>
+            {sizes.map((size) => {
+              const free = quote?.left?.[size.id]; // known once times and bags are chosen
+              const atMost = free === undefined ? 10 : free;
+              return (
+              <div key={size.id} className={chosen[size.id] ? "size on" : free === 0 ? "size full" : "size"}>
                 <b>{size.name}</b>
                 <span className="fits">{fits[size.name] ?? ""}</span>
-                <span className="rate">{ksh(size.hourly_price)} / hr</span>
+                <span className="rate">{ksh(size.hourly_price)} / hr{free !== undefined && <em className={free <= 2 ? "few" : ""}>{free === 0 ? " · Full then" : free <= 2 ? ` · Only ${free} left` : ` · ${free} free`}</em>}</span>
                 <span className="stepper">
                   <button type="button" onClick={() => change(size.name, -1)} aria-label={`Remove a ${size.name} bag`}>−</button>
                   <output aria-label={`${size.name} bags`}>{chosen[size.id]}</output>
-                  <button type="button" onClick={() => change(size.name, 1)} aria-label={`Add a ${size.name} bag`}>+</button>
+                  <button type="button" onClick={() => change(size.name, 1)} disabled={(chosen[size.id] ?? 0) >= atMost} aria-label={`Add a ${size.name} bag`}>+</button>
                 </span>
               </div>
-            ))}
+              );
+            })}
           </div>
         </fieldset>
 
@@ -196,7 +200,7 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies }:
           </dl>
           <p className="total"><span>Total</span><b>{total !== undefined ? ksh(total) : "—"}</b></p>
           {!quote && <p className="muted">{ready ? "Checking price…" : "Choose times and bags to see the price."}</p>}
-          {quote?.left !== undefined && !quote.error && <p className="muted">{quote.left} spaces left for that time</p>}
+          {quote?.error === "full" && quote.left && <p className="muted">Full for those hours: {sizes.filter((z) => (chosen[z.id] ?? 0) > (quote.left![z.id] ?? 0)).map((z) => z.name.toLowerCase()).join(" and ")} shelves. Try other times or fewer bags.</p>}
           {(error || quote?.error) && <p className="error" role="alert">{messages[error || quote!.error!] ?? messages.bad_request}</p>}
           <button className="btn main wide" disabled={pending || !quote || quote.error !== null}>
             {pending ? "Holding your space…" : cash ? `Confirm booking${total !== undefined ? `, pay ${ksh(total)} at the shop` : ""}` : `Pay${total !== undefined ? ` ${ksh(total)}` : ""} with ${wayName}`}

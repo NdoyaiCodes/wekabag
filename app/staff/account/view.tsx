@@ -111,8 +111,11 @@ export default async function SettingsView() {
   );
 
   const alerts = (
-    <Choice name="warn" title="Severe weather warnings" hint="Thunderstorms, heavy rain or strong wind in the next 24 hours."
-      options={onOff} initial={onOrOff("warn")}><NotifyButton /></Choice>
+    <div className="card">
+      <h2>Notices on this computer</h2>
+      <p className="muted">New online bookings and late pick-ups show inside the dashboard. They can also pop up on this computer.</p>
+      <NotifyButton />
+    </div>
   );
 
   const teamTab = (

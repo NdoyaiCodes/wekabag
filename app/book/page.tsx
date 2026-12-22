@@ -10,13 +10,14 @@ export const metadata = { title: "Book: Wekabag" };
 export default async function Book({ searchParams }: { searchParams: Promise<{ city?: string; shop?: string }> }) {
   const { city, shop } = await searchParams;
   const [sizes, shops, stored] = await Promise.all([
-    db<BagSize[]>("bag_sizes?select=id,name,hourly_price,space,location_id&order=id"),
-    db<Omit<Shop, "free">[]>("locations?select=id,name,city,address,landmark,directions,lat,lng,total_space,day_hours,opens_at,closes_at,closed_weekdays&order=id"),
+    db<BagSize[]>("bag_sizes?select=id,name,hourly_price,shelves,location_id&shelves=gt.0&order=id"),
+    db<Omit<Shop, "free">[]>("locations?select=id,name,city,address,landmark,directions,lat,lng,total_space,day_hours,opens_at,closes_at,closed_weekdays&status=eq.open&order=id"),
     // only how much room is taken in each shop: nothing about who
     // shortcut: at most 1000 stored bookings across all shops, count in the database past that
-    db<{ location_id: number; booking_bags: { bag_sizes: { space: number } }[] }[]>("bookings?status=eq.stored&select=location_id,booking_bags(bag_sizes(space))&limit=1000"),
+    db<{ location_id: number; booking_bags: { id: number }[] }[]>("bookings?status=eq.stored&select=location_id,booking_bags(id)&limit=1000"),
   ]);
-  const used = (id: number) => stored.filter((b) => b.location_id === id).reduce((n, b) => n + b.booking_bags.reduce((m, bag) => m + bag.bag_sizes.space, 0), 0);
+  if (!shops.length) return <Front className="bookpage"><p className="empty">Booking opens soon. No shop is taking bags yet.</p></Front>;
+  const used = (id: number) => stored.filter((b) => b.location_id === id).reduce((n, b) => n + b.booking_bags.length, 0); // one bag, one shelf
   const withRoom: Shop[] = shops.map((s) => ({ ...s, free: Math.max(s.total_space - used(s.id), 0) }));
   const first = withRoom.find((s) => String(s.id) === shop) ?? withRoom.find((s) => s.city === city) ?? withRoom[0];
   // each city's photo for this time of day, and the weather at each shop (never holds up the page)

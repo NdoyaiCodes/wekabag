@@ -1,7 +1,7 @@
 // The staff desk: what is happening at this counter today, and the next thing to do.
 import Link from "next/link";
 import { db } from "@/lib/server";
-import { countdown, dayKey, ksh, missed, nextUp, overdue, owes, paid, roomFor, time, type Booking } from "@/lib/stats";
+import { countdown, dayKey, ksh, missed, nextUp, overdue, owes, paid, shelfText, shelfUse, time, type Booking } from "@/lib/stats";
 import Icon from "../icons";
 import CountUp from "./count-up";
 import { currentShop, load, type Size } from "./data";
@@ -52,10 +52,8 @@ export default async function Counter() {
 
   const nb = next?.booking;
   const nextOwes = nb ? owes(nb, now) : 0;
-  const sizeUse = bagSizes.map((s) => {
-    const count = stored.reduce((n, b) => n + b.booking_bags.filter((bag) => bag.bag_size_id === s.id).length, 0);
-    return { name: s.name, count, spaces: count * s.space };
-  });
+  const shelves = shelfUse(stored, bagSizes).filter((s) => s.shelves > 0);
+  const tight = (s: { left: number; shelves: number }) => (s.left === 0 ? "full" : s.left <= 2 ? "low" : "");
 
   const lateFirst = late.sort(by("pick_at"))[0];
   const leavingToday = stored.filter((b) => dayKey(b.pick_at) === today).length;
@@ -65,7 +63,17 @@ export default async function Counter() {
   return (
     <div className="counter">
       <section className="strip" aria-label="Right now">
-        <div className="stat"><h2>Free space</h2><p className="big"><CountUp value={free} /> <small>of {shop.total_space}</small></p><p>{roomFor(free, bagSizes)}</p></div>
+        <Link className={shelves.some((s) => s.left === 0) ? "stat warn" : "stat"} href="/staff/shop">
+          <h2>Free shelves</h2>
+          <p className="big"><CountUp value={free} /> <small>of {shop.total_space}</small></p>
+          <ul className="sizebars" aria-label={shelfText(shelves)}>
+            {shelves.map((s) => (
+              <li key={s.id} className={tight(s)}>
+                <span>{s.name[0]}</span><i style={{ "--w": `${(s.used / s.shelves) * 100}%` } as React.CSSProperties} /><b>{s.left || "full"}</b>
+              </li>
+            ))}
+          </ul>
+        </Link>
         <Link className="stat" href="/staff/bookings?view=stored"><h2>Bags in storage</h2><p className="big"><CountUp value={bags} /> <small>{bags === 1 ? "bag" : "bags"}</small></p><p>{stored.length} {stored.length === 1 ? "booking" : "bookings"} · {leavingToday} leaving today</p></Link>
         <Link className="stat" href="/staff/plan">
           <h2>Next customer</h2>
@@ -115,17 +123,15 @@ export default async function Counter() {
           <Feed events={events} now={now} />
         </section>
 
-        <section className="panel" aria-label="Space by bag size">
-          <h2><i>04</i>Space by bag size <Link href="/staff/shop">Shelf map</Link></h2>
+        <section className="panel" aria-label="Shelves by bag size">
+          <h2><i>04</i>Shelves by bag size <Link href="/staff/shop">Shelf map</Link></h2>
           <ul className="meters">
-            {sizeUse.map((s) => (
-              <li key={s.name}>
-                <span>{s.name}</span><span className="mono">{s.count} {s.count === 1 ? "bag" : "bags"} · {s.spaces} spaces</span>
-                <i style={{ "--w": `${Math.min(100, (s.spaces / shop.total_space) * 100)}%` } as React.CSSProperties} />
+            {shelves.map((s) => (
+              <li key={s.id} className={tight(s)}>
+                <span>{s.name}</span><span className="mono">{s.used} of {s.shelves} used{s.bags.some((b) => b.moved) ? ` · ${s.bags.filter((b) => b.moved).length} moved up` : ""}</span>
+                <i style={{ "--w": `${Math.min(100, (s.used / s.shelves) * 100)}%` } as React.CSSProperties} />
               </li>
             ))}
-            <li className="total"><span>All spaces</span><span className="mono">{used} of {shop.total_space} used</span>
-              <i style={{ "--w": `${Math.min(100, (used / shop.total_space) * 100)}%` } as React.CSSProperties} /></li>
           </ul>
         </section>
       </aside>

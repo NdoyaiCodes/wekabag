@@ -6,7 +6,7 @@ import { setTheme } from "../theme-button";
 
 /** One choice out of a few, remembered on this device. */
 export default function Choice({ name, title, hint, options, initial, children }: {
-  name: "theme" | "motion" | "warn"; title: string; hint: string; options: [string, string][]; initial: string; children?: React.ReactNode;
+  name: "theme" | "motion"; title: string; hint: string; options: [string, string][]; initial: string; children?: React.ReactNode;
 }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);

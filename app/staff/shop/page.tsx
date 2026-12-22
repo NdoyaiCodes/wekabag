@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import CountUp from "../count-up";
 import { load } from "../data";
-import { roomFor } from "@/lib/stats";
+import { shelfText, shelfUse } from "@/lib/stats";
 import Paged from "../paged";
 import Shelf from "../shelf";
 import Shell from "../shell";
@@ -11,7 +11,8 @@ export const metadata = { title: "Shop: Wekabag", robots: { index: false } };
 
 export default async function Shop() {
   const staff = await requireStaff();
-  const { stored, space, used, shop, bagSizes } = await load();
+  const { stored, used, shop, bagSizes } = await load();
+  const use = shelfUse(stored, bagSizes);
   const tags = stored.flatMap((b) =>
     b.booking_bags.map((bag) => ({
       key: bag.id,
@@ -28,20 +29,21 @@ export default async function Shop() {
         <div className="head"><h1>{`${shop.name}, ${shop.city}`}</h1><Link className="act" href="/staff/locations">All locations and directions ›</Link></div>
         <div className="pair">
           <div className="card">
-            <h2>Shelf map: <CountUp value={used} /> of {shop.total_space} spaces used</h2>
-            <p className="muted"><CountUp value={roomFor(shop.total_space - used, bagSizes)} /></p>
-            <Shelf stored={stored} space={space} total={shop.total_space} />
+            <h2>Shelf map: <CountUp value={used} /> of {shop.total_space} shelves used</h2>
+            <p className="muted"><CountUp value={shelfText(use)} /></p>
+            <Shelf use={use} />
+            <p className="faint">A dashed square is a smaller bag staff put on a bigger shelf because its own size was full.</p>
           </div>
           <section className="tall">
             <h2>Tags on the shelves</h2>
             {tags.length ? <Paged items={tags} perPage={6} /> : <p className="muted">No bags stored right now.</p>}
           </section>
-          <section>
+          <section className="card">
             <h2 id="sizes">Bag sizes</h2>
             <ul>
               {bagSizes.map((s) => (
                 <li key={s.id}>
-                  <span><strong>{s.name}</strong><span className="muted">{s.space} {s.space === 1 ? "space" : "spaces"}</span></span>
+                  <span><strong>{s.name}</strong> <span className="muted">{s.shelves} shelves</span></span>
                   <span className="price">KSh <CountUp value={s.hourly_price} /> an hour</span>
                 </li>
               ))}

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { toast } from "./toast";
+import { useState } from "react";
 
 /** A system notification, where this browser allows one. Phones only allow them for installed apps. */
 export function tell(text: string) {
@@ -13,25 +12,14 @@ export function tell(text: string) {
   return false;
 }
 
-/** Shown once per warning on this device. The bell keeps its dot. */
-export default function Notice({ id, text }: { id: string; text: string }) {
-  useEffect(() => {
-    if (localStorage.getItem("told") === id) return;
-    localStorage.setItem("told", id);
-    tell(text);
-    toast(text, { id, icon: "bell", detail: "From the forecast, not an official warning.", stay: 12_000 });
-  }, [id, text]);
-  return <i className="warnflag" hidden />;
-}
-
-/** Asks this browser for permission, then shows what a warning looks like. */
+/** Asks this browser for permission, then shows what a notice looks like. */
 export function NotifyButton() {
   const [message, setMessage] = useState("");
   async function ask() {
     const allowed = "Notification" in window && (await Notification.requestPermission()) === "granted";
     setMessage(
-      allowed && tell("Example: Thunderstorm expected today around 16:00.") ? "On. An example was just sent."
-      : "This browser does not allow them. Warnings will still show inside the dashboard.",
+      allowed && tell("Example: Amina K. is 30 minutes late to pick up 2 bags.") ? "On. An example was just sent."
+      : "This browser does not allow them. Notices still show inside the dashboard.",
     );
   }
   return (

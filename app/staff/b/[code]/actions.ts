@@ -14,7 +14,8 @@ const problems: Record<string, string> = {
   unpaid: "Take the payment first.",
   tags: "Enter a tag number for every bag.",
   tag_taken: "That tag is already on another bag. Use a different one.",
-  full: "There is no space for these bags right now.",
+  full: "A size is full right now. Put a bag on a bigger shelf, or ask the customer to wait.",
+  shelf: "That shelf can't take this bag. Choose a bigger size from this shop.",
   cannot_change: "This booking can't be changed any more.",
   too_soon: "Give them 30 minutes after their drop-off time first.",
   not_stored: "These bags are not in storage.",
@@ -36,7 +37,11 @@ export async function counter(code: string, _previous: string, form: FormData): 
     const tags = Object.fromEntries(
       [...form.entries()].filter(([name]) => /^tag-\d+$/.test(name)).map(([name, value]) => [name.slice(4), String(value)]),
     );
-    result = await db("rpc/check_in", { ...who, p_tags: tags });
+    // only whole numbers reach the database; it checks the shelf is bigger and in this shop
+    const shelves = Object.fromEntries(
+      [...form.entries()].filter(([name, value]) => /^shelf-\d+$/.test(name) && /^\d{1,5}$/.test(String(value))).map(([name, value]) => [name.slice(6), Number(value)]),
+    );
+    result = await db("rpc/check_in", { ...who, p_tags: tags, p_shelves: shelves });
   } else if (step === "out") {
     result = await db("rpc/check_out", who);
   } else if (step === "cancel") {

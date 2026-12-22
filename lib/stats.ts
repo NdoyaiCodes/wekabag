@@ -1,7 +1,7 @@
 // Dashboard sums. Pure, so they can be tested without a database.
 export type Booking = {
   code: string; customer_name: string; status: string; drop_at: string; pick_at: string; total: number;
-  message_consent: boolean; hold_expires_at: string; day_hours: number; late_read_at: string | null; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
+  message_consent: boolean; hold_expires_at: string; day_hours: number; late_read_at: string | null; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number; shelf_size_id?: number | null }[];
   payments: { status: string; amount: number }[];
   locations?: { name: string }; // only in search results, which cover every shop
   phone?: string; source?: string; created_at?: string; location_id?: number; // staff pages only
@@ -28,12 +28,21 @@ export const openHours = (shop: Opening) => {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 };
 
-/** How many bags of each size would fit if only that size came in. */
-export function roomFor(free: number, sizes: { name: string; space: number }[]) {
-  const groups = [...new Set(sizes.map((s) => s.space))].sort((a, b) => a - b)
-    .map((space) => `${Math.floor(free / space)} ${sizes.filter((s) => s.space === space).map((s) => s.name.toLowerCase()).join(" or ")}`);
-  return free < 1 ? "No room right now" : `Room for ${groups.join(", or ")}`;
+export type ShelfSize = { id: number; name: string; shelves: number };
+
+/** Each size's own shelves: how many are used now and by which bags. A bag staff moved up counts on the shelf it sits on. */
+export function shelfUse(stored: Booking[], sizes: ShelfSize[]) {
+  return sizes.map((s) => {
+    const bags = stored.flatMap((b) => b.booking_bags
+      .filter((bag) => (bag.shelf_size_id ?? bag.bag_size_id) === s.id)
+      .map((bag) => ({ code: b.code, name: b.customer_name, tag: bag.tag, moved: bag.shelf_size_id != null && bag.shelf_size_id !== bag.bag_size_id })));
+    return { ...s, used: bags.length, left: Math.max(s.shelves - bags.length, 0), bags };
+  });
 }
+
+/** "Small 7 free · Medium 2 free · Large full", leaving out sizes the shop has no shelves for. */
+export const shelfText = (use: { name: string; shelves: number; left: number }[]) =>
+  use.filter((s) => s.shelves > 0).map((s) => `${s.name} ${s.left ? `${s.left} free` : "full"}`).join(" · ");
 
 /** The lowest tag numbers that are not on a bag in the shop. */
 export function freeTags(used: (string | null)[], count: number) {
@@ -129,7 +138,10 @@ export function nextUp(open: Booking[], now: number) {
 export function countdown(at: string, now: number) {
   const minutes = Math.round((Date.parse(at) - now) / 6e4);
   const size = Math.abs(minutes);
-  const text = size < 60 ? `${size} min` : `${Math.floor(size / 60)} h ${size % 60} min`;
+  const days = Math.floor(size / 1440);
+  // past a day the minutes stop mattering: "1 day 4 h", then "31 days"
+  const text = size < 60 ? `${size} min` : size < 1440 ? `${Math.floor(size / 60)} h ${size % 60} min`
+    : days < 2 ? `1 day ${Math.floor((size % 1440) / 60)} h` : `${days} days`;
   return minutes >= 0 ? `in ${text}` : `${text} late`;
 }
 

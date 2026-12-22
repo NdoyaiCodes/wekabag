@@ -9,6 +9,7 @@ import { counter } from "./actions";
 const said = {
   pay: "Payment received", in: "Bags checked in", out: "Bags handed over",
   cancel: "Booking cancelled", away: "Space freed", back: "Booking is open again", refund: "Marked as refunded",
+  missing: "Marked missing. The owner can see it", found: "Bag is back on the shelf",
 };
 
 export default function Step({ code, step, label, confirm, yes, quiet, children }: {

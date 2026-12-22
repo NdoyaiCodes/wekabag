@@ -88,3 +88,40 @@ test("incidents: staff report at their shop only; only the owner resolves, with 
   assert.equal((await photo(6)).rows[0].r.error, "too_many");
   assert.equal((await db.query("select count(*)::int n from public.audit_logs where target = $1", [`incident:${made.id}`])).rows[0].n, 2);
 });
+
+test("owner override needs the owner and a written reason; staff can't use it", async () => {
+  const { id, bags } = await paid(2);
+  await checkIn(id, bags, ["O1", "O2"]);
+  assert.equal((await release(id, [bags[0]], "owner_override")).error, "override"); // staff
+  const owned = async (note) => (await db.query("select public.release_bags($1, $2, $3, 'owner_override', $4) r", [id, owner, [bags[0]], note])).rows[0].r;
+  assert.equal((await owned("brother")).error, "reason");
+  assert.deepEqual(await owned("Her brother, with her call and photo"), { ok: true, left: 1 });
+});
+
+test("a missing bag frees its shelf, opens a critical incident, keeps the booking open, and can be found again", async () => {
+  const { id, bags } = await paid(2);
+  await checkIn(id, bags, ["M1", "M2"]);
+  const peak = async () => (await db.query("select public.shelf_peak($1, $2, now(), now() + interval '1 hour', null) n", [shop, small])).rows[0].n;
+  const before = await peak();
+  const lost = (await db.query("select public.mark_bag_missing($1, $2, 'Not on shelf S4') r", [sam, bags[0]])).rows[0].r;
+  assert.ok(lost.incident);
+  assert.equal(await peak(), before - 1);
+  const inc = (await db.query("select category, severity from public.incidents where id = $1", [lost.incident])).rows[0];
+  assert.deepEqual(inc, { category: "missing", severity: "critical" });
+  assert.deepEqual(await release(id, [bags[1]]), { ok: true, left: 1 }); // the missing bag keeps the booking open
+  assert.equal(await status(id), "stored");
+  assert.equal((await release(id, [bags[0]])).error, "already_released"); // can't hand over a bag we don't have
+  assert.equal((await db.query("select public.mark_bag_found($1, $2) r", [sam, bags[0]])).rows[0].r.ok, true);
+  assert.deepEqual(await release(id, [bags[0]]), { ok: true, left: 0 });
+  assert.equal(await status(id), "collected");
+});
+
+test("condition notes go on the bag and into its history", async () => {
+  const { id, bags } = await paid(1);
+  assert.equal((await db.query("select public.note_bag($1, $2, 'Scratched corner') r", [sam, bags[0]])).rows[0].r.ok, true);
+  await checkIn(id, bags, ["N1"]);
+  await db.query("select public.note_bag($1, $2, 'Wheel loose') r", [sam, bags[0]]);
+  assert.equal((await db.query("select condition_note from public.booking_bags where id = $1", [bags[0]])).rows[0].condition_note, "Wheel loose");
+  assert.equal((await db.query("select count(*)::int n from public.custody_events where bag_id = $1 and action = 'noted'", [bags[0]])).rows[0].n, 1);
+  await assert.rejects(db.query("select public.note_bag($1, $2, 'x y z')", ["00000000-0000-4000-8000-0000000000ff", bags[0]]), /not allowed/);
+});

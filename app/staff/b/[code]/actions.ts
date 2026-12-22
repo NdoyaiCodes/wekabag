@@ -25,7 +25,11 @@ const problems: Record<string, string> = {
   count: "Count the bags the customer handed over and enter the number.",
   verify: "Say how you checked the customer: their ticket QR code, or their ID.",
   no_bags: "Tick at least one bag to hand over.",
-  already_released: "One of those bags was already handed over. Refresh and check again.",
+  already_released: "One of those bags was already handed over or is missing. Refresh and check again.",
+  override: "Only the owner can hand bags over without the usual check.",
+  reason: "Write why, in at least 10 characters, for an owner override.",
+  not_missing: "That bag is not marked missing.",
+  note: "Write at least 3 characters.",
 };
 
 export async function counter(code: string, _previous: string, form: FormData): Promise<string> {
@@ -51,11 +55,29 @@ export async function counter(code: string, _previous: string, form: FormData): 
     const count = String(form.get("count") ?? "");
     if (!/^\d{1,2}$/.test(count)) return problems.count;
     result = await db("rpc/check_in", { ...who, p_tags: tags, p_shelves: shelves, p_count: Number(count) });
+    if (!result.error) {
+      // condition notes go on after check-in, so they land in each bag's history
+      const ids = new Set(Object.keys(tags));
+      for (const [name, value] of form.entries()) {
+        const note = String(value).trim();
+        if (/^note-\d+$/.test(name) && ids.has(name.slice(5)) && note.length >= 3)
+          await db("rpc/note_bag", { p_staff: staff.user_id, p_bag: Number(name.slice(5)), p_note: note.slice(0, 300) });
+      }
+    }
   } else if (step === "out") {
     // only whole numbers reach the database; it checks each bag is this booking's and still with us
     const bags = [...form.entries()].filter(([name, value]) => name === "bag" && /^\d{1,12}$/.test(String(value))).map(([, value]) => Number(value));
     const verified = String(form.get("verified") ?? "");
     result = await db("rpc/release_bags", { ...who, p_bags: bags, p_verified: verified, p_note: String(form.get("note") ?? "").slice(0, 300) });
+  } else if (step === "missing" || step === "found") {
+    const bag = String(form.get("bag") ?? "");
+    if (!/^\d{1,12}$/.test(bag)) return "Choose a bag.";
+    // the database checks the bag is at a shop this person works at
+    const [own] = await db<{ id: number }[]>(`booking_bags?id=eq.${bag}&booking_id=eq.${booking.id}&select=id`);
+    if (!own) return "That bag isn't on this booking.";
+    result = step === "missing"
+      ? await db("rpc/mark_bag_missing", { p_staff: staff.user_id, p_bag: Number(bag), p_note: String(form.get("note") ?? "").slice(0, 300) })
+      : await db("rpc/mark_bag_found", { p_staff: staff.user_id, p_bag: Number(bag) });
   } else if (step === "cancel") {
     result = await db("rpc/cancel_booking", who);
   } else if (step === "away") {
@@ -72,6 +94,7 @@ export async function counter(code: string, _previous: string, form: FormData): 
     return "Unknown action.";
   }
   revalidatePath(`/staff/b/${code}`);
+  revalidatePath("/staff/incidents"); // a missing bag opens an incident
   revalidatePath("/staff"); // the dashboard shows the same booking in its side panel
   return result.error ? (problems[result.error] ?? "Something went wrong.") : "";
 }

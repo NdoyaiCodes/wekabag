@@ -63,7 +63,11 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F31 | At check-in staff type how many bags they counted; it must match the booking. More bags: make a walk-in booking for the extras. Fewer: wait, or the owner changes the booking. Every mismatch is recorded | Default (M6) |
 | F32 | Bags can be handed back some at a time. Each hand-over records how the customer was checked (ticket QR or ID) and an optional note; the booking ends with the last bag | Default (M6) |
 | F33 | Staff report incidents at their own shops (9 categories, 4 severities); only the owner assigns, resolves or closes, and resolving needs a note. Up to 5 private photos each, shrunk on the phone, checked by their real file type, at most 1 MB, shown only to signed-in staff of that shop | Default (M6) |
-| F34 | Not built yet: an instant alert to the owner for critical incidents (they show first, in red, on the Incidents page), and freeing a shelf as soon as some bags of a booking leave (it frees when the last bag goes) | Shortcut (M6) |
+| F34 | Critical incidents show as a red count on Incidents and in the owner's Needs-you tile. A WhatsApp alert to the owner waits until WhatsApp leaves test mode | Shortcut (M6) |
+| F35 | Staff can find a booking by a bag tag in our care. Each booking shows each bag's history (who, when, how the customer was checked). Staff can note a bag's condition at check-in; a photo goes on an incident | Default (M6) |
+| F36 | A shelf frees as soon as its bag is handed back or marked missing. Marking a bag missing opens a critical incident and keeps the booking open until the bag is found and handed back | Default (M6) |
+| F37 | The owner may hand bags over without the ticket or ID check, with a written reason of at least 10 characters, recorded in the bag's history | Default (M6) |
+| F38 | A "some bags collected" message is offered right after a partial hand-over; after any hand-over the Message customer button is highlighted | Default (M6) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

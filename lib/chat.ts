@@ -12,6 +12,7 @@ export const steps = [
   ["booked", "Booked", "Right after someone books."],
   ["arriving", "Drop-off", "From three hours before the bags are due."],
   ["stored", "Checked in", "When the bags are on the shelf."],
+  ["partial", "Some collected", "Right after some of the bags are handed back."],
   ["pickup", "Pick-up", "From two hours before pick-up."],
   ["late", "Late", "When pick-up time has passed."],
   ["collected", "Collected", "After the bags are handed back."],
@@ -37,6 +38,7 @@ export function stepOf(b: { status: string; drop_at: string; pick_at: string; ev
   if (b.status === "confirmed") return Date.parse(b.drop_at) - now < 3 * 36e5 ? "arriving" : "booked";
   if (b.status === "collected") return "collected";
   if (b.status !== "stored") return null;
+  if (b.events.some((e) => e.action === "partly_collected" && now - Date.parse(e.created_at) < 30 * 6e4)) return "partial";
   const left = Date.parse(b.pick_at) - now;
   const arrived = b.events.find((e) => e.action === "checked_in");
   const fresh = !!arrived && now - Date.parse(arrived.created_at) < 30 * 6e4; // a short stay still starts with the receipt

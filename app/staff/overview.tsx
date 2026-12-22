@@ -1,4 +1,5 @@
 // The owner's overview: every shop and every shilling on one screen.
+import { db } from "@/lib/server";
 import Link from "next/link";
 import { dayKey, isOpen, ksh, lastDays, live, nextDays, overdue } from "@/lib/stats";
 import CountUp from "./count-up";
@@ -33,7 +34,8 @@ export default async function Overview() {
   const now = Date.now();
   const today = dayKey(now);
   const yesterday = dayKey(now - 864e5);
-  const [all, sizes, { rows, money, refunds, counts }] = await Promise.all([shops(), allSizes(), network(now)]);
+  const [all, sizes, { rows, money, refunds, counts }, critical] = await Promise.all([shops(), allSizes(), network(now),
+    db<{ id: number; location_id: number }[]>("incidents?severity=eq.critical&status=in.(open,under_review,awaiting_customer)&select=id,location_id&limit=99").catch(() => [])]);
   const size = new Map(sizes.map((s) => [s.id, s]));
   const spaces = (b: { booking_bags: { bag_size_id: number }[] }) => b.booking_bags.reduce((n, bag) => n + (size.get(bag.bag_size_id)?.space ?? 1), 0);
 
@@ -55,7 +57,7 @@ export default async function Overview() {
   const latest = new Map<number, { expected: number; counted: number }>();
   for (const c of counts) if (!latest.has(c.location_id)) latest.set(c.location_id, c);
   const variances = all.flatMap((s) => { const c = latest.get(s.id); return c && c.counted !== c.expected ? [{ shop: s, ...c }] : []; });
-  const alerts = late.length + refunds.length + variances.length;
+  const alerts = late.length + refunds.length + variances.length + critical.length;
 
   const days = lastDays(now, 30);
   const trend = days.map((d) => takenOn(d));
@@ -97,7 +99,7 @@ export default async function Overview() {
         <Link href="/staff/alerts" className={alerts ? "kpi hot" : "kpi"}>
           <h2><i>05</i> Needs you</h2>
           <p className="big"><CountUp value={alerts} /> <small>alerts</small></p>
-          <p className="mono">{late.length} overdue · {refunds.length} refunds · {variances.length} cash</p>
+          <p className="mono">{late.length} overdue · {refunds.length} refunds · {variances.length} cash{critical.length ? ` · ${critical.length} critical` : ""}</p>
         </Link>
       </section>
 
@@ -117,6 +119,7 @@ export default async function Overview() {
           {variances.map((v) => (
             <li key={`c${v.shop.id}`}><div><b>Cash short at {v.shop.name}</b><span>{v.shop.name} counted {ksh(v.counted)}, expected {ksh(v.expected)} ({v.counted > v.expected ? "+" : "−"}{ksh(Math.abs(v.counted - v.expected))})</span></div><Link className="btn sm" href="/staff/reports">Check</Link></li>
           ))}
+          {critical.length > 0 && <li className="bad"><Link href="/staff/incidents"><b>{critical.length} critical incident{critical.length === 1 ? "" : "s"}</b><span>Open the Incidents page</span></Link></li>}
           {refunds.slice(0, 2).map((r) => (
             <li key={r.code}><Link href={`/staff/b/${r.code}`}><b>Refund owed · {ksh(r.payments.reduce((n, p) => n + p.amount, 0))}</b><span>{r.code} · {r.customer_name} · {shopName(r.location_id)}</span></Link></li>
           ))}

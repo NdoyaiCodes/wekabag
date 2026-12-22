@@ -1,7 +1,7 @@
 // Dashboard sums. Pure, so they can be tested without a database.
 export type Booking = {
   code: string; customer_name: string; status: string; drop_at: string; pick_at: string; total: number;
-  message_consent: boolean; hold_expires_at: string; day_hours: number; late_read_at: string | null; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number; shelf_size_id?: number | null }[];
+  message_consent: boolean; hold_expires_at: string; day_hours: number; late_read_at: string | null; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number; shelf_size_id?: number | null; status?: string }[];
   payments: { status: string; amount: number }[];
   locations?: { name: string }; // only in search results, which cover every shop
   phone?: string; source?: string; created_at?: string; location_id?: number; // staff pages only
@@ -27,6 +27,10 @@ export const openHours = (shop: Opening) => {
   const first = Number(shop.opens_at.slice(0, 2)), last = Number(shop.closes_at.slice(0, 2));
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 };
+
+/** A stored booking keeps only the bags still on a shelf: handed back or missing ones no longer take space. */
+export const onShelf = <T extends { status: string; booking_bags: { status?: string }[] }>(rows: T[]): T[] =>
+  rows.map((b) => (b.status === "stored" ? { ...b, booking_bags: b.booking_bags.filter((x) => x.status !== "released" && x.status !== "missing") } : b));
 
 export type ShelfSize = { id: number; name: string; shelves: number };
 

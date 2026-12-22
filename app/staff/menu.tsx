@@ -11,6 +11,13 @@ import { Fold } from "./fold";
 import ShopPick from "./shop-pick";
 import Unread from "./unread";
 
+/** Open critical incidents at this shop, as a red count on Incidents. */
+async function Critical() {
+  const shop = await currentShop();
+  const rows = await db<{ id: number }[]>(`incidents?location_id=eq.${shop.id}&severity=eq.critical&status=in.(open,under_review,awaiting_customer)&select=id&limit=99`).catch(() => []);
+  return rows.length > 0 && <b className="badge red" aria-label={`${rows.length} critical`}>{rows.length}</b>;
+}
+
 type Item = [key: string, href: string, label: string, icon: IconName];
 
 /** Which shop this device works for, with its street and whether it is open now. Never holds up or breaks the menu. */
@@ -58,6 +65,7 @@ export default function SideMenu({ staff, active }: { staff: Staff; active?: str
       <Icon name={icon} /><span>{label}</span>
       {key === "messages" && <Suspense><Unread /></Suspense>}
       {key === "alerts" && <Suspense><Late /></Suspense>}
+      {key === "incidents" && <Suspense><Critical /></Suspense>}
     </Link>
   );
   return (

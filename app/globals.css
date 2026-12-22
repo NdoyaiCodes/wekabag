@@ -878,3 +878,5 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .incident h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .incident .photos { display: flex; gap: 8px; flex-wrap: wrap; }
 .incident .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; display: block; }
+.history summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.history ol { display: grid; gap: 6px; padding-left: 18px; font-size: 14px; }

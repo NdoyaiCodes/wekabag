@@ -6,3 +6,6 @@ skills-lock.json
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# Database backups stay on this Mac only
+backups/

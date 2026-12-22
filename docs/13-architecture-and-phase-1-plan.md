@@ -24,7 +24,7 @@ A large part of Phase 1 already exists and works against the practice database. 
 | Security | RLS on every table with no public policies, all writes through checked database functions, service key server-only, nonce CSP, rate limits on quote, hold and sign-in | 11.2 |
 | Tests | 30 unit tests (`npm test`); database tests in `scripts/*.test.mjs` against a real database | 14 |
 
-The two newest database changes (shelves, and deleting the other shops) are written but not applied to the live database.
+**Live database (2026-12-22):** backed up, then cleaned to one shop (Nairobi CBD, its 3 bag sizes, 53 spaces) with no bookings. Its structure still matches the live site (`main`, 31 commits behind). The newer database changes (hourly prices, settings, templates, shelves) go live together with the next release of the code, so the live site never runs against a database it doesn't understand.
 
 ## 2. Gaps against the spec
 

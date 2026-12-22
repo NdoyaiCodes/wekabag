@@ -880,3 +880,8 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .incident .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; display: block; }
 .history summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .history ol { display: grid; gap: 6px; padding-left: 18px; font-size: 14px; }
+.size:has(.bagart) { grid-template-columns: 56px 1fr auto; }
+.size:has(.bagart) :is(b, .fits, .rate) { grid-column: 2; }
+.size:has(.bagart) .stepper { grid-column: 3; }
+.size .bagart { grid-column: 1; grid-row: 1 / span 3; width: 56px; height: 64px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.size .cm { font: 500 12px var(--font-support), monospace; color: var(--ink); }

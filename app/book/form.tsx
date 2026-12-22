@@ -16,6 +16,13 @@ export type Shop = Opening & {
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const fits: Record<string, string> = { Small: "Daypacks, laptop bags, shopping", Medium: "Backpacks, carry-on trolleys", Large: "Suitcases, hiking packs" };
+// shortcut: drawings and largest sizes are fixed for Small, Medium and Large; add them to a size's settings if sizes get renamed
+const looks: Record<string, { cm: string; art: React.ReactNode }> = {
+  // all three share one scale, so the drawings show how the sizes compare
+  Small: { cm: "up to 40 × 30 × 20 cm", art: <><path d="M17 30h14a3 3 0 013 3v17a3 3 0 01-3 3H17a3 3 0 01-3-3V33a3 3 0 013-3z" /><path d="M20 30v-2a4 4 0 018 0v2M18 42h12v6H18z" /></> },
+  Medium: { cm: "up to 55 × 40 × 25 cm", art: <><rect x="13" y="22" width="22" height="29" rx="3" /><path d="M20 22v-8h8v8M19 27v19M29 27v19" /><circle cx="17" cy="53" r="1.5" /><circle cx="31" cy="53" r="1.5" /></> },
+  Large: { cm: "up to 80 × 55 × 35 cm", art: <><rect x="9" y="12" width="30" height="39" rx="3.5" /><path d="M20 12V7h8v5M16 17v29M24 17v29M32 17v29" /><circle cx="14" cy="53.5" r="1.5" /><circle cx="34" cy="53.5" r="1.5" /></> },
+};
 const ways = [["mpesa", "M-Pesa"], ["airtel", "Airtel Money"], ["card", "Card"], ["cash", "Cash at the shop"]] as const;
 const hours = (shop: Opening) => `${shop.opens_at.slice(0, 5)} – ${shop.closes_at.slice(0, 5)}`;
 const clock = (local: string) => local.slice(11, 16);
@@ -163,8 +170,9 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
               const atMost = free === undefined ? 10 : free;
               return (
               <div key={size.id} className={chosen[size.id] ? "size on" : free === 0 ? "size full" : "size"}>
+                {looks[size.name] && <svg className="bagart" viewBox="0 0 48 56" aria-hidden="true">{looks[size.name].art}</svg>}
                 <b>{size.name}</b>
-                <span className="fits">{fits[size.name] ?? ""}</span>
+                <span className="fits">{fits[size.name] ?? ""}{looks[size.name] && <><br /><span className="cm">{looks[size.name].cm}</span></>}</span>
                 <span className="rate">{ksh(size.hourly_price)} / hr{free !== undefined && <em className={free <= 2 ? "few" : ""}>{free === 0 ? " · Full then" : free <= 2 ? ` · Only ${free} left` : ` · ${free} free`}</em>}</span>
                 <span className="stepper">
                   <button type="button" onClick={() => change(size.name, -1)} aria-label={`Remove a ${size.name} bag`}>−</button>

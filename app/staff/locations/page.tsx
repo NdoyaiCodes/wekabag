@@ -42,7 +42,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
             <h2>Adding a shop</h2>
             <ol className="steps">
               <li><b>1. Where</b> Name, street, landmark, how to find it and the map pin.</li>
-              <li><b>2. When</b> Opening hours, closed days and the most hours charged a day.</li>
+              <li><b>2. When</b> Opening hours and closed days.</li>
               <li><b>3. Shelves and prices</b> Shelves for each size and the price an hour.</li>
               <li><b>4. Draft</b> It is saved but hidden. Customers can&apos;t book it yet.</li>
               <li><b>5. Open for bookings</b> Press it here when the shop is ready. Closing later keeps every past booking.</li>

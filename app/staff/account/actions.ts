@@ -54,15 +54,12 @@ export async function saveShop(_previous: Saved, form: FormData): Promise<Saved>
   const [opens, closes] = [String(form.get("opens")), String(form.get("closes"))];
   if (![opens, closes].every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return { error: "Choose an opening and a closing time." };
   const whole = (name: string) => { const n = Number(form.get(name)); return Number.isInteger(n) && n > 0 && n <= 10_000_000 ? n : 0; };
-  const day = whole("day");
-  if (day < 1 || day > 24) return { error: "Charge between 1 and 24 hours a day." };
   const result = await db<{ error?: string }>("rpc/save_shop", {
     p_staff: staff.user_id, p_location: shop.id, p_opens: opens, p_closes: closes, p_goal: whole("goal"),
     p_closed: [1, 2, 3, 4, 5, 6, 7].filter((day) => form.has(`closed-${day}`)),
     p_prices: Object.fromEntries((await sizes(shop.id)).map((s) => [s.id, whole(`price-${s.id}`)])),
   });
   if (result.error) return { error: problems[result.error] ?? "Could not save that." };
-  await db("rpc/set_day_hours", { p_staff: staff.user_id, p_location: shop.id, p_hours: day });
   return saved();
 }
 

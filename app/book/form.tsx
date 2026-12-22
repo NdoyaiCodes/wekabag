@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { messages } from "@/lib/booking";
+import Link from "next/link";
 import { directionsText, mapLink } from "@/lib/cities";
-import { ksh, type Opening } from "@/lib/stats";
+import { fieldTime, ksh, type Opening } from "@/lib/stats";
 import Icon from "../icons";
 import { createHold, getQuote, type Quote } from "./actions";
 
@@ -35,7 +36,9 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
   const [way, setWay] = useState<(typeof ways)[number][0]>("mpesa");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
+  const [alert, setAlert] = useState(""); // "1 left" and "just taken", from the live re-check
   const [pending, start] = useTransition();
+  const [key] = useState(() => crypto.randomUUID()); // one per booking attempt, so a double tap makes one booking
 
   const shop = shops.find((s) => s.id === at)!;
   const sizes = all.filter((s) => s.location_id === at);
@@ -65,6 +68,25 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
     };
   }, [at, drop, pick, counts, ready]); // eslint-disable-line react-hooks/exhaustive-deps -- `chosen` follows from these
 
+  // re-check every 30 seconds while the page is open, so other people's bookings show up here
+  useEffect(() => {
+    if (!ready) return;
+    const every = setInterval(() => {
+      if (document.hidden) return;
+      getQuote({ shop: at, drop, pick, bags: chosen }).then((fresh) => {
+        setQuote((old) => {
+          const size = sizes.find((s) => chosen[s.id] && fresh.left?.[s.id] !== old?.left?.[s.id] && (fresh.left?.[s.id] ?? 2) <= 1);
+          if (size) setAlert(fresh.left![size.id] === 1
+            ? `Only 1 ${size.name.toLowerCase()} shelf left for your times. Book now to keep it.`
+            : `The last ${size.name.toLowerCase()} shelf for your times was just taken. Try other times or another size.`);
+          return fresh;
+        });
+      }).catch(() => null);
+    }, 30_000);
+    return () => clearInterval(every);
+  }, [at, drop, pick, counts, ready]); // eslint-disable-line react-hooks/exhaustive-deps -- `chosen` and `sizes` follow from these
+  useEffect(() => setAlert(""), [at, drop, pick, counts]);
+
   const change = (name: string, by: number) =>
     setCounts((old) => ({ ...old, [name]: Math.min(10, Math.max(0, (old[name] ?? 0) + by)) }));
   const text = (key: "name" | "phone" | "email") => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -85,14 +107,13 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
     e.preventDefault();
     setError("");
     start(async () => {
-      const result = await createHold({ shop: at, drop, pick, bags: chosen, ...details, pay: cash ? "location" : "online" });
+      const result = await createHold({ shop: at, drop, pick, bags: chosen, ...details, pay: cash ? "location" : "online", key });
       if (result?.error) setError(result.error);
     });
   }
 
   const photo = photos[shop.city];
   const sky = skies[shop.id];
-  const saving = quote?.charged !== undefined && quote.hours !== undefined && quote.charged < quote.hours ? perHour * (quote.hours - quote.charged) : 0;
   const wayName = ways.find(([key]) => key === way)![1];
   return (
     <form className="bk" onSubmit={submit}>
@@ -126,10 +147,16 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
             <label>Pick-up<input type="datetime-local" required value={pick} min={drop} onChange={(e) => setPick(e.target.value)} /></label>
             <p><span>How long</span><b>{length ? `${length} ${length === 1 ? "hour" : "hours"}` : "—"}</b></p>
           </div>
+          <div className="picks" role="group" aria-label="Quick times">
+            <button type="button" onClick={() => { const t = fieldTime(Math.ceil((Date.now() + 9e5) / 9e5) * 9e5); setDrop(t); if (!pick || pick <= t) setPick(fieldTime(Date.parse(t + "+03:00") + 3 * 36e5)); }}>Drop off now</button>
+            {[[2, "2 hours"], [4, "4 hours"], [24, "1 day"]].map(([h, label]) => (
+              <button type="button" key={h} disabled={!drop} onClick={() => setPick(fieldTime(Date.parse(drop + "+03:00") + Number(h) * 36e5))}>Keep {label}</button>
+            ))}
+          </div>
         </fieldset>
 
         <fieldset>
-          <legend><i>03</i>Your bags<span className="r">Priced per hour, never more than {shop.day_hours} hours a day</span></legend>
+          <legend><i>03</i>Your bags<span className="r">Priced for each started hour</span></legend>
           <div className="sizes">
             {sizes.map((size) => {
               const free = quote?.left?.[size.id]; // known once times and bags are chosen
@@ -158,7 +185,7 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
             <label>Email (optional)<input type="email" autoComplete="email" value={details.email} onChange={text("email")} /></label>
           </div>
           <label className="check"><input type="checkbox" checked={details.consent} onChange={tick("consent")} /> Send my ticket and updates on WhatsApp</label>
-          <label className="check"><input type="checkbox" required checked={details.terms} onChange={tick("terms")} /> I am not storing cash, valuables, food that spoils, or anything dangerous or illegal.</label>
+          <label className="check"><input type="checkbox" required checked={details.terms} onChange={tick("terms")} /> I agree to the <Link href="/terms" target="_blank">terms</Link> and am not storing cash, valuables, food that spoils, or anything dangerous or illegal.</label>
         </fieldset>
 
         <fieldset>
@@ -190,13 +217,13 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
           </div>
         </section>
         <section className="summary" aria-live="polite" aria-label="Your booking">
+          {alert && <p className="live" role="status">{alert}</p>}
           <h2>Your booking</h2>
           <dl>
             <div><dt>Shop</dt><dd>{shop.name}</dd></div>
             <div><dt>Bags</dt><dd>{picked || "—"}</dd></div>
             <div><dt>Time</dt><dd>{length ? `${length} h (${clock(drop)} – ${clock(pick)})` : "—"}</dd></div>
             {quote?.hours !== undefined && <div><dt>Hourly price</dt><dd>{ksh(perHour * quote.hours)}</dd></div>}
-            {saving > 0 && <div><dt>Daily cap</dt><dd className="save">−{ksh(saving)}</dd></div>}
           </dl>
           <p className="total"><span>Total</span><b>{total !== undefined ? ksh(total) : "—"}</b></p>
           {!quote && <p className="muted">{ready ? "Checking price…" : "Choose times and bags to see the price."}</p>}

@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { cleanBags, normalisePhone, shopTime } from "@/lib/booking";
+import { cleanBags, normalisePhone, shopTime, TERMS_VERSION } from "@/lib/booking";
 import { allow, db, linkToken } from "@/lib/server";
 
 export type Quote = { error: string | null; hours?: number; charged?: number; total?: number; left?: Record<string, number> }; // left: shelves free for each size id over those hours
@@ -18,7 +18,7 @@ export async function getQuote({ shop, drop, pick, bags }: Request): Promise<Quo
   return db<Quote>("rpc/quote", { p_location: shopOf(shop), p_drop: from, p_pick: to, p_bags: cleanBags(bags ?? {}) });
 }
 
-export type HoldInput = Request & { name: string; phone: string; email: string; terms: boolean; consent: boolean; pay?: "online" | "location" };
+export type HoldInput = Request & { name: string; phone: string; email: string; terms: boolean; consent: boolean; pay?: "online" | "location"; key?: string };
 
 export async function createHold(input: HoldInput): Promise<{ error: string }> {
   const from = shopTime(String(input.drop));
@@ -43,6 +43,9 @@ export async function createHold(input: HoldInput): Promise<{ error: string }> {
     p_phone: phone,
     p_email: email.slice(0, 254),
     p_consent: input.consent === true,
+    // the same form sent twice (a double tap, a retry on a slow line) finds the first booking
+    p_key: /^[0-9a-f-]{36}$/.test(String(input.key)) ? input.key : null,
+    p_terms: TERMS_VERSION,
   });
   if (!result.id) return { error: result.error ?? "bad_request" };
   // paying in cash at the shop confirms the booking now; paying online happens on the ticket page

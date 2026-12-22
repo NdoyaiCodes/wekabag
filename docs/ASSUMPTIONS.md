@@ -44,6 +44,10 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F12 | Booking rules for the whole business, changed by the owner on Settings → Shop: hold 10 minutes, shortest stay 1 hour, longest stay 7 days (D3), bookings up to 90 days ahead | Default (M2) |
 | F13 | Shop statuses: draft, open, temporarily unavailable (takes no new bookings, keeps the ones it has) and closed for good (every booking still to come is listed to sort out). Closing for good is only offered once a shop is paused | Default (M2) |
 | F14 | A holiday or special-hours day replaces the weekly hours for that date. Bookings it no longer fits are listed for the owner to call; nothing is cancelled automatically | Default (M2) |
+| F15 | No daily cap: every started hour is charged (D5). Late pick-up: 15 minutes free, then every started hour at the normal price | Decided (M3) |
+| F16 | A booking can only change status along fixed paths (for example collected can never go back to stored); the database refuses anything else. A new "exception" status is for a person to sort out | Default (M3) |
+| F17 | Each booking saves which terms the customer accepted and when. The same booking form sent twice makes one booking | Default (M3) |
+| F18 | People on the booking page re-check free shelves every 30 seconds and are told when 1 shelf is left for their times, and when it is taken | Decided (M3) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

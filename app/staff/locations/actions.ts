@@ -31,7 +31,7 @@ export async function addShop(_previous: Added, form: FormData): Promise<Added> 
     p_lat: Number(form.get("lat")), p_lng: Number(form.get("lng")),
     p_opens: opens, p_closes: closes,
     p_closed: [1, 2, 3, 4, 5, 6, 7].filter((d) => form.get(`closed-${d}`) === "on"),
-    p_day_hours: number("day_hours"),
+    p_day_hours: 24, // shortcut: no daily cap any more (D5); the column stays until nothing reads it
     p_sizes: ["Small", "Medium", "Large"].map((name) => ({ name, price: number(`price-${name}`), shelves: number(`shelves-${name}`) })),
   });
   if (result.error || !result.id) return { error: problems[result.error ?? ""] ?? "The shop could not be saved." };

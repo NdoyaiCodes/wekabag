@@ -47,7 +47,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   const going = status === "confirmed" || status === "stored";
   const { owed, late } = held || going ? await db<{ owed: number; late: number }>("rpc/booking_owed", { p_booking: link.id }) : { owed: 0, late: 0 };
   const overdue = status === "stored" && Date.parse(booking.pick_at) < now;
-  const grace = Date.parse(booking.pick_at) + 36e5; // one free hour before the late charge starts
+  const grace = Date.parse(booking.pick_at) + 9e5; // 15 free minutes before the late charge starts
   const checking = owed > 0 && booking.payments.some((p) => p.status === "pending" && p.provider_ref);
 
   const photo = cityOf(booking.locations.city).photos[sceneFor(hourOf(now))];

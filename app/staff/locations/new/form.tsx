@@ -29,7 +29,7 @@ export default function NewShop() {
         <div className="three">
           <label>Opens<input name="opens" type="time" required defaultValue="07:00" /></label>
           <label>Closes<input name="closes" type="time" required defaultValue="22:00" /></label>
-          <label>Most hours charged a day<input name="day_hours" type="number" required min={1} max={24} defaultValue={8} /></label>
+          
         </div>
         <div className="days" role="group" aria-label="Closed on">
           <span className="muted">Closed on</span>

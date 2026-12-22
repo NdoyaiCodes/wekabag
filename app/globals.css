@@ -854,3 +854,7 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .checks label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .sortout { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .sortout ul { max-height: 320px; overflow: auto; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.picks button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: var(--pane2); color: var(--ink); font-size: 13px; }
+.picks button:disabled { opacity: .45; }
+.summary .live { padding: 10px 12px; border-radius: var(--r2); background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; }

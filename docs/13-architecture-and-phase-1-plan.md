@@ -231,4 +231,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M2 done (2026-12-22, not yet on the live site):** the booking rules read `business_settings` (hold minutes, shortest and longest stay, how far ahead), which the owner changes on Settings → Shop. Holidays and special hours per shop replace the weekly hours for that day, through one `open_at()` check used by new bookings and by more time. Shops can be paused or closed for good, and Settings → Shop lists every booking still to come that the hours or status no longer fit. Each shop has a time zone the booking rules use (screens still show Nairobi time). Tested in `test/settings.test.mjs`.
 
-**Next:** M3, after your approval.
+**M3 done (2026-12-22, not yet on the live site):** one database guard for every booking status change, a new exception status, double-submit protection, the accepted terms saved per booking, no daily cap, 15 minutes' late grace, quick time picks and live "1 shelf left" / "just taken" notices on the booking page. Tested in `test/engine.test.mjs`, including 20 tries for the last shelf.
+
+**Next:** M4, after your approval.

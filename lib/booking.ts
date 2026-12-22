@@ -44,6 +44,9 @@ export function chargeOutcome(charge: Charge, expected: number): "paid" | "misma
   return null; // waiting for the customer
 }
 
+/** Which terms a customer accepts; saved with each booking. Change it whenever the terms page changes. */
+export const TERMS_VERSION = "draft-2026-12-22";
+
 export const messages: Record<string, string> = {
   bags: "Choose between 1 and 10 bags.",
   past: "Drop-off time has passed. Pick a later time.",

@@ -62,13 +62,11 @@ export function change(now: number, before: number) {
 export const sceneFor = (hour: number) => (hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "evening" : "night");
 
 export const paid = (b: Booking) => b.payments.reduce((sum, p) => sum + (p.status === "paid" ? p.amount : 0), 0);
-/** Hours that are paid for: a full day never costs more than the shop's daily maximum. */
-export const chargedHours = (hours: number, day: number) => Math.floor(hours / 24) * day + Math.min(hours % 24, day);
 /** What is still to pay, late hours included: the same sum as booking_owed in the database, which has the last word. */
 export function owes(b: Booking, now: number) {
   if (b.status !== "confirmed" && b.status !== "stored") return 0;
   const over = now - Date.parse(b.pick_at);
-  const hours = b.status === "stored" && over > 36e5 ? chargedHours(Math.ceil(over / 36e5), b.day_hours) : 0;
+  const hours = b.status === "stored" && over > 9e5 ? Math.ceil(over / 36e5) : 0; // 15 minutes' grace, then every started hour
   return Math.max(b.total + hours * b.booking_bags.reduce((n, bag) => n + bag.hourly_price, 0) - paid(b), 0);
 }
 export const unpaid = (b: Booking, now: number) => owes(b, now) > 0;

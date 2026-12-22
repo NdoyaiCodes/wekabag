@@ -885,3 +885,11 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .size:has(.bagart) .stepper { grid-column: 3; }
 .size .bagart { grid-column: 1; grid-row: 1 / span 3; width: 56px; height: 64px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .size .cm { font: 500 12px var(--font-support), monospace; color: var(--ink); }
+.admin-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.admin-list li { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.admin-list .bad a, td.bad { color: var(--bad); }
+.scroll { overflow-x: auto; }
+.retry { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.metrics { display: grid; gap: 14px; margin: 0; }
+.metrics dt { font-weight: 600; }
+.metrics dd { margin: 2px 0 0; color: var(--muted); }

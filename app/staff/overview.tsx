@@ -161,6 +161,7 @@ export default async function Overview() {
         <Link href="/staff/account#Shop"><b>Shop settings</b><span>Hours, hourly prices, daily goal</span></Link>
         <Link href="/staff/account#Messages"><b>WhatsApp templates</b><span>Messages for each step</span></Link>
         <Link href="/staff/account#Team"><b>Team</b><span>Add, lock out or sign out staff</span></Link>
+        <Link href="/staff/admin"><b>Admin</b><span>Problems to check, message log, customer records</span></Link>
         <a href="/staff/reports/export"><b>Export bookings</b><span>Spreadsheet (CSV) for the chosen shop</span></a>
       </section>
     </div>

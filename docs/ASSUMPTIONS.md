@@ -68,6 +68,10 @@ Status: **Default** (I chose it, safe and changeable) · **Needed** (blocks safe
 | F36 | A shelf frees as soon as its bag is handed back or marked missing. Marking a bag missing opens a critical incident and keeps the booking open until the bag is found and handed back | Default (M6) |
 | F37 | The owner may hand bags over without the ticket or ID check, with a written reason of at least 10 characters, recorded in the bag's history | Default (M6) |
 | F38 | A "some bags collected" message is offered right after a partial hand-over; after any hand-over the Message customer button is highlighted | Default (M6) |
+| F39 | The owner's Admin page holds the problems queue (refunds owed, missing bags, critical incidents, undelivered messages), the message log and customer records. Only the owner sees it | Default (M7) |
+| F40 | A failed message can be sent again up to 5 tries in all, by the owner. In the demo only the test number gets real messages | Default (M7) |
+| F41 | Deleting a customer on request removes their name, phone, email, messages and account. Bookings and payments stay for the accounts, marked "Deleted customer". Refused while they have an open booking or a refund owed | Default (M7) |
+| F42 | The refund workflow is the one built in M4: the owner confirms the money was sent, with method and reference; nothing is paid out from the app | Default (M7) |
 | F8 | No partners, white label, multi-country or native apps in Phases 1 and 2 | Confirmed by the spec |
 
 ## Technical choices

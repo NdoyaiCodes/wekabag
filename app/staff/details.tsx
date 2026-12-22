@@ -86,7 +86,7 @@ export default async function Details({ code }: { code: string }) {
       <ul>
         <li><span>Code</span><Copy text={booking.code} label="booking code" /></li>
         <li><span>Shop</span><strong>{booking.locations.name}, {booking.locations.city}</strong></li>
-        <li><span>Phone</span><strong><CountUp value={booking.phone} /></strong></li>
+        <li><span>Phone</span><strong><CountUp value={booking.phone ?? "Deleted"} /></strong></li>
         <li><span>Drop-off</span><strong><CountUp value={when(booking.drop_at)} /></strong></li>
         <li><span>Pick-up</span><strong><CountUp value={when(booking.pick_at)} /></strong></li>
         {late > 0 && <li><span>Late charge</span><strong className="error">KSh <CountUp value={late} /></strong></li>}

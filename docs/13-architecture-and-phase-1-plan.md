@@ -239,4 +239,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M6 done (2026-12-22, not yet on the live site):** each bag has its own status and custody history (`custody_events`, append-only), tags unique among bags in care and fixed once in, bag count checked at check-in, bags handed back one by one with the customer check recorded (`release_bags`, which locks the booking so two staff can't release the same bag), and incidents with private photos (`incidents`, `incident_photos`, a private storage bucket). Tested in `test/custody.test.mjs`. Not done: instant alert for critical incidents.
 
-**Next:** M7, after your approval.
+**M7 done:** an Admin page for the owner with the problems queue, the message log with retries, customer records with deletion on request, and a page that writes out how each number is worked out.
+
+**Next:** M8, after your approval.

@@ -58,7 +58,7 @@ export default function SideMenu({ staff, active }: { staff: Staff; active?: str
     ["incidents", "/staff/incidents", "Incidents", "flag"],
   ];
   const business: Item[] = owner
-    ? [["overview", "/staff", "All shops", "grid"], ["shops", "/staff/locations", "Shops", "pin"], ["reports", "/staff/reports", "Reports", "chart"], ["team", "/staff/account#Team", "Team", "team"], ["settings", "/staff/account", "Settings", "gear"]]
+    ? [["overview", "/staff", "All shops", "grid"], ["shops", "/staff/locations", "Shops", "pin"], ["reports", "/staff/reports", "Reports", "chart"], ["admin", "/staff/admin", "Admin", "flag"], ["team", "/staff/account#Team", "Team", "team"], ["settings", "/staff/account", "Settings", "gear"]]
     : [["shops", "/staff/locations", "Shops", "pin"], ["reports", "/staff/reports", "Reports", "chart"], ["settings", "/staff/account", "Settings", "gear"]];
   const link = ([key, href, label, icon]: Item) => (
     <Link key={key} href={href} title={label} aria-current={active === key ? "page" : undefined}>

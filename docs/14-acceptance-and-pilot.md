@@ -79,6 +79,24 @@ At phone width (375 px), nothing runs off the side of any screen. The Reports he
 
 Not checked by a person: a real screen reader (VoiceOver or TalkBack) and a real phone. Do both in the pilot.
 
+## End-to-end journeys and crash checks (2026-12-22)
+
+`test/journeys.test.mjs` walks one journey per milestone from start to finish on one database, through the same functions the app calls:
+- M1: the owner gives a staff member one shop; they work there only, and not at all once switched off.
+- M2: changing the hold time changes real holds; a closed day can't be booked.
+- M3 and M4: an online booking is priced, held, survives a failed payment and is confirmed once by a paid one.
+- M5: the customer signs in with a one-time code, cancels in time and is owed everything back.
+- M6: bags counted and tagged, handed back two at a time, one goes missing and is found, booking collected, full history.
+- Walk-in: booked and paid in cash at the counter; late hours must be paid before the bags go back.
+- M7: the refund is recorded once, a failed message is retried, a customer's details are deleted on request.
+- M0: everything the journeys made backs up and restores row for row.
+
+I broke two expectations on purpose to check the tests fail when something is wrong; they did.
+
+`test/odd-input.test.mjs` sends nonsense (pick-up before drop-off, negative or 100,000 bags, made-up sizes and shops, a bad phone, a code never sent): each one is refused and nothing is saved.
+
+In the browser, 81 pages (every screen and 40 practice bookings) and 154 odd addresses (very long, empty, script tags, broken characters) loaded without a crash, and no page showed back a script it was sent. A last-resort error page now covers a failure of the page frame itself.
+
 ## Restore drill (2026-12-22)
 
 ```bash
@@ -95,10 +113,10 @@ node scripts/restore-drill.mjs backups/<file>.json 20261217000000_messages --upg
 
 ## Part 2: Pilot checklist, before the first real customer
 
-Each line needs your yes. None of it is done yet.
+Each line needs your yes or your own accounts, except the first, which only reads.
 
 ### Live database
-- [ ] Take a fresh backup with `npm run backup`, then run the restore drill on it with `--upgrade`.
+- [x] Take a fresh backup with `npm run backup`, then run the restore drill on it with `--upgrade` (done 2026-12-22 20:18 UTC: every table came back whole). Repeat on the day of going live.
 - [ ] Apply migrations M1 to M7 to the live database, in order.
 - [ ] Turn on daily backups (Supabase paid plan) or keep running `npm run backup` daily.
 

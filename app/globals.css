@@ -889,6 +889,7 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .admin-list li { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .admin-list .bad a, td.bad { color: var(--bad); }
 .scroll { overflow-x: auto; }
+.scroll td a { display: inline-flex; align-items: center; min-height: 32px; }
 .retry { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .metrics { display: grid; gap: 14px; margin: 0; }
 .metrics dt { font-weight: 600; }

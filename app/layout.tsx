@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Manrope, Sacramento } from "next/font/google";
+import { Barlow_Condensed, IBM_Plex_Mono, Inter } from "next/font/google";
 import { cookies } from "next/headers";
-import { glassOf } from "@/lib/looks";
 import "./globals.css";
+import "./v2.css";
 
-const font = Manrope({ subsets: ["latin"], variable: "--font-main" });
-const support = Geist({ subsets: ["latin"], variable: "--font-support" }); // small print, form fields and messages
-const script = Sacramento({ subsets: ["latin"], weight: "400", variable: "--font-script", preload: false }); // city names only
+const font = Inter({ subsets: ["latin"], variable: "--font-main" });
+const support = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-support" }); // labels, codes, times and figures
+const script = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-script" }); // big numbers and headings
 
 export const metadata: Metadata = {
   title: "Wekabag: luggage storage",
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const jar = await cookies();
-  const look = (jar.get("theme")?.value === "light" ? " light" : "") + (jar.get("motion")?.value === "off" ? " still" : "") + ` ${glassOf(jar.get("glass")?.value)}`;
+  const look = (jar.get("theme")?.value === "light" ? " light" : "") + (jar.get("motion")?.value === "off" ? " still" : "");
   return (
     <html lang="en" className={`${font.variable} ${support.variable} ${script.variable}${look}`} suppressHydrationWarning>
       <body>

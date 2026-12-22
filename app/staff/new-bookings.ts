@@ -12,6 +12,6 @@ export async function newBookings(): Promise<Fresh[]> {
   await requireStaff();
   const since = new Date(Date.now() - 864e5).toISOString();
   return db<Fresh[]>(
-    `bookings?source=in.(web,mobile)&status=in.(confirmed,stored,collected)&created_at=gte.${since}&${SELECT},created_at,locations(name)&order=created_at.desc&limit=50`,
+    `bookings?source=in.(web,mobile)&status=in.(confirmed,stored,collected)&created_at=gte.${since}&${SELECT},locations(name)&order=created_at.desc&limit=50`,
   );
 }

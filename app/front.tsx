@@ -11,7 +11,7 @@ export default async function Front({ className, children }: { className?: strin
   return (
     <div className="app front">
       <header>
-        <Link className="logo" href="/"><Icon name="bag" />wekabag</Link>
+        <Link className="logo" href="/"><Icon name="bag" /><span>Wekabag <em>Luggage storage · Kenya</em></span></Link>
         <span />
         <div className="tools">
           {staff && <SeeAs current="client" admin={staff.owner} />}

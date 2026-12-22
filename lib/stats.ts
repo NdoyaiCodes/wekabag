@@ -4,6 +4,7 @@ export type Booking = {
   message_consent: boolean; hold_expires_at: string; day_hours: number; late_read_at: string | null; booking_bags: { id: number; tag: string | null; bag_size_id: number; hourly_price: number }[];
   payments: { status: string; amount: number }[];
   locations?: { name: string }; // only in search results, which cover every shop
+  phone?: string; source?: string; created_at?: string; location_id?: number; // staff pages only
 };
 
 // Nairobi is always UTC+3

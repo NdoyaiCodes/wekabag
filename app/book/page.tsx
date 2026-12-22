@@ -6,18 +6,19 @@ export const metadata = { title: "Book: Wekabag" };
 
 export default async function Book({ searchParams }: { searchParams: Promise<{ city?: string; shop?: string }> }) {
   const { city, shop } = await searchParams;
-  const [sizes, shops] = await Promise.all([
-    db<BagSize[]>("bag_sizes?select=id,name,hourly_price,location_id&order=id"),
-    db<Shop[]>("locations?select=id,name,city,address,day_hours,opens_at,closes_at,closed_weekdays&order=id"),
+  const [sizes, shops, stored] = await Promise.all([
+    db<BagSize[]>("bag_sizes?select=id,name,hourly_price,space,location_id&order=id"),
+    db<Omit<Shop, "free">[]>("locations?select=id,name,city,address,landmark,directions,lat,lng,total_space,day_hours,opens_at,closes_at,closed_weekdays&order=id"),
+    // only how much room is taken in each shop: nothing about who
+    // shortcut: at most 1000 stored bookings across all shops, count in the database past that
+    db<{ location_id: number; booking_bags: { bag_sizes: { space: number } }[] }[]>("bookings?status=eq.stored&select=location_id,booking_bags(bag_sizes(space))&limit=1000"),
   ]);
-  const first = shops.find((s) => String(s.id) === shop) ?? shops.find((s) => s.city === city) ?? shops[0];
+  const used = (id: number) => stored.filter((b) => b.location_id === id).reduce((n, b) => n + b.booking_bags.reduce((m, bag) => m + bag.bag_sizes.space, 0), 0);
+  const withRoom: Shop[] = shops.map((s) => ({ ...s, free: Math.max(s.total_space - used(s.id), 0) }));
+  const first = withRoom.find((s) => String(s.id) === shop) ?? withRoom.find((s) => s.city === city) ?? withRoom[0];
   return (
-    <Front className="split">
-      <div>
-        <h1>Book a space for your bags</h1>
-        <p className="muted">Please use made-up details: this is a demo.</p>
-      </div>
-      <BookingForm sizes={sizes} shops={shops} first={first.id} />
+    <Front className="bookpage">
+      <BookingForm sizes={sizes} shops={withRoom} first={first.id} />
     </Front>
   );
 }

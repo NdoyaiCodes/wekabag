@@ -13,7 +13,7 @@ export async function GET() {
   const shop = await currentShop();
   const rows: Row[] = [];
   for (let more = true; more;) {
-    const next = await db<Row[]>(`bookings?location_id=eq.${shop.id}&${SELECT},phone&order=drop_at.desc,code&limit=${PAGE}&offset=${rows.length}`);
+    const next = await db<Row[]>(`bookings?location_id=eq.${shop.id}&${SELECT}&order=drop_at.desc,code&limit=${PAGE}&offset=${rows.length}`);
     rows.push(...next);
     more = next.length === PAGE;
   }

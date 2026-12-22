@@ -18,7 +18,7 @@ export async function getQuote({ shop, drop, pick, bags }: Request): Promise<Quo
   return db<Quote>("rpc/quote", { p_location: shopOf(shop), p_drop: from, p_pick: to, p_bags: cleanBags(bags ?? {}) });
 }
 
-export type HoldInput = Request & { name: string; phone: string; email: string; terms: boolean; consent: boolean };
+export type HoldInput = Request & { name: string; phone: string; email: string; terms: boolean; consent: boolean; pay?: "online" | "location" };
 
 export async function createHold(input: HoldInput): Promise<{ error: string }> {
   const from = shopTime(String(input.drop));
@@ -45,5 +45,7 @@ export async function createHold(input: HoldInput): Promise<{ error: string }> {
     p_consent: input.consent === true,
   });
   if (!result.id) return { error: result.error ?? "bad_request" };
+  // paying in cash at the shop confirms the booking now; paying online happens on the ticket page
+  if (input.pay === "location") await db("rpc/confirm_at_location", { p_booking: result.id }).catch(() => null);
   redirect(`/booking/${linkToken(result.id, 1)}`);
 }

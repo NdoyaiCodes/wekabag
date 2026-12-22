@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /** One group of settings at a time. The others stay in place, so half-typed changes are not lost. */
 export default function Tabs({ groups }: { groups: [string, React.ReactNode][] }) {
   const [open, setOpen] = useState(groups[0][0]);
+  // a link such as /staff/account#Team opens that group
+  useEffect(() => {
+    const asked = decodeURIComponent(location.hash.slice(1));
+    if (groups.some(([name]) => name === asked)) setOpen(asked); // eslint-disable-line react-hooks/set-state-in-effect -- the address is only readable in the browser
+  }, [groups]);
   return (
     <>
       <div className="filters tabs" role="group" aria-label="Settings">

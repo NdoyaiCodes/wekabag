@@ -7,7 +7,7 @@ import { find, type Match } from "./find";
 import { useGrow, usePop } from "./pop";
 
 /** Quick search from any staff page: the button, or Cmd/Ctrl + K. */
-export default function Finder() {
+export default function Finder({ wide }: { wide?: boolean }) {
   const { inner, show, hide, props } = useGrow();
   const button = useRef<HTMLButtonElement>(null);
   const pop = usePop();
@@ -47,8 +47,8 @@ export default function Finder() {
 
   return (
     <>
-      <button ref={button} type="button" className="icon finder" aria-label="Quick search (Command or Control K)" onClick={() => show(button.current)}>
-        <Icon name="search" />
+      <button ref={button} type="button" className={wide ? "finder wide" : "icon finder"} aria-label="Quick search (Command or Control K)" onClick={() => show(button.current)}>
+        <Icon name="search" />{wide && <><span>Search booking, phone or name</span><kbd>⌘K</kbd></>}
       </button>
       <dialog {...props} className="finderbox" aria-label="Quick search">
         <div ref={inner}>

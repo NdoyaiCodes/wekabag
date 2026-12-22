@@ -62,6 +62,7 @@ export default async function Counter() {
 
   return (
     <div className="counter">
+      <h1 className="sr-only">Today at the counter</h1>
       <section className="strip" aria-label="Right now">
         <Link className={shelves.some((s) => s.left === 0) ? "stat warn" : "stat"} href="/staff/shop">
           <h2>Free shelves</h2>

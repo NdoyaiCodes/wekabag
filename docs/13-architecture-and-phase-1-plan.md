@@ -241,4 +241,6 @@ Each milestone ends with: type check, unit tests, database tests against a real 
 
 **M7 done:** an Admin page for the owner with the problems queue, the message log with retries, customer records with deletion on request, and a page that writes out how each number is worked out.
 
-**Next:** M8, after your approval.
+**M8 done:** every spec section 14 check is mapped to its test, new tests fill the gaps, every screen passed an accessibility and phone-width check, the restore drill passed, and the pilot checklist is written. See `docs/14-acceptance-and-pilot.md`.
+
+**Next:** the pilot checklist, item by item, with your yes.

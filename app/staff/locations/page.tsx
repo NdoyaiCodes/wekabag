@@ -62,7 +62,7 @@ function Place({ shop, sky, use, here, owner }: { use: Use; shop: Shop; sky?: We
   return (
     <article className={here ? "card spot here" : "card spot"}>
       <div className="head">
-        <div><h3>{shop.name}</h3><p className="muted">{shop.address}, {shop.city}</p>{owner && <span className={`chip ${tone}`}>{state}</span>}</div>
+        <div><h2>{shop.name}</h2><p className="muted">{shop.address}, {shop.city}</p>{owner && <span className={`chip ${tone}`}>{state}</span>}</div>
         {sky && <p className="sky" title={sky.measured ? "Measured at the nearest airport" : "Estimate"}><b><CountUp value={`${sky.degrees}°`} /></b><span className="muted">{sky.label}{sky.measured ? "" : ", estimate"}</span></p>}
       </div>
       <div className="room">

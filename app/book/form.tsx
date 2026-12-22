@@ -124,6 +124,7 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
   const wayName = ways.find(([key]) => key === way)![1];
   return (
     <form className="bk" onSubmit={submit}>
+      <h1 className="sr-only">Book luggage storage</h1>
       <div className="bkmain">
         <fieldset>
           <legend><i>01</i>{shops.length > 1 ? "Choose a shop" : "Your shop"}<span className="r">{shops.length > 1 ? `${here.length} ${here.length === 1 ? "shop" : "shops"} in ${shop.city}` : shop.city}</span></legend>

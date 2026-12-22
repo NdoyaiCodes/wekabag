@@ -71,6 +71,7 @@ export default async function Overview() {
 
   return (
     <div className="overview">
+      <h1 className="sr-only">All shops</h1>
       <section className="kpis" aria-label="Today across all shops">
         <Link href="/staff/reports" className="kpi">
           <h2><i>01</i> Today&apos;s takings</h2>

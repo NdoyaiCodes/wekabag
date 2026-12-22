@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { readNotice } from "@/lib/chat";
 import { db } from "@/lib/server";
+import { signedBy } from "@/lib/signature";
 
 const same = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 
@@ -18,8 +19,7 @@ export async function POST(request: Request) {
   const secret = process.env.WHATSAPP_APP_SECRET;
   const us = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const body = await request.text();
-  const given = Buffer.from((request.headers.get("x-hub-signature-256") ?? "").replace(/^sha256=/, ""), "hex");
-  if (!secret || !us || !same(given, createHmac("sha256", secret).update(body).digest())) return new Response(null, { status: 401 });
+  if (!us || !signedBy(secret, body, request.headers.get("x-hub-signature-256"), "sha256")) return new Response(null, { status: 401 });
   try {
     const { received, news } = readNotice(JSON.parse(body), us);
     for (const m of received) await db("rpc/receive_message", { p_phone: m.phone, p_name: m.name, p_body: m.body, p_wa: m.id });

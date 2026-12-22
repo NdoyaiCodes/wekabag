@@ -37,8 +37,8 @@ export function DetailsForm({ name, idType }: { name: string; idType: string }) 
     <form action={action} className="card form">
       <h2>Your details</h2>
       <label>Name<input name="name" maxLength={100} autoComplete="name" defaultValue={name} /></label>
-      <label>ID you show at the shop<select name="id_type" defaultValue={idType}><option value="">Not saved</option><option value="national_id">National ID</option><option value="passport">Passport</option><option value="other">Other</option></select></label>
-      <p className="muted">Only the type is saved, never the number.</p>
+      <label>Backup ID, if you can&apos;t show your ticket<select name="id_type" defaultValue={idType}><option value="">Not saved</option><option value="national_id">National ID</option><option value="passport">Passport</option><option value="other">Other</option></select></label>
+      <p className="muted">Your ticket&apos;s QR code is the usual way to collect. If you can&apos;t show it, staff check this ID instead. Only the type is saved, never the number.</p>
       {state.error && <p className="error" role="alert">{state.error}</p>}
       {state.done && <p className="notice" role="status">{state.done}</p>}
       <button className="primary" disabled={pending}>Save</button>

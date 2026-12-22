@@ -5,7 +5,7 @@
 .kpi .note { font-size: 12px; color: var(--muted); }
 .kpi svg.spark { width: 92px; height: 34px; }
 .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.kpi.hot { border-color: #f2b14a55; background: linear-gradient(160deg, var(--warn-bg), transparent 60%), var(--pane); }
+.kpi.hot { border-color: var(--hot-line); background: linear-gradient(160deg, var(--warn-bg), transparent 60%), var(--pane); }
 .kpi.hot .big { color: var(--warn); }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 330px minmax(0, 1fr); gap: 14px; min-height: 0; }
 .trend { grid-template-rows: auto minmax(0, 1fr) auto; }

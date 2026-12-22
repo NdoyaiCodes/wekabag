@@ -2,14 +2,14 @@
 .stat { gap: 6px; }
 .stat h2 { font-size: 13px; color: var(--muted); font-weight: 400; }
 .stat .note { font-size: 12px; color: var(--muted); }
-.stat.late { border-color: #ff8a7f55; background: linear-gradient(160deg, var(--bad-bg), transparent 60%), var(--pane); }
+.stat.late { border-color: var(--late-line); background: linear-gradient(160deg, var(--bad-bg), transparent 60%), var(--pane); }
 .stat.late .big { color: var(--bad); }
 .acts { display: grid; gap: 8px; align-content: center; }
 .acts .btn { width: 100%; }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; min-height: 0; }
 .queue { grid-template-rows: auto auto minmax(0, 1fr); padding-bottom: 6px; }
 .rows { display: grid; align-content: start; margin: 0 -20px; }
-.gh { padding: 8px 20px; font: 500 10px "IBM Plex Mono", monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); background: #ffffff05; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.gh { padding: 8px 20px; font: 500 10px "IBM Plex Mono", monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); background: var(--tint); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .row { display: grid; grid-template-columns: 56px 40px minmax(150px, 1.3fr) 96px 130px 120px 150px 150px; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
 .row .t { font: 500 15px "IBM Plex Mono", monospace; }
 .row .av { width: 34px; height: 34px; border-radius: 50%; background: var(--pane2); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -20,7 +20,7 @@
 .side2 { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; min-height: 0; }
 .next { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: linear-gradient(160deg, var(--accent-dim), transparent 70%), var(--pane); }
 .next .who { display: flex; align-items: center; gap: 12px; }
-.next .who .av { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #2f3d4a, #4d6275); display: grid; place-items: center; font-weight: 600; }
+.next .who .av { width: 46px; height: 46px; border-radius: 50%; background: var(--av); display: grid; place-items: center; font-weight: 600; }
 .next .who b { display: block; font-size: 17px; font-weight: 600; } .next .who span { font-size: 12px; color: var(--muted); }
 .next .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .next .facts div { background: var(--pane2); border-radius: 10px; padding: 8px 12px; font-size: 11px; color: var(--muted); }

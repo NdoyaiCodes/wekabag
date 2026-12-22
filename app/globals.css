@@ -794,6 +794,9 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
   .dock a { position: relative; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 2px; border-radius: 16px; color: var(--muted); text-decoration: none; font-size: 11px; }
   .dock a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   .dock .badge { position: absolute; top: 4px; right: calc(50% - 22px); min-width: 18px; height: 18px; font-size: 10px; padding: 0 5px; }
+  /* an unread count stands out in the blue; on the blue active tab it flips so it still shows */
+  .dock .badge:not(.red) { background: var(--accent); color: var(--on-accent); }
+  .dock a[aria-current] .badge:not(.red) { background: var(--on-accent); color: var(--accent); }
   .app:has(.chatting) .dock { display: none; }
   .strip { grid-template-columns: 1fr 1fr; gap: 8px; }
   .stat .big { font-size: 32px; }

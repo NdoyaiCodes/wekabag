@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { messages } from "@/lib/booking";
+import { directionsText, mapLink } from "@/lib/cities";
 import { ksh, type Opening } from "@/lib/stats";
+import Icon from "../icons";
 import { createHold, getQuote, type Quote } from "./actions";
 
 export type BagSize = { id: number; name: string; hourly_price: number; space: number; location_id: number };
@@ -13,11 +15,17 @@ export type Shop = Opening & {
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const fits: Record<string, string> = { Small: "Daypacks, laptop bags, shopping", Medium: "Backpacks, carry-on trolleys", Large: "Suitcases, hiking packs" };
-const ways = [["mpesa", "M-Pesa"], ["airtel", "Airtel Money"], ["card", "Card"], ["cash", "Cash at shop"]] as const;
+const ways = [["mpesa", "M-Pesa"], ["airtel", "Airtel Money"], ["card", "Card"], ["cash", "Cash at the shop"]] as const;
 const hours = (shop: Opening) => `${shop.opens_at.slice(0, 5)} – ${shop.closes_at.slice(0, 5)}`;
 const clock = (local: string) => local.slice(11, 16);
 
-export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSize[]; shops: Shop[]; first: number }) {
+export type Photo = { file: string; grade: string; scene: string };
+export type Sky = { degrees: number; label: string; estimate: boolean };
+
+export default function BookingForm({ sizes: all, shops, first, photos, skies }: {
+  sizes: BagSize[]; shops: Shop[]; first: number; photos: Record<string, Photo>; skies: Record<number, Sky>;
+}) {
+  const [shared, setShared] = useState(false);
   const [at, setAt] = useState(first);
   const [look, setLook] = useState("");
   const [drop, setDrop] = useState("");
@@ -64,6 +72,15 @@ export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSi
   const tick = (key: "terms" | "consent") => (e: React.ChangeEvent<HTMLInputElement>) =>
     setDetails({ ...details, [key]: e.target.checked });
 
+  /** The way there, by the phone's own share sheet or copied when there is none. */
+  async function share() {
+    const text = directionsText(shop);
+    try {
+      if (navigator.share) await navigator.share({ title: `Wekabag ${shop.name}`, text });
+      else { await navigator.clipboard.writeText(text); setShared(true); setTimeout(() => setShared(false), 2000); }
+    } catch { /* closed the share sheet */ }
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -73,30 +90,29 @@ export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSi
     });
   }
 
+  const photo = photos[shop.city];
+  const sky = skies[shop.id];
+  const saving = quote?.charged !== undefined && quote.hours !== undefined && quote.charged < quote.hours ? perHour * (quote.hours - quote.charged) : 0;
+  const wayName = ways.find(([key]) => key === way)![1];
   return (
     <form className="bk" onSubmit={submit}>
       <div className="bkmain">
-        <div className="cities" role="group" aria-label="City">
-          {[...new Set(shops.map((s) => s.city))].map((city) => (
-            <button key={city} type="button" aria-pressed={city === shop.city} onClick={() => { if (city !== shop.city) { setAt(shops.find((s) => s.city === city)!.id); setLook(""); } }}>{city}</button>
-          ))}
-        </div>
-
         <fieldset>
-          <legend><i>01</i> / Select location</legend>
-          <input type="search" placeholder="Search shop, street or landmark" aria-label="Search shops" value={look} onChange={(e) => setLook(e.target.value)} />
-          <div className="shops" role="radiogroup" aria-label="Shop">
+          <legend><i>01</i>Choose a shop<span className="r">{here.length} {here.length === 1 ? "shop" : "shops"} in {shop.city}</span></legend>
+          <div className="cities-pick" role="group" aria-label="City">
+            {[...new Set(shops.map((s) => s.city))].map((city) => (
+              <button key={city} type="button" aria-pressed={city === shop.city} onClick={() => { if (city !== shop.city) { setAt(shops.find((s) => s.city === city)!.id); setLook(""); } }}>{city}</button>
+            ))}
+          </div>
+          {shops.filter((s) => s.city === shop.city).length > 3 && <input type="search" placeholder="Search shop, street or landmark" aria-label="Search shops" value={look} onChange={(e) => setLook(e.target.value)} />}
+          <div className="shoplist" role="radiogroup" aria-label="Shop">
             {here.map((s) => (
               <label key={s.id} className={s.id === at ? "shop on" : "shop"}>
                 <input type="radio" name="shop" checked={s.id === at} onChange={() => setAt(s.id)} />
-                <span className="name">{s.name} — {s.address}</span>
-                {s.id === at ? (
-                  <>
-                    <span className="tag">Selected</span>
-                    <span className="info">Near {s.landmark} · {hours(s)}{s.closed_weekdays.length > 0 && ` · closed ${s.closed_weekdays.map((d) => weekdays[d - 1]).join(" and ")}`}</span>
-                    <span className="gold">{s.free} spaces free now · from {ksh(Math.min(...all.filter((z) => z.location_id === s.id).map((z) => z.hourly_price)))}/hr · daily max {s.day_hours} hours</span>
-                  </>
-                ) : <span className="info">Near {s.landmark} · {s.free} spaces free</span>}
+                <span className="name">{s.name}</span>
+                <span className="info">{s.address} · near {s.landmark}</span>
+                <span className="info">Open {hours(s)}{s.closed_weekdays.length > 0 && ` · closed ${s.closed_weekdays.map((d) => weekdays[d - 1]).join(" and ")}`} · <span className="free">{s.free} free</span></span>
+                {s.id === at && <span className="tag ok">Selected</span>}
               </label>
             ))}
             {here.length === 0 && <p className="muted">No shop matches that here.</p>}
@@ -104,16 +120,16 @@ export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSi
         </fieldset>
 
         <fieldset>
-          <legend><i>02</i> / Date &amp; time</legend>
+          <legend><i>02</i>When<span className="r">Kept for up to 30 days</span></legend>
           <div className="cells">
             <label>Drop-off<input type="datetime-local" required value={drop} onChange={(e) => setDrop(e.target.value)} /></label>
             <label>Pick-up<input type="datetime-local" required value={pick} min={drop} onChange={(e) => setPick(e.target.value)} /></label>
-            <p><span>Duration</span><b>{length ? `${length} ${length === 1 ? "hour" : "hours"}` : "—"}</b></p>
+            <p><span>How long</span><b>{length ? `${length} ${length === 1 ? "hour" : "hours"}` : "—"}</b></p>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend><i>03</i> / Bag selection</legend>
+          <legend><i>03</i>Your bags<span className="r">Priced per hour, never more than {shop.day_hours} hours a day</span></legend>
           <div className="sizes">
             {sizes.map((size) => (
               <div key={size.id} className={chosen[size.id] ? "size on" : "size"}>
@@ -131,7 +147,7 @@ export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSi
         </fieldset>
 
         <fieldset>
-          <legend><i>04</i> / Contact</legend>
+          <legend><i>04</i>Your details</legend>
           <div className="cells two">
             <label>Name<input required maxLength={100} autoComplete="name" value={details.name} onChange={text("name")} /></label>
             <label>Phone<input required type="tel" autoComplete="tel" placeholder="0712 345 678" value={details.phone} onChange={text("phone")} /></label>
@@ -142,7 +158,7 @@ export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSi
         </fieldset>
 
         <fieldset>
-          <legend><i>05</i> / Payment</legend>
+          <legend><i>05</i>How to pay</legend>
           <div className="ways" role="radiogroup" aria-label="How to pay">
             {ways.map(([key, label]) => (
               <label key={key} className={way === key ? "on" : ""}><input type="radio" name="way" checked={way === key} onChange={() => setWay(key)} />{label}</label>
@@ -154,33 +170,38 @@ export default function BookingForm({ sizes: all, shops, first }: { sizes: BagSi
 
       <aside className="bkside">
         <section className="place" aria-label="The shop">
-          <h2>{shop.name}</h2>
-          <p>{shop.address}, {shop.city}</p>
-          <p className="mono">Near {shop.landmark} · open {hours(shop)}</p>
-          <p>{shop.directions}</p>
-          <a href={`https://www.google.com/maps/search/?api=1&query=${shop.lat},${shop.lng}`} target="_blank" rel="noopener noreferrer">Open in maps ↗</a>
+          <div className="photo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- already sized for the screen */}
+            <img src={`/photos/${photo.file}.jpg`} data-grade={photo.grade} alt="" />
+            {sky && <span className="wx" title={sky.estimate ? "Estimate" : "Measured at the nearest airport"}><Icon name="cloud" />{shop.city} {sky.degrees}°C · {photo.scene}</span>}
+          </div>
+          <div className="info">
+            <h2>{shop.name}</h2>
+            <p className="muted">{shop.address}, {shop.city} · open {hours(shop)}</p>
+            <p>{shop.directions}</p>
+            <div className="links">
+              <a className="btn sm ghost" href={mapLink(shop)} target="_blank" rel="noopener noreferrer"><Icon name="map" />Open in maps</a>
+              <button type="button" className="btn sm ghost" onClick={share}><Icon name="share" />{shared ? "Copied" : "Share"}</button>
+            </div>
+          </div>
         </section>
-        <section className="summary" aria-live="polite" aria-label="Booking summary">
-          <h2>Booking summary</h2>
+        <section className="summary" aria-live="polite" aria-label="Your booking">
+          <h2>Your booking</h2>
           <dl>
-            <div><dt>Location</dt><dd>{shop.name}</dd></div>
+            <div><dt>Shop</dt><dd>{shop.name}</dd></div>
             <div><dt>Bags</dt><dd>{picked || "—"}</dd></div>
-            <div><dt>Duration</dt><dd>{length ? `${length} h (${clock(drop)} – ${clock(pick)})` : "—"}</dd></div>
-            {quote?.hours !== undefined && <div><dt>Base</dt><dd>{ksh(perHour * quote.hours)}</dd></div>}
-            {quote?.charged !== undefined && quote.charged < quote.hours! && <div><dt>Daily max</dt><dd>−{ksh(perHour * (quote.hours! - quote.charged))}</dd></div>}
+            <div><dt>Time</dt><dd>{length ? `${length} h (${clock(drop)} – ${clock(pick)})` : "—"}</dd></div>
+            {quote?.hours !== undefined && <div><dt>Hourly price</dt><dd>{ksh(perHour * quote.hours)}</dd></div>}
+            {saving > 0 && <div><dt>Daily cap</dt><dd className="save">−{ksh(saving)}</dd></div>}
           </dl>
           <p className="total"><span>Total</span><b>{total !== undefined ? ksh(total) : "—"}</b></p>
           {!quote && <p className="muted">{ready ? "Checking price…" : "Choose times and bags to see the price."}</p>}
           {quote?.left !== undefined && !quote.error && <p className="muted">{quote.left} spaces left for that time</p>}
           {(error || quote?.error) && <p className="error" role="alert">{messages[error || quote!.error!] ?? messages.bad_request}</p>}
-          <button className="btn gold wide" disabled={pending || !quote || quote.error !== null}>
-            {pending ? "Holding your space…" : `${cash ? "Confirm booking" : "Continue to payment"}${total !== undefined ? ` — ${ksh(total)}` : ""}`}
+          <button className="btn main wide" disabled={pending || !quote || quote.error !== null}>
+            {pending ? "Holding your space…" : cash ? `Confirm booking${total !== undefined ? `, pay ${ksh(total)} at the shop` : ""}` : `Pay${total !== undefined ? ` ${ksh(total)}` : ""} with ${wayName}`}
           </button>
-          <ul className="small">
-            <li>Cancel free any time before drop-off</li>
-            <li>Bags tagged and kept in a staffed shop</li>
-            <li>No account needed · ticket by WhatsApp</li>
-          </ul>
+          <p className="fine">Free to cancel before drop-off · No account needed</p>
         </section>
       </aside>
     </form>

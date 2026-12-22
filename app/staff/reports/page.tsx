@@ -2,7 +2,6 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { change, dayKey, lastDays, nextDays, spaceAhead, weekday } from "@/lib/stats";
 import CountUp from "../count-up";
-import Decode from "../decode";
 import { Bars } from "../charts";
 import { load, moneySince, sumOn } from "../data";
 import Shell from "../shell";
@@ -38,7 +37,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     <Shell staff={staff} active="reports">
       <div className="page wide">
         <div className="head">
-          <h1><Decode>{`${shop.name}, last ${count} days`}</Decode></h1>
+          <h1>{`${shop.name}, last ${count} days`}</h1>
           <Link className="act" href="/staff/day">End of day summary</Link>
           {owner && <a className="act" href="/staff/reports/export" download>Download bookings (CSV)</a>}
           <nav className="filters" aria-label="Period">

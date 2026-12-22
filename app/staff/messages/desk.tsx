@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canReply, steps, type Chat, type Message } from "@/lib/chat";
 import { dayAndTime, dayKey, time } from "@/lib/stats";
-import Decode from "../decode";
 import Icon from "../../icons";
 import CountUp from "../count-up";
 import Swipe from "../swipe";
@@ -112,7 +111,7 @@ export default function Desk({ first, start, given }: { first: Chat[]; start: Ch
   return (
     <div className={phone ? "desk chatting" : "desk"}>
       <section className="card people" aria-label="Chats">
-        <div className="head"><h1><Decode>Messages</Decode></h1><span className="muted"><CountUp value={chats.length} /> {chats.length === 1 ? "chat" : "chats"}</span></div>
+        <div className="head"><h1>Messages</h1><span className="muted"><CountUp value={chats.length} /> {chats.length === 1 ? "chat" : "chats"}</span></div>
         <input type="search" aria-label="Search chats by name or number" placeholder="Search name or number" value={q} maxLength={50} onChange={(e) => setQ(e.target.value)} />
         <ul>
           {shown.map((c) => (
@@ -132,7 +131,7 @@ export default function Desk({ first, start, given }: { first: Chat[]; start: Ch
           <>
             <div className="head">
               <button type="button" className="icon back" aria-label="Back to all chats" onClick={() => pick(null)}><Icon name="back" /></button>
-              <div className="name"><h2><Decode>{live.name}</Decode></h2><span className="muted">{live.phone}</span></div>
+              <div className="name"><h2>{live.name}</h2><span className="muted">{live.phone}</span></div>
               {live.code && <Link className="act" href={`/staff/b/${live.code}`}>Booking ›</Link>}
             </div>
             <div className="lines" ref={end} role="log" aria-label="Messages" tabIndex={0} key={live.phone}>

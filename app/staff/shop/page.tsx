@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import CountUp from "../count-up";
-import Decode from "../decode";
 import { load } from "../data";
 import { roomFor } from "@/lib/stats";
 import Paged from "../paged";
@@ -24,9 +23,9 @@ export default async function Shop() {
   );
   tags.sort((a, b) => a.title.localeCompare(b.title, "en", { numeric: true }));
   return (
-    <Shell staff={staff}>
+    <Shell staff={staff} active="shelf">
       <div className="page wide">
-        <div className="head"><h1><Decode>{`${shop.name}, ${shop.city}`}</Decode></h1><Link className="act" href="/staff/locations">All locations and directions ›</Link></div>
+        <div className="head"><h1>{`${shop.name}, ${shop.city}`}</h1><Link className="act" href="/staff/locations">All locations and directions ›</Link></div>
         <div className="pair">
           <div className="card">
             <h2>Shelf map: <CountUp value={used} /> of {shop.total_space} spaces used</h2>

@@ -1,7 +1,6 @@
 import { requireStaff } from "@/lib/staff";
 import { dayKey, inOrder, overdue, pickingUp, unpaid } from "@/lib/stats";
 import CountUp from "../count-up";
-import Decode from "../decode";
 import { load } from "../data";
 import Filters from "../filters";
 import List from "../list";
@@ -31,7 +30,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   return (
     <Shell staff={staff} active="bookings">
       <div className="page wide">
-        <h1><Decode>Bookings</Decode></h1>
+        <h1>Bookings</h1>
         <LookUp key={view}>
           <Filters label="Filter bookings" base="/staff/bookings" options={views} active={view} />
           <p className="muted"><CountUp value={found.length} /> shown</p>

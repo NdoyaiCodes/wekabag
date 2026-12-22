@@ -22,12 +22,6 @@ export function spins(before: string | null, text: string): string[] {
   });
 }
 
-/** The order someone dragged things into. Unknown names are dropped and new ones keep their usual place at the end. */
-export function arrange(ids: string[], saved = ""): string[] {
-  const first = [...new Set(saved.split("."))].filter((id) => ids.includes(id));
-  return [...first, ...ids.filter((id) => !first.includes(id))];
-}
-
 /** The new list, with rows that just left still in their old place so they can fold away. */
 export function leaving<T extends { key: string | number }>(before: T[], after: T[]): T[] {
   const now = new Set(after.map((row) => row.key));
@@ -58,8 +52,3 @@ export function ink(x: number, y: number, reach: number, random = Math.random): 
     }).join("")}")`;
   });
 }
-
-export type Ledge = { left: number; right: number; top: number; bottom: number };
-/** The cards with no other card below them: what falls past the rest ends here. */
-export const lowest = (cards: Ledge[]): Ledge[] =>
-  cards.filter((a) => !cards.some((b) => b.top >= a.bottom && b.left < a.right && b.right > a.left));

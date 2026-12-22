@@ -1,6 +1,5 @@
 import { requireStaff } from "@/lib/staff";
 import { missed, overdue } from "@/lib/stats";
-import Decode from "../decode";
 import { load, refundsDue } from "../data";
 import List from "../list";
 import { ReadTabs } from "../marks";
@@ -18,7 +17,7 @@ export default async function AlertsView() {
   const [refunds, fresh] = await Promise.all([refundsDue(), newBookings().catch(() => [])]);
   return (
       <div className="page wide">
-        <h1><Decode>Alerts</Decode></h1>
+        <h1>Alerts</h1>
         {weather && <p className="notice"><strong>{weather.text}</strong> From the forecast, not an official warning.</p>}
         <Sort name="alerts" className="pair" items={[
           { id: "new", label: "new online bookings", node: <section className="card"><h2>New online bookings</h2><p className="muted">Every shop, last 24 hours.</p><List rows={fresh} perPage={2} empty="No new online bookings today." /></section> },

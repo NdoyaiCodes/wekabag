@@ -4,7 +4,6 @@ import { requireStaff } from "@/lib/staff";
 import { freeTags, ksh } from "@/lib/stats";
 import MoreTime from "../more-time";
 import CountUp from "./count-up";
-import Decode from "./decode";
 import Copy from "./copy";
 import { currentShop } from "./data";
 import GoShop from "./go-shop";
@@ -62,7 +61,7 @@ export default async function Details({ code }: { code: string }) {
   return (
     <div className="details">
       <div>
-      <h1><Decode>{booking.customer_name}</Decode></h1>
+      <h1>{booking.customer_name}</h1>
       <p className="notice"><strong>{state}</strong></p>
 
       <ul>

@@ -2,7 +2,6 @@ import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { dayKey, ksh, time, unpaid } from "@/lib/stats";
 import CountUp from "../count-up";
-import Decode from "../decode";
 import { load, moneySince } from "../data";
 import List from "../list";
 import Sort from "../sort";
@@ -24,7 +23,7 @@ export default async function DayView() {
   const bags = stored.reduce((n, b) => n + b.booking_bags.length, 0);
   return (
       <div className="page wide">
-        <h1><Decode>{`End of day, ${shop.name}`}</Decode></h1>
+        <h1>{`End of day, ${shop.name}`}</h1>
         <Sort name="day" className="pair" items={[
           { id: "money", label: "money today", node: (
             <div className="card">

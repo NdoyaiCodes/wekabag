@@ -11,5 +11,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const staff = await requireStaff();
   const { b: chosen } = await searchParams;
   if (chosen) redirect(`/staff/b/${encodeURIComponent(chosen)}`);
-  return <Shell staff={staff} active="today">{staff.role === "owner" ? <Overview /> : <Counter />}</Shell>;
+  return staff.role === "owner"
+    ? <Shell staff={staff} active="overview"><Overview /></Shell>
+    : <Shell staff={staff} active="today"><Counter /></Shell>;
 }

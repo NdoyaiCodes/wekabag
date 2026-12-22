@@ -4,7 +4,6 @@ import { requireStaff } from "@/lib/staff";
 import { hoursText, roomFor } from "@/lib/stats";
 import { weather, type Weather } from "@/lib/weather";
 import CountUp from "../count-up";
-import Decode from "../decode";
 import { allSizes, currentShop, shops, usedByShop, type Shop } from "../data";
 import { switchShop } from "../places";
 import Reveal from "../reveal";
@@ -20,9 +19,9 @@ export default async function Locations() {
   const [all, current, used, sizes] = await Promise.all([shops(), currentShop(), usedByShop(), allSizes()]);
   const skies = await weather(all);
   return (
-    <Shell staff={staff}>
+    <Shell staff={staff} active="shops">
       <div className="page wide">
-        <h1><Decode>Locations and directions</Decode></h1>
+        <h1>Locations and directions</h1>
         <div className="cities">
           {[...new Set(all.map((s) => s.city))].map((city) => (
             <section key={city}>

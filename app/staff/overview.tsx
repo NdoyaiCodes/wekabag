@@ -14,10 +14,19 @@ function Line({ values, label }: { values: number[]; label: string }) {
   const points = values.map((v, i) => `${(i / Math.max(values.length - 1, 1)) * 300},${76 - (v / max) * 68}`).join(" ");
   return (
     <svg className="line" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label={label}>
-      {[20, 40, 60].map((y) => <line key={y} x1="0" x2="300" y1={y} y2={y} />)}
-      <polyline points={points} vectorEffect="non-scaling-stroke" />
+      <defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="stop1" /><stop offset="1" className="stop2" /></linearGradient></defs>
+      {[20, 40, 60].map((y) => <line key={y} x1="0" x2="300" y1={y} y2={y} vectorEffect="non-scaling-stroke" />)}
+      <polygon points={`0,80 ${points} 300,80`} />
+      <polyline points={points} pathLength={1} vectorEffect="non-scaling-stroke" />
     </svg>
   );
+}
+
+/** A small line under a figure: how it moved over the last two weeks. */
+function Spark({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  const points = values.map((v, i) => `${(i / Math.max(values.length - 1, 1)) * 100},${22 - (v / max) * 20}`).join(" ");
+  return <svg className="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points={points} vectorEffect="non-scaling-stroke" /></svg>;
 }
 
 export default async function Overview() {
@@ -65,8 +74,8 @@ export default async function Overview() {
           <h2><i>01</i> Today&apos;s takings</h2>
           <p className="big">KSh <CountUp value={taken} /></p>
           <p className="mono">of {ksh(goal)} goal</p>
-          <span className="bar"><i style={{ "--w": `${Math.min(100, percent(taken, goal))}%` } as React.CSSProperties} /></span>
-          <p className="mono">{before ? `${taken >= before ? "+" : "−"}${Math.abs(percent(taken - before, before))}% vs yesterday` : "Nothing taken yesterday"}</p>
+          <p className={before ? taken >= before ? "mono up" : "mono down" : "mono"}>{before ? `${taken >= before ? "↑" : "↓"} ${Math.abs(percent(taken - before, before))}% vs yesterday` : "Nothing taken yesterday"}</p>
+          <Spark values={trend.slice(-14)} />
         </Link>
         <Link href="/staff/bookings?view=stored" className="kpi">
           <h2><i>02</i> Total bags stored</h2>
@@ -80,48 +89,49 @@ export default async function Overview() {
           <p className="mono">{online} online · {madeToday.length - online} walk-in</p>
         </div>
         <div className="kpi">
-          <h2><i>04</i> Network capacity</h2>
-          <p className="big"><CountUp value={totalSpace - used} /> <small>/ {totalSpace} free</small></p>
-          <p className="mono">{percent(totalSpace - used, totalSpace)}% available across {new Set(all.map((s) => s.city)).size} cities</p>
+          <h2><i>04</i> Free space</h2>
+          <p className="big"><CountUp value={totalSpace - used} /> <small>/ {totalSpace}</small></p>
+          <span className="bar"><i style={{ "--w": `${Math.min(100, percent(totalSpace - used, totalSpace))}%` } as React.CSSProperties} /></span>
+          <p className="mono">{percent(totalSpace - used, totalSpace)}% free across {new Set(all.map((s) => s.city)).size} cities</p>
         </div>
         <Link href="/staff/alerts" className={alerts ? "kpi hot" : "kpi"}>
-          <h2><i>05</i> Urgent alerts</h2>
+          <h2><i>05</i> Needs you</h2>
           <p className="big"><CountUp value={alerts} /> <small>alerts</small></p>
           <p className="mono">{late.length} overdue · {refunds.length} refunds · {variances.length} cash</p>
         </Link>
       </section>
 
       <section className="panel trend" aria-label="Revenue trend">
-        <h2><i>06</i> Revenue trend, last 30 days <span className="mono">Total {ksh(month)}{weekBefore ? ` · last 7 days ${week >= weekBefore ? "+" : "−"}${Math.abs(percent(week - weekBefore, weekBefore))}%` : ""}</span></h2>
+        <h2><i>06</i> Takings, last 30 days <span className="r">Total {ksh(month)}{weekBefore ? ` · last 7 days ${week >= weekBefore ? "↑" : "↓"} ${Math.abs(percent(week - weekBefore, weekBefore))}%` : ""}</span></h2>
         <Line values={trend} label={`Takings for the last 30 days, from ${ksh(trend[0])} on ${short(days[0])} to ${ksh(trend.at(-1)!)} today`} />
         <dl>
-          <div><dt>Payment split</dt><dd>{split.length ? split.map(([n, v]) => `${n} ${percent(v, split.reduce((t, x) => t + x[1], 0))}%`).join(" · ") : "No payments yet"}</dd></div>
+          <div><dt>How people paid</dt><dd>{split.length ? split.map(([n, v]) => `${n} ${percent(v, split.reduce((t, x) => t + x[1], 0))}%`).join(" · ") : "No payments yet"}</dd></div>
           <div><dt>Bags by size</dt><dd>{bySize.map(([n, c]) => `${n} ${percent(c, bagsIn)}%`).join(" · ")}</dd></div>
           <div><dt>Next 7 days</dt><dd>{ahead.map(([d, n]) => `${short(d)}: ${n}`).join(" · ")} bags arriving</dd></div>
         </dl>
       </section>
 
       <section className="panel crit" aria-label="Critical alerts">
-        <h2><i>08</i> Critical alerts</h2>
+        <h2><i>07</i> Needs you now <span className="r">{alerts} {alerts === 1 ? "thing" : "things"}</span></h2>
         <ul>
           {variances.map((v) => (
-            <li key={`c${v.shop.id}`}><b>Cash variance</b><span>{v.shop.name} counted {ksh(v.counted)}, expected {ksh(v.expected)} ({v.counted > v.expected ? "+" : "−"}{ksh(Math.abs(v.counted - v.expected))})</span></li>
+            <li key={`c${v.shop.id}`}><div><b>Cash short at {v.shop.name}</b><span>{v.shop.name} counted {ksh(v.counted)}, expected {ksh(v.expected)} ({v.counted > v.expected ? "+" : "−"}{ksh(Math.abs(v.counted - v.expected))})</span></div><Link className="btn sm" href="/staff/reports">Check</Link></li>
           ))}
           {refunds.slice(0, 2).map((r) => (
-            <li key={r.code}><Link href={`/staff/b/${r.code}`}><b>Refund pending</b><span>{r.code} · {r.customer_name} · {shopName(r.location_id)} · {ksh(r.payments.reduce((n, p) => n + p.amount, 0))}</span></Link></li>
+            <li key={r.code}><Link href={`/staff/b/${r.code}`}><b>Refund owed · {ksh(r.payments.reduce((n, p) => n + p.amount, 0))}</b><span>{r.code} · {r.customer_name} · {shopName(r.location_id)}</span></Link></li>
           ))}
           {all.filter((s) => late.some((b) => b.location_id === s.id)).map((s) => (
-            <li key={`o${s.id}`}><b>Overdue pick-ups</b><span>{late.filter((b) => b.location_id === s.id).length} overdue at {s.name}</span></li>
+            <li key={`o${s.id}`} className="bad"><Link href="/staff/alerts"><b>{late.filter((b) => b.location_id === s.id).length} late pick-up{late.filter((b) => b.location_id === s.id).length === 1 ? "" : "s"}</b><span>{s.name}, {s.city}</span></Link></li>
           ))}
           {alerts === 0 && <li className="calm"><b>All clear</b><span>No refunds, late bags or cash differences.</span></li>}
         </ul>
       </section>
 
       <section className="panel matrix" aria-label="Shop performance and capacity">
-        <h2><i>07</i> Shop performance &amp; capacity</h2>
+        <h2><i>08</i> Every shop <Link href="/staff/locations">Shops</Link></h2>
         <div className="scroll">
           <table>
-            <thead><tr><th>#</th><th>Shop &amp; city</th><th>Free spaces</th><th>Bags in store</th><th>Today (KSh)</th><th>Overdue</th><th>Status</th></tr></thead>
+            <thead><tr><th>#</th><th>Shop</th><th>Space used</th><th>Bags in</th><th>Today (KSh)</th><th>Late</th><th>Status</th></tr></thead>
             <tbody>
               {all.map((s, i) => {
                 const lateHere = late.filter((b) => b.location_id === s.id).length;
@@ -129,12 +139,12 @@ export default async function Overview() {
                 return (
                   <tr key={s.id}>
                     <td>{String(i + 1).padStart(2, "0")}</td>
-                    <td>{s.name} — {s.city}</td>
-                    <td>{s.total_space - usedAt(s.id)} / {s.total_space}</td>
+                    <td>{s.name} <span className="faint">{s.city}</span></td>
+                    <td><span className="meter"><i style={{ "--w": `${Math.min(100, percent(usedAt(s.id), s.total_space))}%` } as React.CSSProperties} /></span>{usedAt(s.id)}/{s.total_space}</td>
                     <td>{stored.filter((b) => b.location_id === s.id).reduce((n, b) => n + b.booking_bags.length, 0)}</td>
                     <td>{takenOn(today, s.id).toLocaleString("en-GB")}</td>
                     <td className={lateHere ? "warn" : ""}>{lateHere}</td>
-                    <td className={status === "Cash alert" ? "warn" : status === "Closed" ? "faint" : ""}>{status}</td>
+                    <td><span className={`chip ${status === "Cash alert" ? "warn" : status === "Closed" ? "done" : "ok"}`}>{status}</span></td>
                   </tr>
                 );
               })}
@@ -144,7 +154,7 @@ export default async function Overview() {
       </section>
 
       <section className="panel manage" aria-label="Management">
-        <h2><i>09</i> Management</h2>
+        <h2><i>09</i> Manage</h2>
         <Link href="/staff/account#Shop"><b>Shop settings</b><span>Hours, hourly prices, daily goal</span></Link>
         <Link href="/staff/account#Messages"><b>WhatsApp templates</b><span>Messages for each step</span></Link>
         <Link href="/staff/account#Team"><b>Team</b><span>Add, lock out or sign out staff</span></Link>

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { mapLink } from "@/lib/cities";
+import { cityOf, mapLink } from "@/lib/cities";
 import { settle } from "@/lib/payments";
 import { db, readToken, siteUrl } from "@/lib/server";
-import { dayAndTime, hoursText, ksh, time, type Opening } from "@/lib/stats";
+import { dayAndTime, hourOf, hoursText, ksh, sceneFor, time, type Opening } from "@/lib/stats";
 import Front from "../../front";
 import MoreTime from "../../more-time";
 import Qr from "../../qr";
@@ -50,6 +50,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   const grace = Date.parse(booking.pick_at) + 36e5; // one free hour before the late charge starts
   const checking = owed > 0 && booking.payments.some((p) => p.status === "pending" && p.provider_ref);
 
+  const photo = cityOf(booking.locations.city).photos[sceneFor(hourOf(now))];
   return (
     <Front className="split">
       <h1>Booking <span className="asis">{booking.code}</span></h1>
@@ -101,6 +102,10 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
 
         <div>
           <section className="card">
+            <div className="place-photo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- already sized for the screen */}
+              <img src={`/photos/${photo.file}.jpg`} data-grade={photo.grade} alt="" />
+            </div>
             <h2>{booking.locations.name}, {booking.locations.city}</h2>
             <ul>
               <li><span>Drop-off</span><strong>{dayAndTime(booking.drop_at)}</strong></li>

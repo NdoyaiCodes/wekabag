@@ -78,7 +78,7 @@ async function fold(ul: HTMLElement, keys: string[]) {
   const over = ul.closest(".app")?.querySelector<HTMLDialogElement>(":scope > dialog[open]");
   if (over && !over.contains(ul)) await new Promise((seen) => over.addEventListener("close", seen, { once: true })); // wait until the list can be seen again
   if (!ul.isConnected) return;
-  await Promise.all(going.map((li) => li.animate({ backgroundColor: "color-mix(in srgb, var(--danger) 26%, var(--surface))" }, { duration: 320, easing: "ease-out", fill: "forwards" }).finished)).catch(() => {});
+  await Promise.all(going.map((li) => li.animate({ backgroundColor: "color-mix(in srgb, var(--bad) 26%, var(--pane))" }, { duration: 320, easing: "ease-out", fill: "forwards" }).finished)).catch(() => {});
   const place = (li: HTMLElement) => [li.offsetLeft, li.offsetTop, li.offsetWidth, li.offsetHeight];
   const staying = all.filter((li) => !going.includes(li) && li.isConnected);
   const before = staying.map(place);

@@ -9,22 +9,9 @@ const pops = /^\/staff\/(b\/[0-9A-F]{8}|walk-in|ticket|day|plan|alerts|account)$
 const wide = () => matchMedia("(min-width: 700px)").matches;
 const boxOf = (el: Element, rect = el.getBoundingClientRect()): Box =>
   ({ x: rect.x, y: rect.y, w: rect.width, h: rect.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 });
-const pieces = "h1, h2, p, li, legend, label, button, a, .lane, .qr";
-
-/** What is inside arrives from the top down, one piece after the other, and each number rolls as its piece lands. */
+/** What is inside appears together once the box has grown, with no one-by-one wait. */
 function cascade(root: HTMLElement, wait: number) {
-  if (calm()) return;
-  const outer = (el: Element) => { const up = el.parentElement!.closest(pieces); return !up || !root.contains(up); };
-  const rows = [...root.querySelectorAll<HTMLElement>(pieces)]
-    .filter((el) => el.getClientRects().length && outer(el) && !el.closest(".shut, .asking"))
-    .map((el) => ({ el, at: el.getBoundingClientRect() }))
-    .sort((a, b) => Math.round(a.at.y - b.at.y) || a.at.x - b.at.x);
-  const step = Math.min(70, 850 / rows.length); // a long list takes no longer than about a second
-  rows.forEach(({ el }, i) => {
-    const delay = wait + i * step;
-    el.animate({ opacity: [0, 1], translate: ["0 -12px", "0 0"] }, { duration: 520, delay, easing: ease, fill: "backwards" });
-    el.querySelectorAll(".odo").forEach((odo) => odo.dispatchEvent(new CustomEvent("roll", { detail: delay + 100 })));
-  });
+  if (!calm()) root.animate({ opacity: [0, 1] }, { duration: 240, delay: wait, easing: ease, fill: "backwards" });
 }
 
 /** Cuts the shape of the pressed button out of the dark layer, and keeps it there if the button moves. */
@@ -150,8 +137,8 @@ const Context = createContext<Pop>({ open: () => false, refresh: () => {} });
 export const usePop = () => useContext(Context);
 
 /** On larger screens, links to short tasks open as a pop-up over the page. Phones keep full pages. */
-export default function PopUps({ openView, children }: {
-  openView: (path: string) => Promise<React.ReactNode>; children: React.ReactNode;
+export default function PopUps({ openView, className = "", children }: {
+  openView: (path: string) => Promise<React.ReactNode>; className?: string; children: React.ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
   const stay = useCallback(() => {
@@ -223,7 +210,7 @@ export default function PopUps({ openView, children }: {
 
   return (
     <Context value={{ open, refresh }}>
-      <div className="app" onClickCapture={click}>
+      <div className={`app ${className}`.trim()} onClickCapture={click}>
         {children}
         <dialog {...props} className={`pop ${view?.path.split("/")[2] ?? ""}`} aria-label="Details" onClose={() => { wanted.current = ""; seen.current = ""; setView(null); setAsking(false); }}>
           <div ref={inner}>

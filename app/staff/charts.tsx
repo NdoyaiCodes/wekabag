@@ -16,15 +16,3 @@ export function Bars({ values, labels, mark, label, goal }: { values: number[]; 
     </div>
   );
 }
-
-export function Gauge({ percent, label }: { percent: number; label: string }) {
-  return (
-    <span className="gauge" role="img" aria-label={label}>
-      <svg viewBox="0 0 120 70" aria-hidden="true">
-        <path d="M12 62a48 48 0 0196 0" className="track" />
-        <path d="M12 62a48 48 0 0196 0" className="fill" pathLength={100} strokeDasharray={`${Math.min(percent, 100)} 100`} />
-      </svg>
-      <b><CountUp value={`${percent}%`} /></b>
-    </span>
-  );
-}

@@ -11,11 +11,11 @@ export default async function Front({ className, children }: { className?: strin
   return (
     <div className="app front">
       <header>
-        <Link className="logo" href="/"><Icon name="bag" /><span>Wekabag <em>Luggage storage · Kenya</em></span></Link>
-        <span />
+        <Link className="logo" href="/"><span className="mark"><Icon name="bag" /></span><span>Wekabag<small>Luggage storage · Kenya</small></span></Link>
         <div className="tools">
+          <Link className="link" href="/book">Book</Link>
+          <Link className="link" href="/credits" title="No real bookings or payments. Photo and weather credits.">Demo info</Link>
           {staff && <SeeAs current="client" admin={staff.owner} />}
-          <Link className="demo" href="/credits" title="No real bookings or payments. Photo and weather credits.">Demo</Link>
           <ThemeButton />
         </div>
       </header>

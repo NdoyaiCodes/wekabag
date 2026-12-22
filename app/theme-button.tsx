@@ -32,11 +32,11 @@ export default function ThemeButton() {
   return (
     <button
       type="button"
-      className="icon"
+      className="icon theme"
       aria-label="Switch between light and dark"
       onClick={(e) => setTheme(document.documentElement.classList.contains("light") ? "dark" : "light", e.currentTarget)}
     >
-      <Icon name="sun" />
+      <span className="sun"><Icon name="sun" /></span><span className="moon"><Icon name="moon" /></span>
     </button>
   );
 }

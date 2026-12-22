@@ -1,10 +1,8 @@
 import { cookies } from "next/headers";
 import { branchOf, type Facts } from "@/lib/chat";
-import { glassOf, skyChoices } from "@/lib/looks";
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { hoursText, ksh } from "@/lib/stats";
-import Decode from "../decode";
 import { logout } from "../actions";
 import { currentShop, sizes, templates } from "../data";
 import Choice from "../looks";
@@ -28,7 +26,6 @@ export default async function SettingsView() {
     owner ? db<{ user_id: string; name: string; role: string; active: boolean }[]>("staff?select=user_id,name,role,active&order=role,name") : [],
   ]);
   const onOrOff = (name: string) => (jar.get(name)?.value === "off" ? "off" : "on");
-  const sky = jar.get("sky")?.value ?? "live";
   const example: Facts = {
     name: "Amina", code: "AB12CD34", dropoff: "18 Dec, 10:00", pickup: "18 Dec, 18:00", bags: "small (tag A1), large (tag A2)", paid: "KSh 650 (M-Pesa)", owed: "KSh 170",
     hours: hoursText(shop), address: shop.address, branch: branchOf(shop), ticket: "(link to their ticket)", staff: staff.name,
@@ -109,12 +106,7 @@ export default async function SettingsView() {
     <>
       <Choice name="theme" title="Colours" hint="Dark suits evenings, light suits a bright counter."
         options={[["dark", "Dark"], ["light", "Light"]]} initial={jar.get("theme")?.value === "light" ? "light" : "dark"} />
-      <Choice name="glass" title="Card style" hint="How the cards look on this device."
-        options={[["liquid", "Liquid glass"], ["frosted", "Frosted glass"], ["solid", "Solid"]]} initial={glassOf(jar.get("glass")?.value)} />
-      <Choice name="motion" title="Moving picture" hint="The slow drift of the city photo." options={onOff} initial={onOrOff("motion")} />
-      <Choice name="fx" title="Weather effects" hint="Moving clouds, rain and storms over the photo." options={onOff} initial={onOrOff("fx")} />
-      <Choice name="sky" title="Which weather" hint="Live follows the real weather at the shop you are viewing. The others are previews."
-        options={skyChoices} initial={skyChoices.some(([key]) => key === sky) ? sky : "live"} />
+      <Choice name="motion" title="Movement" hint="Pause things that move by themselves. Pressing buttons still feels smooth." options={onOff} initial={onOrOff("motion")} />
     </>
   );
 
@@ -154,7 +146,7 @@ export default async function SettingsView() {
 
   return (
     <div className="page wide settings">
-      <h1><Decode>Settings</Decode></h1>
+      <h1>Settings</h1>
       <Tabs groups={[
         ["You", you], ["Shop", shopTab], ["Messages", <Templates key="messages" templates={messages} example={example} editable={owner} />],
         ["Look", look], ["Alerts", alerts], ...(owner ? [["Team", teamTab] as [string, React.ReactNode]] : []),

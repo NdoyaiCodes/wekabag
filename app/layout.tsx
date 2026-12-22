@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Barlow_Condensed, IBM_Plex_Mono, Inter } from "next/font/google";
+import { Barlow_Condensed, IBM_Plex_Mono, Manrope } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
-import "./v2.css";
 
-const font = Inter({ subsets: ["latin"], variable: "--font-main" });
-const support = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-support" }); // labels, codes, times and figures
-const script = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-script" }); // big numbers and headings
+const font = Manrope({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-main" }); // round shapes to match the round corners
+const support = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-support" }); // codes, times, phone numbers and money in tables
+const script = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-script" }); // big numbers
 
 export const metadata: Metadata = {
   title: "Wekabag: luggage storage",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Decode from "./decode";
 import { useGrow } from "./pop";
 import Tick from "./tick";
 
@@ -18,7 +17,7 @@ export default function Share({ name, text }: { name: string; text: string }) {
           <button type="button" className="icon shut" aria-label="Close" onClick={hide}>
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
-          <h1><Decode>Share directions</Decode></h1>
+          <h1>Share directions</h1>
           <p className="notice">{text}</p>
           <div className="shareways">
             <a className="primary" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>

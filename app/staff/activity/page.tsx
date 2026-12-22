@@ -1,7 +1,6 @@
 import { db } from "@/lib/server";
 import { requireStaff } from "@/lib/staff";
 import { dayAndTime, words } from "@/lib/stats";
-import Decode from "../decode";
 import { currentShop } from "../data";
 import type { Event } from "../feed";
 import Filters from "../filters";
@@ -31,9 +30,9 @@ export default async function Activity({ searchParams }: { searchParams: Promise
     `events?select=id,action,created_at,bookings!inner(code,customer_name,source)&bookings.location_id=eq.${shop.id}&created_at=lte.${new Date().toISOString()}${only[view]}&order=created_at.desc,id.desc&limit=200`,
   );
   return (
-    <Shell staff={staff}>
+    <Shell staff={staff} active="today">
       <div className="page wide">
-        <div className="head"><h1><Decode>Live activity</Decode></h1><span className="muted">{shop.name}, {shop.city} <span className="pulse" aria-hidden="true" /></span></div>
+        <div className="head"><h1>Live activity</h1><span className="muted">{shop.name}, {shop.city} <span className="pulse" aria-hidden="true" /></span></div>
         <Filters label="Filter activity" base="/staff/activity" options={views} active={view} />
         {events.length ? (
           <Paged key={view} perPage={12} columns fill items={events.map((e) => ({

@@ -22,6 +22,19 @@ test("the public roles can run no database function", async () => {
   await db.close();
 });
 
+// The throwaway database runs as the owner, who can do anything; on Supabase the server runs as service_role.
+test("the server can read every table, and the public roles can touch none", async () => {
+  const db = await freshDb();
+  const { rows } = await db.query(`
+    select c.relname, has_table_privilege('service_role', c.oid, 'select') server,
+           has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger')
+           or has_table_privilege('authenticated', c.oid, 'select,insert,update,delete,truncate,references,trigger') public
+    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`);
+  assert.deepEqual(rows.filter((r) => !r.server).map((r) => r.relname), [], "service_role can read");
+  assert.deepEqual(rows.filter((r) => r.public).map((r) => r.relname), [], "anon and authenticated have no table rights");
+  await db.close();
+});
+
 test("replaying the clean start once real use has begun deletes nothing", async () => {
   const db = await freshDb();
   await db.exec(`insert into public.locations (name, total_space, opens_at, closes_at, city, address, landmark, directions)

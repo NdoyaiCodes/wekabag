@@ -117,7 +117,7 @@ Each line needs your yes or your own accounts, except the first, which only read
 
 ### Live database
 - [x] Take a fresh backup with `npm run backup`, then run the restore drill on it with `--upgrade` (done 2026-12-22 20:18 UTC: every table came back whole). Repeat on the day of going live.
-- [x] Apply migrations M1 to M7 to the live database, in order (done 2026-12-23 after a fresh backup and drill: all 15 applied one by one, then every function, column, rule, trigger and permission on live compared with a copy built from the files. They match; the only difference is two code comments in one older function.)
+- [x] Apply migrations M1 to M7 to the live database, in order (done 2026-12-23 after a fresh backup and drill: all 15 applied one by one, then every function, column, rule, trigger and permission on live compared with a copy built from the files. They match; the only difference is two code comments in one older function. After the deploy the booking page failed: Supabase gives new tables no automatic access, so the server could not read the 11 tables added since M1. Fixed with `20261223000000_table_access` (grants only, applied to live the same morning) and a new test that checks the server's table access.)
 - [ ] Turn on daily backups (Supabase paid plan) or keep running `npm run backup` daily.
 
 ### Accounts and sign-in

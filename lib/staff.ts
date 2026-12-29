@@ -12,7 +12,7 @@ const COOKIE = "staff";
  * shops: the shops this person works at, or null for an owner, who works at every shop. */
 export type Staff = { user_id: string; name: string; role: "staff" | "owner"; owner: boolean; shops: number[] | null; needsTwoStep: boolean };
 export const VIEW = "view";
-export const publicDemoAccess = process.env.CONTEXT === "deploy-preview" && process.env.SKIP_STAFF_AUTH === "1";
+export const publicDemoAccess = process.env.NEXT_PUBLIC_DEMO_PREVIEW === "1";
 const HALF = "staff_half"; // password checked, code not yet
 const HALF_MS = 5 * 60_000;
 const halfKey = () => `${env("LINK_SIGNING_KEY")}:half`; // a half sign-in can never pass as a session

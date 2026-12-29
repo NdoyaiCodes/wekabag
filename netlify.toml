@@ -3,4 +3,4 @@
   publish = ".next"
 
 [context.deploy-preview.environment]
-  SKIP_STAFF_AUTH = "1"
+  NEXT_PUBLIC_DEMO_PREVIEW = "1"

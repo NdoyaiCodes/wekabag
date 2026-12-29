@@ -165,21 +165,34 @@ export default function BookingForm({ sizes: all, shops, first, photos, skies, l
 
         <fieldset>
           <legend><i>03</i>Your bags<span className="r">Priced for each started hour</span></legend>
-          <div className="sizes">
+          <div className="sizes" role="group" aria-label="Bag size options" tabIndex={0}>
             {sizes.map((size) => {
               const free = quote?.left?.[size.id]; // known once times and bags are chosen
               const atMost = free === undefined ? 10 : free;
               return (
-              <div key={size.id} className={chosen[size.id] ? "size on" : free === 0 ? "size full" : "size"}>
-                {looks[size.name] && <svg className="bagart" viewBox="0 0 48 56" aria-hidden="true">{looks[size.name].art}</svg>}
-                <b>{size.name}</b>
-                <span className="fits">{fits[size.name] ?? ""}{looks[size.name] && <><br /><span className="cm">{looks[size.name].cm}</span></>}</span>
-                <span className="rate">{ksh(size.hourly_price)} / hr{free !== undefined && <em className={free <= 2 ? "few" : ""}>{free === 0 ? " · Full then" : free <= 2 ? ` · Only ${free} left` : ` · ${free} free`}</em>}</span>
-                <span className="stepper">
-                  <button type="button" onClick={() => change(size.name, -1)} aria-label={`Remove a ${size.name} bag`}>−</button>
-                  <output aria-label={`${size.name} bags`}>{chosen[size.id]}</output>
-                  <button type="button" onClick={() => change(size.name, 1)} disabled={(chosen[size.id] ?? 0) >= atMost} aria-label={`Add a ${size.name} bag`}>+</button>
-                </span>
+              <div key={size.id} className={`size${chosen[size.id] ? " on" : ""}${free === 0 ? " full" : ""}`} data-size={size.name.toLowerCase()}>
+                <div className="size-art">
+                  {looks[size.name] && <svg viewBox="0 0 48 56" aria-hidden="true">{looks[size.name].art}</svg>}
+                  <span>Bag size</span>
+                </div>
+                <div className="size-body">
+                  <div className="size-head">
+                    <b>{size.name}</b>
+                    <span className="rate">{ksh(size.hourly_price)}<small> / hr</small></span>
+                  </div>
+                  <span className="fits">{fits[size.name] ?? ""}</span>
+                  {looks[size.name] && <span className="cm">{looks[size.name].cm}</span>}
+                  <div className="size-bottom">
+                    <span className={`size-stock${free !== undefined && free <= 2 ? " few" : ""}`}>
+                      {free === undefined ? "Choose times to check availability" : free === 0 ? "Unavailable for these times" : `${free} available for these times`}
+                    </span>
+                    <span className="stepper">
+                      <button type="button" onClick={() => change(size.name, -1)} aria-label={`Remove a ${size.name} bag`}>−</button>
+                      <output aria-label={`${size.name} bags`}>{chosen[size.id]}</output>
+                      <button type="button" onClick={() => change(size.name, 1)} disabled={(chosen[size.id] ?? 0) >= atMost} aria-label={`Add a ${size.name} bag`}>+</button>
+                    </span>
+                  </div>
+                </div>
               </div>
               );
             })}

@@ -116,4 +116,4 @@ The planning documents:
 
 ## Demo data
 
-`supabase/demo/month.sql` fills every shop with a made-up month; run it again to refresh it. `supabase/demo/remove.sql` clears it and must be run before taking real customers.
+`supabase/demo/last-60-days.sql` fills every shop with 60 days of made-up bookings, payments and messages, plus the next 7 days. Run it in the demo database's SQL Editor to refresh the sample. `supabase/demo/remove.sql` clears it and must be run before taking real customers.

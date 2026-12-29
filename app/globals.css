@@ -668,9 +668,6 @@ a, button, .card, .panel, li, label { transition: background-color 0.25s ease, b
 .front .logo { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 19px; }
 .front .logo small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
 .front > header .tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.front .destinations { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--pane2); }
-.front .destinations .link { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
-.front .destinations .link:hover { background: var(--pane); color: var(--ink); }
 .front > header .seeas { min-width: 230px; }
 .front > header .seeas button { text-transform: capitalize; }
 .front > header .link { color: var(--muted); font-size: 14px; text-decoration: none; padding: 0 8px; }
@@ -842,8 +839,7 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
   .front > header { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
   .front .logo small, .front > header .link { display: none; }
   .front > header .tools { width: 100%; margin-left: 0; order: 1; gap: 8px; }
-  .front > header .destinations { flex: 1; }
-  .front .destinations .link { display: inline-flex; flex: 1; padding: 0 8px; }
+  .front > header .seeas { flex: 1; }
   .front > main { padding: 12px 12px 24px; }
   .towns { grid-template-columns: 1fr 1fr; }
   .towns a { min-height: 130px; }

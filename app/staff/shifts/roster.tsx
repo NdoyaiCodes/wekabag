@@ -45,7 +45,7 @@ export async function ShiftRoster({ compact = false }: { compact?: boolean }) {
   return (
     <section className="card">
       <h2>
-        Team shifts
+        Scheduled shifts
         {run && <span className="r">{run.status === "running" && Date.parse(run.ends_at) > now ? "Live demo" : "Paused"}</span>}
       </h2>
       {run ? (

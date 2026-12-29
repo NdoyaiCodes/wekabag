@@ -12,5 +12,5 @@ export async function seeAs(view: string) {
   const jar = await cookies();
   if (view === "staff" && staff.owner) jar.set(VIEW, "staff", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
   else jar.delete(VIEW);
-  redirect("/staff");
+  redirect(view === "admin" ? "/staff/admin" : "/staff");
 }

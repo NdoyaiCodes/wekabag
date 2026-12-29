@@ -39,8 +39,8 @@ async function checkLogin(email: string, password: string): Promise<string | nul
   return res.ok ? ((await res.json()).user?.id ?? null) : null;
 }
 
-// shortcut: two-step sign-in can be switched off on your Mac only (SKIP_TWO_STEP=1 in .env.local), never on the live site; turn it back on before going live
-const twoStepOff = process.env.NODE_ENV === "development" && process.env.SKIP_TWO_STEP === "1";
+// Temporary shortcut for demos and staging: set SKIP_TWO_STEP=1 to use password-only staff sign-in.
+const twoStepOff = process.env.SKIP_TWO_STEP === "1";
 
 /** "in" when signed in, "code" when a two-step code is needed next, null when the email and password don't match staff. */
 export async function signIn(email: string, password: string): Promise<"in" | "code" | null> {

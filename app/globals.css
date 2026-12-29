@@ -669,6 +669,7 @@ a, button, .card, .panel, li, label { transition: background-color 0.25s ease, b
 .front .logo small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
 .front > header .tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .front > header .seeas { min-width: 230px; }
+.front > header .seeas button { text-transform: capitalize; }
 .front > header .link { color: var(--muted); font-size: 14px; text-decoration: none; padding: 0 8px; }
 .front > header .link:hover { color: var(--ink); }
 .front > main { width: 100%; max-width: 1480px; margin: 0 auto; padding: 20px clamp(16px, 3vw, 40px) 40px; display: grid; gap: 16px; align-content: start; }
@@ -716,12 +717,12 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .cells input:focus-visible { outline: 0; }
 .cells > label:focus-within { border-color: var(--accent); }
 .cells p b { font-size: 15px; color: var(--ink); padding-top: 5px; }
-.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.size { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--pane2); }
-.size b { font-size: 15px; }
-.size .fits { grid-column: 1; font-size: 12px; color: var(--muted); }
-.size .rate { grid-column: 1; font: 500 13px var(--font-support), monospace; }
-.size .stepper { grid-column: 2; grid-row: 1 / span 3; }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.size { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; min-height: 178px; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--pane2); box-shadow: 0 8px 24px #00000012; }
+.size b { font-size: 17px; }
+.size .fits { grid-column: 1; min-height: 38px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.size .rate { grid-column: 1; align-self: end; font: 600 14px var(--font-support), monospace; }
+.size .stepper { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 .size.on { border-color: var(--accent); }
 .bkside { display: grid; gap: 14px; position: sticky; top: 16px; }
 .place { overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: var(--pane); display: grid; }
@@ -880,11 +881,20 @@ img[data-grade="night"] { filter: brightness(0.55) sepia(0.35) hue-rotate(170deg
 .incident .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; display: block; }
 .history summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .history ol { display: grid; gap: 6px; padding-left: 18px; font-size: 14px; }
-.size:has(.bagart) { grid-template-columns: 56px 1fr auto; }
+.size:has(.bagart) { grid-template-columns: 68px 1fr auto; }
 .size:has(.bagart) :is(b, .fits, .rate) { grid-column: 2; }
 .size:has(.bagart) .stepper { grid-column: 3; }
-.size .bagart { grid-column: 1; grid-row: 1 / span 3; width: 56px; height: 64px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.size .bagart { grid-column: 1; grid-row: 1 / span 3; align-self: center; width: 68px; height: 78px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .size .cm { font: 500 12px var(--font-support), monospace; color: var(--ink); }
+@media (max-width: 699px) {
+  .size:has(.bagart) { grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto auto auto auto; min-height: 0; padding: 14px; }
+  .size:has(.bagart) :is(b, .fits, .rate) { grid-column: 2; }
+  .size:has(.bagart) b { grid-row: 1; }
+  .size:has(.bagart) .fits { grid-row: 2; min-height: 0; }
+  .size:has(.bagart) .rate { grid-row: 3; }
+  .size:has(.bagart) .stepper { grid-column: 2; grid-row: 4; justify-self: end; }
+  .size:has(.bagart) .bagart { grid-row: 1 / span 4; align-self: start; width: 56px; height: 64px; }
+}
 .admin-list { list-style: none; padding: 0; display: grid; gap: 8px; }
 .admin-list li { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .admin-list .bad a, td.bad { color: var(--bad); }

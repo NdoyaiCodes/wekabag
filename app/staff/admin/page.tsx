@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/server";
-import { requireStaff } from "@/lib/staff";
+import { publicDemoAccess, requireStaff } from "@/lib/staff";
 import { dayAndTime, ksh } from "@/lib/stats";
 import Shell from "../shell";
 import { CustomerTool, RetryButton } from "./forms";
+import { ShiftRoster } from "../shifts/roster";
 
 export const metadata = { title: "Admin: Wekabag", robots: { index: false } };
 
@@ -45,6 +46,7 @@ export default async function Admin() {
             <CustomerTool />
           </section>
         </div>
+        {publicDemoAccess && <ShiftRoster compact />}
         <section className="card" id="log">
           <h2>Messages sent</h2>
           <p className="muted">Newest 50. A failed message can be tried up to 5 times.</p>

@@ -1,12 +1,15 @@
 -- Made-up activity for every shop: the last 60 calendar days plus the next 7 days.
--- Safe to rerun: replaces prior demo bookings and messages. remove.sql clears them for good.
+-- Safe to rerun: refreshes the static history without touching live simulation bookings.
 -- The phone numbers start +2540, which no Kenyan phone uses, so nobody real can be messaged.
 begin;
 
-delete from public.events e using public.bookings b where b.id = e.booking_id and b.demo;
-delete from public.payments p using public.bookings b where b.id = p.booking_id and b.demo;
-delete from public.messages where demo;
-delete from public.bookings where demo;
+delete from public.events e using public.bookings b
+ where b.id = e.booking_id and b.demo and b.demo_simulation_run_id is null;
+delete from public.payments p using public.bookings b
+ where b.id = p.booking_id and b.demo and b.demo_simulation_run_id is null;
+delete from public.messages m using public.bookings b
+ where m.booking_id = b.id and m.demo and b.demo_simulation_run_id is null;
+delete from public.bookings where demo and demo_simulation_run_id is null;
 update public.locations set daily_goal = 18000 where id = 1 and daily_goal is null;
 
 do $$

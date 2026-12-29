@@ -10,6 +10,7 @@ import { currentShop, shops } from "./data";
 import { Fold } from "./fold";
 import ShopPick from "./shop-pick";
 import Unread from "./unread";
+import { publicDemoAccess } from "@/lib/staff";
 
 /** Open critical incidents at this shop, as a red count on Incidents. */
 async function Critical() {
@@ -57,6 +58,7 @@ export default function SideMenu({ staff, active }: { staff: Staff; active?: str
     ["shelf", "/staff/shop", "Shelf map", "map"],
     ["incidents", "/staff/incidents", "Incidents", "flag"],
   ];
+  if (publicDemoAccess) work.push(["shifts", "/staff/shifts", "Team shifts", "team"]);
   const business: Item[] = owner
     ? [["overview", "/staff", "All shops", "grid"], ["shops", "/staff/locations", "Shops", "pin"], ["reports", "/staff/reports", "Reports", "chart"], ["admin", "/staff/admin", "Admin", "flag"], ["team", "/staff/account#Team", "Team", "team"], ["settings", "/staff/account", "Settings", "gear"]]
     : [["shops", "/staff/locations", "Shops", "pin"], ["reports", "/staff/reports", "Reports", "chart"], ["settings", "/staff/account", "Settings", "gear"]];
@@ -80,8 +82,8 @@ export default function SideMenu({ staff, active }: { staff: Staff; active?: str
       <SeeAs current={owner ? "admin" : "staff"} admin={staff.owner} />
       <div className="me">
         <Link className="av" href="/staff/account" aria-label={`Settings, ${staff.name}`}>{initials(staff.name)}</Link>
-        <div><b>{staff.name}</b><span>{owner ? "Owner" : staff.owner ? "Owner, as staff" : "Staff · on duty"}</span></div>
-        <form action={logout}><button className="icon" aria-label="Log out" title="Log out"><Icon name="out" /></button></form>
+        <div><b>{staff.name}</b><span>{publicDemoAccess ? "Demo preview · no sign-in" : owner ? "Owner" : staff.owner ? "Owner, as staff" : "Staff · on duty"}</span></div>
+        {!publicDemoAccess && <form action={logout}><button className="icon" aria-label="Log out" title="Log out"><Icon name="out" /></button></form>}
       </div>
       <Fold />
     </aside>

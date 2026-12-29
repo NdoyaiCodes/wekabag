@@ -10,6 +10,7 @@ import { currentShop, shops } from "./data";
 import { Fold } from "./fold";
 import ShopPick from "./shop-pick";
 import Unread from "./unread";
+import { publicDemoAccess } from "@/lib/staff";
 
 /** Open critical incidents at this shop, as a red count on Incidents. */
 async function Critical() {
@@ -80,8 +81,8 @@ export default function SideMenu({ staff, active }: { staff: Staff; active?: str
       <SeeAs current={owner ? "admin" : "staff"} admin={staff.owner} />
       <div className="me">
         <Link className="av" href="/staff/account" aria-label={`Settings, ${staff.name}`}>{initials(staff.name)}</Link>
-        <div><b>{staff.name}</b><span>{owner ? "Owner" : staff.owner ? "Owner, as staff" : "Staff · on duty"}</span></div>
-        <form action={logout}><button className="icon" aria-label="Log out" title="Log out"><Icon name="out" /></button></form>
+        <div><b>{staff.name}</b><span>{publicDemoAccess ? "Demo preview · no sign-in" : owner ? "Owner" : staff.owner ? "Owner, as staff" : "Staff · on duty"}</span></div>
+        {!publicDemoAccess && <form action={logout}><button className="icon" aria-label="Log out" title="Log out"><Icon name="out" /></button></form>}
       </div>
       <Fold />
     </aside>

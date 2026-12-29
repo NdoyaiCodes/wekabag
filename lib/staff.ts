@@ -12,6 +12,7 @@ const COOKIE = "staff";
  * shops: the shops this person works at, or null for an owner, who works at every shop. */
 export type Staff = { user_id: string; name: string; role: "staff" | "owner"; owner: boolean; shops: number[] | null; needsTwoStep: boolean };
 export const VIEW = "view";
+export const publicDemoAccess = process.env.CONTEXT === "deploy-preview" && process.env.SKIP_STAFF_AUTH === "1";
 const HALF = "staff_half"; // password checked, code not yet
 const HALF_MS = 5 * 60_000;
 const halfKey = () => `${env("LINK_SIGNING_KEY")}:half`; // a half sign-in can never pass as a session
@@ -21,6 +22,14 @@ const findStaff = async (userId: string) =>
   (await db<(Staff & { signed_out_at: string | null; totp_secret: string | null; staff_locations: { location_id: number }[] })[]>(
     `staff?user_id=eq.${userId}&active=is.true&select=user_id,name,role,signed_out_at,totp_secret,staff_locations(location_id)`,
   ))[0];
+
+async function previewOwner(): Promise<Staff> {
+  const owner = (await db<{ user_id: string }[]>(
+    "staff?role=eq.owner&active=is.true&select=user_id&order=user_id&limit=1",
+  ))[0];
+  if (!owner) throw new Error("Deploy preview needs an active owner in its demo database.");
+  return { user_id: owner.user_id, name: "Preview demo", role: "owner", owner: true, shops: null, needsTwoStep: false };
+}
 
 /** Whether this person works at that shop. The database checks again on every action. */
 export const worksAt = (staff: Staff, location: number) => staff.shops === null || staff.shops.includes(location);
@@ -39,8 +48,8 @@ async function checkLogin(email: string, password: string): Promise<string | nul
   return res.ok ? ((await res.json()).user?.id ?? null) : null;
 }
 
-// Temporary shortcut for demos and staging: set SKIP_TWO_STEP=1 to use password-only staff sign-in.
-const twoStepOff = process.env.SKIP_TWO_STEP === "1";
+// Two-step can be skipped locally for development, or in the public demo preview where all staff auth is disabled.
+const twoStepOff = publicDemoAccess || (process.env.NODE_ENV === "development" && process.env.SKIP_TWO_STEP === "1");
 
 /** "in" when signed in, "code" when a two-step code is needed next, null when the email and password don't match staff. */
 export async function signIn(email: string, password: string): Promise<"in" | "code" | null> {
@@ -113,6 +122,10 @@ export async function requireStaff(): Promise<Staff> {
 /** The signed-in person, or null. For pages anyone may open; staff pages use requireStaff. Looked up once per request. */
 export const currentStaff = cache(async (): Promise<Staff | null> => {
   const jar = await cookies();
+  if (publicDemoAccess) {
+    const owner = await previewOwner();
+    return jar.get(VIEW)?.value === "staff" ? { ...owner, role: "staff" } : owner;
+  }
   const token = jar.get(COOKIE)?.value;
   const session = token ? readSession(token, env("LINK_SIGNING_KEY")) : null;
   const staff = session ? await findStaff(session.userId) : undefined;
